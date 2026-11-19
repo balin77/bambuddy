@@ -147,6 +147,7 @@ function isAlwaysAllowedIdentical(value) {
 const DE_COGNATES = [
   'Tag: {{tag}}', 'Original:', 'URL *', 'Name (A-Z)', 'Name (Z-A)',  // #3638: same in this language
   'Hostname', 'Backend', 'K-Profile', 'Kernel',  // #3631: same word in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'A4 (210 × 297 mm)',  // #3296 page size name in the custom label sheet form — ISO name and metric size, written the same
   'Apps',  // notifications badge for messages from connected apps — same word
   '{{ams}} · Slot {{slot}}',  // #2587 runout slot label — "Slot" is the DE term too
@@ -247,6 +248,7 @@ const FR_COGNATES = [
 const IT_COGNATES = [
   'WiFi: {{signal}} dBm - {{strength}}', 'Tag: {{tag}}', '{{speed}}x (output: {{duration}})', 'Output:', 'URL *', '{{count}} tag',  // #3638: same in this language
   'Database', 'Backend', 'Kernel',  // #3631: same word in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'Account',  // #3602 account menu — the Italian word for a user account
   'A4 (210 × 297 mm)',  // #3296 page size name in the custom label sheet form — ISO name and metric size, written the same
   '{{ams}} · Slot {{slot}}',  // #2587 runout slot label — "Slot" is the IT term too
@@ -286,6 +288,7 @@ const IT_COGNATES = [
 // everything needs translation. Only true loanwords / proper nouns stay.
 const JA_COGNATES = [
   'WiFi: {{signal}} dBm - {{strength}}', 'URL *',  // #3638: same in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'OK', 'Bambu', 'Code',
   'Bambu Cloud', 'Orca Cloud',  // brand names — same in every locale
   'EU (DD/MM/YYYY)', 'US (MM/DD/YYYY)', 'ON, true, 1',
@@ -301,6 +304,7 @@ const JA_COGNATES = [
 const PT_BR_COGNATES = [
   'Original:', 'URL *', '{{count}} tag', '{{count}} tags',  // #3638: same in this language
   'total: {{cost}}', 'Backend', 'Kernel',  // #3631: same word in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'A4 (210 × 297 mm)',  // #3296 page size name in the custom label sheet form — ISO name and metric size, written the same
   'Apps',  // notifications badge for messages from connected apps — same word
   '{{ams}} · Slot {{slot}}',  // #2587 runout slot label — "Slot" is the PT-BR term too
@@ -362,6 +366,7 @@ const ZH_TW_COGNATES = [
 // Allow loanwords/acronyms, format strings, and proper nouns that stay verbatim.
 const KO_COGNATES = [
   'WiFi: {{signal}} dBm - {{strength}}', 'URL *',  // #3638: same in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'A4 (210 × 297 mm)',  // #3296 page size name in the custom label sheet form — ISO name and metric size, written the same
   'OK', 'Bambu', 'N/A',
   'Bambu Cloud', 'Orca Cloud',  // brand names — same in every locale
@@ -385,6 +390,7 @@ const ES_COGNATES = [
   'Plan: {{plan}}',  // 3D Filament Profiles account plan (#2981) — same word
   'WiFi: {{signal}} dBm - {{strength}}', '{{count}} error', 'Original:', 'URL *', 'ERROR: {{error}}',  // #3638: same in this language
   'Personal', 'total: {{cost}}', 'Backend', 'Kernel',  // #3631: same word in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'A4 (210 × 297 mm)',  // #3296 page size name in the custom label sheet form — ISO name and metric size, written the same
   'Apps',  // notifications badge for messages from connected apps — same word
   '{{ams}} · Slot {{slot}}',  // #2587 runout slot label — "Slot" is the ES term too
@@ -414,6 +420,7 @@ const SV_COGNATES = [
   'Plan: {{plan}}',  // 3D Filament Profiles account plan (#2981) — same word
   'Original:', 'URL *', 'Full', 'Cache',  // #3638: same in this language
   'Max', 'Backend',  // #3631: same word in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'A4 (210 × 297 mm)',  // #3296 page size name in the custom label sheet form — ISO name and metric size, written the same
   'MakerWorld: {{designer}}',
   'email',
@@ -438,6 +445,7 @@ const SV_COGNATES = [
 const TR_COGNATES = [
   'Plan: {{plan}}',  // 3D Filament Profiles account plan (#2981) — same word
   'URL *', '~{{weight}}g filament',  // #3638: same in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'A4 (210 × 297 mm)',  // #3296 page size name in the custom label sheet form — ISO name and metric size, written the same
   '{{ams}} · Slot {{slot}}',  // #2587 runout slot label — "Slot" is the TR term too
   'Filament', 'Firmware', 'Disk', 'Hex', 'Test', 'Port', 'Model', 'Metal',
@@ -457,6 +465,7 @@ const TR_COGNATES = [
 
 const RU_COGNATES = [
   'URL *',  // #3638: same in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'MakerWorld: {{designer}}',
   'email',
   '{{printer}}: {{error}}',
@@ -472,6 +481,7 @@ const RU_COGNATES = [
 // formats verbatim; every prose string in uk.ts is translated.
 const UK_COGNATES = [
   'URL *',  // #3638: same in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'MakerWorld: {{designer}}',                         // brand + placeholder
   '{{printer}}: {{error}}',                           // pure placeholders
   'Bambu Cloud', 'Orca Cloud',                        // brand names — same in every locale
@@ -491,6 +501,7 @@ const UK_COGNATES = [
 const NL_COGNATES = [
   '{{day}} {{hour}}: {{count}} print', '{{day}} {{hour}}: {{count}} prints', 'AMS {{amsId}} T{{trayId}} · Printer #{{printerId}}', 'Tag: {{tag}}', 'Printer {{id}}', 'URL *', '{{count}} tag', '{{count}} tags', 'Cache', '~{{weight}}g filament', '{{date}}: {{count}} print', '{{date}}: {{count}} prints',  // #3638: same in this language
   'Database', 'Backend', 'In AMS', 'Kernel',  // #3631: same word in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'Account',  // #3602 account menu — the Dutch word for a user account
   '{{page}} · {{width}} × {{height}} mm · {{capacity}} labels ({{cols}} × {{rows}})',  // #3296 custom sheet summary — "labels" is the Dutch word too
   'A4 (210 × 297 mm)',  // #3296 page size name in the custom label sheet form — ISO name and metric size, written the same
@@ -537,6 +548,7 @@ const PL_COGNATES = [
   'Plan: {{plan}}',  // 3D Filament Profiles account plan (#2981) — same word
   '{{count}} tag',  // #3638: same in this language
   'Backend',  // #3631: same word in this language
+  '{{label}}: {{text}}',  // #3634 To do list: "<nozzle or printer>: <text>" — only placeholders and a colon, written the same
   'MakerWorld: {{designer}}',
   '{{printer}}: {{error}}',
   'Bambu Cloud', 'Orca Cloud',
