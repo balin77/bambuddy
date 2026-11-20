@@ -616,7 +616,8 @@ class QueueTodoFilament(BaseModel):
     nozzle: int | None = None
     # The filament is loaded, but its spool holds less than the job needs (#3137).
     short: bool = False
-    # The tray of that spool. Empty when it is not known, or when the entry lists several printers.
+    # The tray of that spool; with AMS Filament Backup every spool pooled with it (#3634).
+    # Empty when it is not known, or when the entry lists several printers (their slot hints name them).
     short_trays: list[QueueTodoShortTray] = []
     # What the job prints of a short filament, in grams; None when it is not short.
     required_grams: float | None = None
@@ -650,6 +651,8 @@ class QueueTodoHintSlot(BaseModel):
     tray_info_idx: str = ""
     # What the tray reports as its product line (empty without RFID); names the colour.
     tray_sub_brands: str = ""
+    # In a "replace" hint: what the spool has left, when known.
+    remaining_grams: float | None = None
 
 
 class QueueTodoNozzleHint(BaseModel):
@@ -661,8 +664,9 @@ class QueueTodoNozzleHint(BaseModel):
 class QueueTodoSlotHint(BaseModel):
     """Where the missing filaments of one printer can go (#3634). Names no job."""
 
-    state: Literal["free", "replaceable", "all_needed"]
-    # free: the empty slots; replaceable: the loaded slots no waiting job needs; all_needed: none.
+    state: Literal["free", "replaceable", "all_needed", "replace"]
+    # free: the empty slots; replaceable: the loaded slots no waiting job needs; all_needed: none;
+    # replace: the loaded spools that hold too little for the job.
     slots: list[QueueTodoHintSlot] = []
     # Waiting jobs whose filaments could not be read: they may need a slot.
     unknown_jobs: int = 0

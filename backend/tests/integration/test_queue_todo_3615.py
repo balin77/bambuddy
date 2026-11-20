@@ -878,6 +878,7 @@ class TestSlotHint:
                     "color": "#00FF00",
                     "tray_info_idx": "",
                     "tray_sub_brands": "",
+                    "remaining_grams": None,
                 }
             ],
             # Job 9999 is not one the caller sees: not counted.

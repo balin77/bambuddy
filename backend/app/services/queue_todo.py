@@ -13,6 +13,9 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 
+from backend.app.utils.color_utils import colors_are_similar
+from backend.app.utils.filament_types import canonical_filament_type
+
 KIND_PLATE_CLEAR = "plate_clear"
 KIND_PLATE_CHANGER_EMPTY = "plate_changer_empty"
 KIND_SENSOR_INTERLOCK = "sensor_interlock"
@@ -24,6 +27,8 @@ KIND_START_STAGED = "start_staged"
 HINT_FREE = "free"
 HINT_REPLACEABLE = "replaceable"
 HINT_ALL_NEEDED = "all_needed"
+# A spool the job needs holds too little: that spool is the one to replace.
+HINT_REPLACE = "replace"
 
 # Order of the entries inside one group: what keeps the printer from taking
 # any job first, then the filament, then the jobs that only wait for a start.
@@ -61,9 +66,12 @@ class TodoFilament:
 
     ``short`` marks a filament that is loaded but in too little amount (#3137):
     it is not missing, a spool holds less than the job needs. ``short_trays``
-    name the tray of that spool and ``required_grams`` is what the job prints
-    of the filament. None of the three takes part in equality, so a list of
-    filaments compares as it did before they existed.
+    name the tray of that spool (with AMS Filament Backup every tray pooled
+    with it, #3634) and ``required_grams`` is what the job prints of the
+    filament. ``tray_info_idx`` and ``forced`` (a forced colour match) say
+    which loaded trays count as this filament (#3634). None of these five takes
+    part in equality, so a list of filaments compares as it did before they
+    existed.
     """
 
     type: str
@@ -74,6 +82,8 @@ class TodoFilament:
     short: bool = field(default=False, compare=False)
     short_trays: tuple[ShortTray, ...] = field(default=(), compare=False)
     required_grams: float | None = field(default=None, compare=False)
+    tray_info_idx: str = field(default="", compare=False)
+    forced: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -109,6 +119,8 @@ class HintSlot:
     color: str = ""
     tray_info_idx: str = ""
     tray_sub_brands: str = ""
+    # Only on a slot of a "replace" hint: what the spool has left, when known.
+    remaining_grams: float | None = None
 
 
 @dataclass(frozen=True)
@@ -138,6 +150,9 @@ class SlotHint:
     slots: tuple[HintSlot, ...] = ()
     unknown_job_ids: tuple[int, ...] = ()
     by_nozzle: tuple[NozzleHint, ...] = ()
+    # Every loaded slot of the printer, whatever a job needs. Not shown as it
+    # is: an entry whose filament is short looks its trays up here.
+    loaded: tuple[HintSlot, ...] = ()
 
     @property
     def unknown_jobs(self) -> int:
@@ -152,7 +167,30 @@ def todo_filament_from_requirement(req: Mapping) -> TodoFilament:
         color=normalize_hex(req.get("color")),
         color_name=str(req.get("color_name") or ""),
         nozzle=nozzle if type(nozzle) is int and nozzle in (0, 1) else None,
+        tray_info_idx=str(req.get("tray_info_idx") or ""),
+        forced=bool(req.get("force_color_match")),
     )
+
+
+def tray_fits_filament(slot: HintSlot, filament: TodoFilament) -> bool:
+    """Whether a loaded tray is a spool of ``filament``, as the dispatch matcher reads it (#3634).
+
+    The same canonical type, and a colour that is the same (exact when the
+    filament forces the colour match) or similar (the matcher's per-channel
+    threshold); and when both sides name a filament preset (``tray_info_idx``),
+    the same one. A tray that fits is not offered as a place to load that
+    filament: the matcher would use it. See ``_match_filaments_to_slots`` and
+    ``_missing_force_color_pairs``, which a test holds this against.
+    """
+    if not slot.type or canonical_filament_type(slot.type.upper()) != canonical_filament_type(filament.type.upper()):
+        return False
+    if filament.tray_info_idx and slot.tray_info_idx and filament.tray_info_idx != slot.tray_info_idx:
+        return False
+    want = filament.color.replace("#", "").lower()[:6]
+    have = slot.color.replace("#", "").lower()[:6]
+    if want == have:
+        return True
+    return not filament.forced and colors_are_similar(slot.color, filament.color)
 
 
 def normalize_hex(value: object) -> str:
@@ -243,6 +281,24 @@ def _without_trays(filaments: Iterable[TodoFilament]) -> tuple[TodoFilament, ...
     return tuple(replace(f, short_trays=()) if f.short_trays else f for f in filaments)
 
 
+def _merge_short(base: tuple[TodoFilament, ...], more: tuple[TodoFilament, ...]) -> tuple[TodoFilament, ...]:
+    """``base`` with the short trays of ``more`` (the same filaments, in the same order) added (#3634).
+
+    For the filaments of one printer in an "Any <model>" entry: two jobs that
+    share the entry can be short on different trays of that printer, and its
+    slot hint names every one of them.
+    """
+    if len(base) != len(more):
+        return base
+    merged = []
+    for a, b in zip(base, more, strict=True):
+        if a.short and b.short and (extra := [t for t in b.short_trays if t not in a.short_trays]):
+            grams = [g for g in (a.required_grams, b.required_grams) if g is not None]
+            a = replace(a, short_trays=a.short_trays + tuple(extra), required_grams=max(grams) if grams else None)
+        merged.append(a)
+    return tuple(merged)
+
+
 def _slot_dict(slot: HintSlot) -> dict:
     return {
         "ams_id": slot.ams_id,
@@ -255,14 +311,42 @@ def _slot_dict(slot: HintSlot) -> dict:
         "color": slot.color,
         "tray_info_idx": slot.tray_info_idx,
         "tray_sub_brands": slot.tray_sub_brands,
+        "remaining_grams": slot.remaining_grams,
     }
 
 
 _HINT_RANK = {HINT_FREE: 0, HINT_REPLACEABLE: 1, HINT_ALL_NEEDED: 2}
 
 
+def _replace_slots(hint: SlotHint, filaments: Iterable[TodoFilament]) -> tuple[HintSlot, ...]:
+    """The trays whose spools are too small for the entry, as the printer reports them (#3634).
+
+    Looked up among the printer's loaded slots for what is in them; a tray
+    that is no longer loaded is left out.
+    """
+    loaded = {(slot.ams_id, slot.tray_id): slot for slot in hint.loaded}
+    out: dict[tuple[int, int], HintSlot] = {}
+    for filament in filaments:
+        if not filament.short:
+            continue
+        for tray in filament.short_trays:
+            key = (tray.ams_id, tray.tray_id)
+            if key in loaded and key not in out:
+                out[key] = replace(loaded[key], remaining_grams=tray.remaining_grams)
+    return tuple(out[key] for key in sorted(out))
+
+
 def _hint_dict(hint: SlotHint, filaments: Iterable[TodoFilament], visible_ids: Collection[int]) -> dict | None:
     """A printer's hint as one entry shows it (#3634), or None when it has nothing for the entry.
+
+    A filament that is loaded but too little (``short``) is answered with the
+    spool to replace: state ``replace`` and those trays, with what they have
+    left, whatever the nozzle (and with no alternative, as the spool it needs
+    is already in the printer).
+
+    Otherwise a slot that holds a spool of one of the entry's filaments (see
+    ``tray_fits_filament``) is never offered for replacing: the matcher would
+    use it. When that leaves no slot, nothing is left to replace.
 
     On a dual-nozzle printer without a Filament Track Switch the hint has a
     part per nozzle. An entry whose filaments all name a nozzle is built from
@@ -273,21 +357,38 @@ def _hint_dict(hint: SlotHint, filaments: Iterable[TodoFilament], visible_ids: C
 
     ``unknown_jobs`` counts only the waiting jobs in ``visible_ids``.
     """
-    state, slots, parts = hint.state, hint.slots, ()
-    if hint.by_nozzle:
+    filaments = tuple(filaments)
+    unknown_jobs = sum(1 for job_id in hint.unknown_job_ids if job_id in visible_ids)
+    if replace_slots := _replace_slots(hint, filaments):
+        return {
+            "state": HINT_REPLACE,
+            "slots": [_slot_dict(slot) for slot in replace_slots],
+            "unknown_jobs": unknown_jobs,
+            "by_nozzle": [],
+        }
+
+    def settle(state: str, slots: tuple[HintSlot, ...]) -> tuple[str, tuple[HintSlot, ...]]:
+        kept = tuple(s for s in slots if not any(tray_fits_filament(s, f) for f in filaments))
+        return (HINT_ALL_NEEDED, ()) if state == HINT_REPLACEABLE and not kept else (state, kept)
+
+    state, slots = settle(hint.state, hint.slots)
+    parts = tuple(NozzleHint(p.nozzle, *settle(p.state, p.slots)) for p in hint.by_nozzle)
+    shown: tuple[NozzleHint, ...] = ()
+    if parts:
         nozzles = {f.nozzle for f in filaments}
         if None not in nozzles:
             labels = {"left" if n == 1 else "right" for n in nozzles}
-            parts = tuple(p for p in hint.by_nozzle if p.nozzle in labels)
+            parts = tuple(p for p in parts if p.nozzle in labels)
             if not parts:
                 return None
             state = min((p.state for p in parts), key=_HINT_RANK.__getitem__)
             slots = tuple(slot for p in parts if p.state == state for slot in p.slots)
+            shown = parts
     return {
         "state": state,
         "slots": [_slot_dict(slot) for slot in slots],
-        "unknown_jobs": sum(1 for job_id in hint.unknown_job_ids if job_id in visible_ids),
-        "by_nozzle": [{"nozzle": p.nozzle, "state": p.state, "slots": [_slot_dict(x) for x in p.slots]} for p in parts],
+        "unknown_jobs": unknown_jobs,
+        "by_nozzle": [{"nozzle": p.nozzle, "state": p.state, "slots": [_slot_dict(x) for x in p.slots]} for p in shown],
     }
 
 
@@ -339,9 +440,13 @@ def build_todo(
                 "plate_capacity": None,
                 **extra,
             }
-        elif "_filaments" in extra:
-            # Another job waits for the same spool: the entry names the most any of them needs.
-            entry["_filaments"] = _most_needed(entry["_filaments"], extra["_filaments"])
+        else:
+            if "_filaments" in extra:
+                # Another job waits for the same spool: the entry names the most any of them needs.
+                entry["_filaments"] = _most_needed(entry["_filaments"], extra["_filaments"])
+            # Per printer of a model entry, the short trays of every job count (#3634).
+            for pid, fils in extra.get("_by_printer", {}).items():
+                entry["_by_printer"][pid] = _merge_short(entry["_by_printer"].get(pid, fils), fils)
         if all(j["id"] != job.id for j in entry["jobs"]):
             entry["jobs"].append(
                 {"id": job.id, "name": job.name, "can_start": kind == KIND_START_STAGED and job.can_start}
@@ -382,14 +487,16 @@ def build_todo(
             if visible:
                 fewest = min(len(h.filaments) for h in visible)
                 by_set: dict[tuple, tuple[tuple[TodoFilament, ...], set[int]]] = {}
+                own: dict[tuple, dict[int, tuple[TodoFilament, ...]]] = {}
                 for hold in visible:
                     if len(hold.filaments) == fewest:
-                        sets = by_set.setdefault(
-                            _fil_key(hold.filaments, trays=False), (_sorted(hold.filaments), set())
-                        )
+                        key = _fil_key(hold.filaments, trays=False)
+                        sets = by_set.setdefault(key, (_sorted(hold.filaments), set()))
                         assert hold.printer_id is not None
                         sets[1].add(hold.printer_id)
-                for fils, ids in by_set.values():
+                        # A short spool is a tray of that printer: its slot hint names it (#3634).
+                        own.setdefault(key, {})[hold.printer_id] = _sorted(hold.filaments)
+                for key, (fils, ids) in by_set.items():
                     # The tray of a short spool is named for one printer only.
                     fils = fils if len(ids) == 1 else _without_trays(fils)
                     add(
@@ -398,6 +505,7 @@ def build_todo(
                         (_fil_key(fils), tuple(sorted(ids))),
                         job,
                         _filaments=fils,
+                        _by_printer=own[key],
                         printers=[{"id": pid, "name": printers[pid]} for pid in sorted(ids)],
                     )
             else:
@@ -423,6 +531,9 @@ def build_todo(
                 if k != kind:
                     continue
                 fils = entry.pop("_filaments", ())
+                # The filaments of each printer of a model entry, short trays
+                # included: what that printer's slot hint is built for (#3634).
+                by_printer = entry.pop("_by_printer", {})
                 entry["filaments"] = [
                     {
                         "type": f.type,
@@ -448,7 +559,8 @@ def build_todo(
                             {"printer_id": p["id"], **shown}
                             for p in entry["printers"]
                             if p["id"] in slot_hints
-                            and (shown := _hint_dict(slot_hints[p["id"]], fils, index_of)) is not None
+                            and (shown := _hint_dict(slot_hints[p["id"]], by_printer.get(p["id"], fils), index_of))
+                            is not None
                         ]
                 entries.append(entry)
         if not entries:
