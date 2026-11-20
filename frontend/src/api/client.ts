@@ -3044,7 +3044,8 @@ export interface QueueTodoFilament {
   nozzle?: number | null;
   // Loaded, but its spool holds less than the job needs (#3137): not a filament to load.
   short?: boolean;
-  // The tray of that spool; empty when it is not known or the entry lists several printers.
+  // The tray of that spool (with AMS Filament Backup every pooled one, #3634); empty when it is
+  // not known or the entry lists several printers, whose slot hints name their own.
   short_trays?: { ams_id: number; tray_id: number; remaining_grams: number | null }[];
   // What the job prints of a short filament, in grams.
   required_grams?: number | null;
@@ -3064,8 +3065,11 @@ export interface QueueTodoHintSlot {
   tray_info_idx: string;
   // The tray's product line (empty without RFID); names the colour like the printer card.
   tray_sub_brands: string;
+  // In a "replace" hint: what the spool has left, when known.
+  remaining_grams?: number | null;
 }
-export type QueueTodoHintState = 'free' | 'replaceable' | 'all_needed';
+// replace: the loaded spools that hold too little for the job.
+export type QueueTodoHintState = 'free' | 'replaceable' | 'all_needed' | 'replace';
 export interface QueueTodoSlotHint {
   state: QueueTodoHintState;
   slots: QueueTodoHintSlot[];

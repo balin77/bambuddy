@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { Palette, Play, ShieldAlert, PowerOff, Loader2, SquareStack, PackagePlus } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type {
@@ -41,26 +40,6 @@ const KIND_TEXT_KEY: Record<QueueTodoKind, string> = {
   power_on_failed: 'queueTodo.kind.powerOnFailed',
 };
 
-// "Not enough PLA Red: A2 has 12 g, the job needs 30 g" for a spool that holds
-// too little (#3137). The tray and the amounts are left out when not known.
-function shortText(t: TFunction, f: QueueTodoFilament, printerModel?: string | null): string {
-  const filament = [f.type, f.color_name].filter(Boolean).join(' ');
-  const trays = f.short_trays ?? [];
-  if (trays.length === 0) return t('queueTodo.short.plain', { filament });
-  // As the printer card names the slot, the external inputs of a rack printer included.
-  const slots = trays
-    .map((tray) => formatAssignmentSlotLabel({ ams_id: tray.ams_id, tray_id: tray.tray_id, printer_model: printerModel }))
-    .join(' + ');
-  const [tray] = trays;
-  if (trays.length > 1 || typeof tray.remaining_grams !== 'number') {
-    return t('queueTodo.short.in', { filament, slots });
-  }
-  const remaining = Math.round(tray.remaining_grams);
-  return typeof f.required_grams === 'number'
-    ? t('queueTodo.short.hasGramsNeeds', { filament, slots, remaining, required: Math.round(f.required_grams) })
-    : t('queueTodo.short.hasGrams', { filament, slots, remaining });
-}
-
 // How many printers of an "Any <model>" entry show their hint before "+N more".
 const HINT_PRINTERS_SHOWN = 3;
 
@@ -68,18 +47,54 @@ type TFn = (key: string, options?: Record<string, unknown>) => string;
 
 // A slot as the Printers page names it: its label, and for a loaded one the
 // filament, with the colour named the way the printer card names it.
-function slotText(slot: QueueTodoHintSlot): string {
+function slotText(t: TFn, slot: QueueTodoHintSlot): string {
   const label = formatSlotLabel(slot.ams_id, slot.tray_id, slot.is_ht, slot.is_external, slot.ams_type);
   if (!slot.type) return label;
   const color = slot.color ? getColorName(slot.color, slot.tray_sub_brands || null, slot.tray_info_idx) : '';
-  return `${label} (${[slot.type, color].filter(Boolean).join(' ')})`;
+  const filament = [slot.type, color].filter(Boolean).join(' ');
+  // A spool to replace says what it has left.
+  if (typeof slot.remaining_grams === 'number') {
+    return t('queueTodo.slotHint.withGrams', { label, filament, remaining: formatGrams(slot.remaining_grams) });
+  }
+  return `${label} (${filament})`;
+}
+
+function formatGrams(grams: number): string {
+  return String(Math.round(grams));
+}
+
+// The label of a tray of a short filament. The tray's own slot in the entry's
+// hint knows if it is an AMS-HT or an AMS 3H; without it the ids and the
+// printer's model say, as the printer card names the slot, the external
+// inputs of a rack printer included.
+function trayLabel(tray: { ams_id: number; tray_id: number }, slots: QueueTodoHintSlot[], printerModel?: string | null): string {
+  const slot = slots.find((s) => s.ams_id === tray.ams_id && s.tray_id === tray.tray_id);
+  if (slot && !slot.is_external) return formatSlotLabel(slot.ams_id, slot.tray_id, slot.is_ht, slot.is_external, slot.ams_type);
+  return formatAssignmentSlotLabel({ ams_id: tray.ams_id, tray_id: tray.tray_id, printer_model: printerModel });
+}
+
+// "Not enough PLA Lava Red: A2 has 12 g, the job needs 30 g". A pooled amount
+// (AMS Filament Backup counts every spool of the filament together) is the sum;
+// an amount that is not known for every tray is left out, and so is a job
+// amount that is not known.
+function shortText(t: TFn, f: QueueTodoFilament, slots: QueueTodoHintSlot[], printerModel?: string | null): string {
+  const filament = [f.type, f.color_name].filter(Boolean).join(' ');
+  const trays = f.short_trays ?? [];
+  if (trays.length === 0) return t('queueTodo.short.plain', { filament });
+  const where = trays.map((tray) => trayLabel(tray, slots, printerModel)).join(' + ');
+  const amounts = trays.map((tray) => tray.remaining_grams);
+  if (amounts.some((g) => typeof g !== 'number')) return t('queueTodo.short.in', { filament, slots: where });
+  const remaining = formatGrams((amounts as number[]).reduce((a, b) => a + b, 0));
+  const pooled = trays.length > 1;
+  const needs = typeof f.required_grams === 'number';
+  const key = `queueTodo.short.${pooled ? 'have' : 'has'}Grams${needs ? 'Needs' : ''}`;
+  return t(key, { filament, slots: where, remaining, required: needs ? formatGrams(f.required_grams as number) : '' });
 }
 
 function stateText(t: TFn, state: QueueTodoSlotHint['state'], slots: QueueTodoHintSlot[]): string {
   if (state === 'all_needed') return t('queueTodo.slotHint.allNeeded');
-  return t(state === 'free' ? 'queueTodo.slotHint.free' : 'queueTodo.slotHint.replaceable', {
-    slots: slots.map(slotText).join(', '),
-  });
+  const key = { free: 'free', replaceable: 'replaceable', replace: 'replace' }[state];
+  return t(`queueTodo.slotHint.${key}`, { slots: slots.map((s) => slotText(t, s)).join(', ') });
 }
 
 interface HintText {
@@ -322,7 +337,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
         {entry.kind === 'load_filament' && (
           <ul className="flex flex-wrap gap-x-3 gap-y-1">
             {entry.filaments.map((f, i) => (
-              <li key={i} className="flex items-center gap-1.5 text-xs text-bambu-gray-light">
+              <li key={i} className="flex items-center gap-1.5 min-w-0 max-w-full text-xs text-bambu-gray-light">
                 {f.color && (
                   <span
                     data-testid="todo-swatch"
@@ -334,7 +349,9 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
                   />
                 )}
                 {f.short ? (
-                  <span data-testid="todo-short" className="min-w-0 break-words">{shortText(t, f, group.printer_model)}</span>
+                  <span data-testid="todo-short" className="min-w-0 break-words">
+                    {shortText(t, f, entry.slot_hint?.state === 'replace' ? entry.slot_hint.slots : [], group.printer_model)}
+                  </span>
                 ) : (
                   <span>{[f.type, f.color_name].filter(Boolean).join(' ')}</span>
                 )}
