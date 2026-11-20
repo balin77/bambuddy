@@ -9909,10 +9909,10 @@ export default {
     short: {
       plain: "{{filament}}が足りません",
       in: "{{slots}}の{{filament}}が足りません",
-      hasGrams: "{{filament}}が足りません: {{slots}}に {{remaining}} g",
-      haveGrams: "{{filament}}が足りません: {{slots}}の合計 {{remaining}} g",
-      hasGramsNeeds: "{{filament}}が足りません: {{slots}}に {{remaining}} g、ジョブには {{required}} g 必要です",
-      haveGramsNeeds: "{{filament}}が足りません: {{slots}}の合計 {{remaining}} g、ジョブには {{required}} g 必要です",
+      hasGrams: "{{filament}}が足りません: {{slots}}に {{remaining}} g",
+      haveGrams: "{{filament}}が足りません: {{slots}}の合計 {{remaining}} g",
+      hasGramsNeeds: "{{filament}}が足りません: {{slots}}に {{remaining}} g、ジョブには {{required}} g 必要です",
+      haveGramsNeeds: "{{filament}}が足りません: {{slots}}の合計 {{remaining}} g、ジョブには {{required}} g 必要です",
     },
     openPrinter: "プリンターを開く",
     openQueue: "キューを開く",
@@ -9928,7 +9928,7 @@ export default {
       more: "他 {{count}} 件",
       less: "表示を減らす",
       replace: "交換: {{slots}}",
-      withGrams: "{{label}}（{{filament}}、残り {{remaining}} g）",
+      withGrams: "{{label}}（{{filament}}、残り {{remaining}} g）",
     },
   },
 };

@@ -9515,10 +9515,10 @@ export default {
     short: {
       plain: "Недостаточно филамента {{filament}}",
       in: "Недостаточно филамента {{filament}} в {{slots}}",
-      hasGrams: "Недостаточно филамента {{filament}}: в {{slots}} осталось {{remaining}} г",
-      haveGrams: "Недостаточно филамента {{filament}}: в {{slots}} вместе осталось {{remaining}} г",
-      hasGramsNeeds: "Недостаточно филамента {{filament}}: в {{slots}} осталось {{remaining}} г, заданию нужно {{required}} г",
-      haveGramsNeeds: "Недостаточно филамента {{filament}}: в {{slots}} вместе осталось {{remaining}} г, заданию нужно {{required}} г",
+      hasGrams: "Недостаточно филамента {{filament}}: в {{slots}} осталось {{remaining}} г",
+      haveGrams: "Недостаточно филамента {{filament}}: в {{slots}} вместе осталось {{remaining}} г",
+      hasGramsNeeds: "Недостаточно филамента {{filament}}: в {{slots}} осталось {{remaining}} г, заданию нужно {{required}} г",
+      haveGramsNeeds: "Недостаточно филамента {{filament}}: в {{slots}} вместе осталось {{remaining}} г, заданию нужно {{required}} г",
     },
     openPrinter: "Открыть принтер",
     openQueue: "Открыть очередь",
@@ -9534,7 +9534,7 @@ export default {
       more: "Ещё {{count}}",
       less: "Показать меньше",
       replace: "Заменить: {{slots}}",
-      withGrams: "{{label}} ({{filament}}, осталось {{remaining}} г)",
+      withGrams: "{{label}} ({{filament}}, осталось {{remaining}} г)",
     },
   },
 };

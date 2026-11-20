@@ -9893,10 +9893,10 @@ export default {
     short: {
       plain: "{{filament}}不足",
       in: "{{slots}} 中的{{filament}}不足",
-      hasGrams: "{{filament}}不足：{{slots}} 剩余 {{remaining}} g",
-      haveGrams: "{{filament}}不足：{{slots}} 合计剩余 {{remaining}} g",
-      hasGramsNeeds: "{{filament}}不足：{{slots}} 剩余 {{remaining}} g，任务需要 {{required}} g",
-      haveGramsNeeds: "{{filament}}不足：{{slots}} 合计剩余 {{remaining}} g，任务需要 {{required}} g",
+      hasGrams: "{{filament}}不足：{{slots}} 剩余 {{remaining}} g",
+      haveGrams: "{{filament}}不足：{{slots}} 合计剩余 {{remaining}} g",
+      hasGramsNeeds: "{{filament}}不足：{{slots}} 剩余 {{remaining}} g，任务需要 {{required}} g",
+      haveGramsNeeds: "{{filament}}不足：{{slots}} 合计剩余 {{remaining}} g，任务需要 {{required}} g",
     },
     openPrinter: "打开打印机",
     openQueue: "打开队列",
@@ -9912,7 +9912,7 @@ export default {
       more: "另外 {{count}} 个",
       less: "收起",
       replace: "更换：{{slots}}",
-      withGrams: "{{label}}（{{filament}}，剩余 {{remaining}} g）",
+      withGrams: "{{label}}（{{filament}}，剩余 {{remaining}} g）",
     },
   },
 };

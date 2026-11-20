@@ -9895,10 +9895,10 @@ export default {
     short: {
       plain: "{{filament}} insuficiente",
       in: "{{filament}} insuficiente em {{slots}}",
-      hasGrams: "{{filament}} insuficiente: {{slots}} tem {{remaining}} g",
-      haveGrams: "{{filament}} insuficiente: {{slots}} têm {{remaining}} g no total",
-      hasGramsNeeds: "{{filament}} insuficiente: {{slots}} tem {{remaining}} g, o trabalho precisa de {{required}} g",
-      haveGramsNeeds: "{{filament}} insuficiente: {{slots}} têm {{remaining}} g no total, o trabalho precisa de {{required}} g",
+      hasGrams: "{{filament}} insuficiente: {{slots}} tem {{remaining}} g",
+      haveGrams: "{{filament}} insuficiente: {{slots}} têm {{remaining}} g no total",
+      hasGramsNeeds: "{{filament}} insuficiente: {{slots}} tem {{remaining}} g, o trabalho precisa de {{required}} g",
+      haveGramsNeeds: "{{filament}} insuficiente: {{slots}} têm {{remaining}} g no total, o trabalho precisa de {{required}} g",
     },
     openPrinter: "Abrir impressora",
     openQueue: "Abrir fila",
@@ -9914,7 +9914,7 @@ export default {
       more: "+{{count}} mais",
       less: "Mostrar menos",
       replace: "Substituir: {{slots}}",
-      withGrams: "{{label}} ({{filament}}, restam {{remaining}} g)",
+      withGrams: "{{label}} ({{filament}}, restam {{remaining}} g)",
     },
   },
 };

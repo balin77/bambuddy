@@ -9992,10 +9992,10 @@ errors: {
     short: {
       plain: "För lite {{filament}}",
       in: "För lite {{filament}} i {{slots}}",
-      hasGrams: "För lite {{filament}}: {{slots}} har {{remaining}} g",
-      haveGrams: "För lite {{filament}}: {{slots}} har tillsammans {{remaining}} g",
-      hasGramsNeeds: "För lite {{filament}}: {{slots}} har {{remaining}} g, jobbet behöver {{required}} g",
-      haveGramsNeeds: "För lite {{filament}}: {{slots}} har tillsammans {{remaining}} g, jobbet behöver {{required}} g",
+      hasGrams: "För lite {{filament}}: {{slots}} har {{remaining}} g",
+      haveGrams: "För lite {{filament}}: {{slots}} har tillsammans {{remaining}} g",
+      hasGramsNeeds: "För lite {{filament}}: {{slots}} har {{remaining}} g, jobbet behöver {{required}} g",
+      haveGramsNeeds: "För lite {{filament}}: {{slots}} har tillsammans {{remaining}} g, jobbet behöver {{required}} g",
     },
     openPrinter: "Öppna skrivare",
     openQueue: "Öppna kön",
@@ -10011,7 +10011,7 @@ errors: {
       more: "+{{count}} till",
       less: "Visa färre",
       replace: "Byt ut: {{slots}}",
-      withGrams: "{{label}} ({{filament}}, {{remaining}} g kvar)",
+      withGrams: "{{label}} ({{filament}}, {{remaining}} g kvar)",
     },
   },
 };
