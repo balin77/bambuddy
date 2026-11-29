@@ -1648,3 +1648,72 @@ class TestWaitingNotificationFilaments:
         kwargs = result.waiting.await_args.kwargs
         assert kwargs["waiting_reason"] == f"needs {_BROWN_TEXT}"
         assert kwargs["filaments"] == [NotificationFilament(type="PLA", color_hex="Earth Brown")]
+
+
+class TestMissingForceColours:
+    """The data behind "PLA (Red)": the same slots, as the override dicts."""
+
+    RED = {"slot_id": 1, "type": "PLA", "color": "#FF0000", "color_name": "Red", "force_color_match": True}
+    BLUE = {"slot_id": 2, "type": "PLA", "color": "#0000FF", "color_name": "Blue", "force_color_match": True}
+
+    @staticmethod
+    def _raw(*trays):
+        return {
+            "ams": [{"id": 0, "tray": [{"id": i, "tray_type": t, "tray_color": c} for i, (t, c) in enumerate(trays)]}]
+        }
+
+    def test_the_words_and_the_data_agree(self):
+        scheduler = PrintScheduler()
+        raw = self._raw(("PLA", "FF0000FF"))
+
+        assert scheduler._get_missing_force_color_slots(1, [self.RED, self.BLUE], raw) == ["PLA (Blue)"]
+        assert [o for _, o in scheduler._missing_force_color_pairs(1, [self.RED, self.BLUE], raw)] == [self.BLUE]
+
+    def test_nothing_missing_is_empty(self):
+        scheduler = PrintScheduler()
+        raw = self._raw(("PLA", "FF0000FF"), ("PLA", "0000FFFF"))
+
+        assert scheduler._get_missing_force_color_slots(1, [self.RED, self.BLUE], raw) == []
+        assert [o for _, o in scheduler._missing_force_color_pairs(1, [self.RED, self.BLUE], raw)] == []
+
+    @pytest.mark.asyncio
+    async def test_the_matcher_collects_what_it_names(self, ctx):
+        collected: list[dict] = []
+        scheduler = PrintScheduler()
+
+        def missing_slots(pid, overrides, raw=None):
+            return [("PLA (Red)", self.RED)]
+
+        with (
+            patch("backend.app.services.print_scheduler.printer_manager.is_connected", MagicMock(return_value=True)),
+            patch.object(scheduler, "_is_printer_idle", MagicMock(return_value=True)),
+            patch.object(scheduler, "_missing_force_color_pairs", MagicMock(side_effect=missing_slots)),
+        ):
+            async with ctx.session_maker() as db:
+                printer_id, reason = await scheduler._find_idle_printer_for_model(
+                    db, "X1C", set(), filament_overrides=[self.RED], missing_overrides=collected
+                )
+
+        assert printer_id is None
+        assert reason == "No matching material/color. Waiting on PLA (Red)"
+        assert collected == [self.RED, self.RED, self.RED]  # one per printer; the caller names each once
+
+    @pytest.mark.asyncio
+    async def test_the_matcher_collects_a_preferred_colour_no_printer_has(self, ctx):
+        preferred = {"slot_id": 1, "type": "PLA", "color": "#B39DDB", "color_name": "Lavender Purple"}
+        collected: list[dict] = []
+        scheduler = PrintScheduler()
+
+        with (
+            patch("backend.app.services.print_scheduler.printer_manager.is_connected", MagicMock(return_value=True)),
+            patch.object(scheduler, "_is_printer_idle", MagicMock(return_value=True)),
+            patch.object(scheduler, "_count_override_color_matches", MagicMock(return_value=0)),
+        ):
+            async with ctx.session_maker() as db:
+                printer_id, reason = await scheduler._find_idle_printer_for_model(
+                    db, "X1C", set(), filament_overrides=[preferred], missing_overrides=collected
+                )
+
+        assert printer_id is None
+        assert reason == "Waiting for filament: " + "; ".join(f"X1C-{i} (needs PLA (#B39DDB))" for i in (1, 2, 3))
+        assert collected == [preferred, preferred, preferred]
