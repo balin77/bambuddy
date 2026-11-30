@@ -139,8 +139,10 @@ from backend.app.utils.threemf_tools import (
     select_plate_gcode_name,
 )
 from backend.app.utils.tray_ids import (
+    EXTERNAL_AMS_ID,
     NO_TRAY,
     TrayLayout,
+    external_slot_index,
     is_ams_ht_id,
     is_external_tray,
     reconcile_use_ams,
@@ -2478,10 +2480,12 @@ class PrintScheduler:
             slot["nozzle"] = ("right" if extruder == 0 else "left") if split_by_nozzle and extruder in (0, 1) else None
 
         def hint_slots(chosen: list[dict]) -> tuple[HintSlot, ...]:
+            # The slot as the inventory stores it, so a short spool's tray is
+            # found again: an external input is (255, its slot index).
             return tuple(
                 HintSlot(
-                    ams_id=c["ams_id"],
-                    tray_id=c["tray_id"],
+                    ams_id=EXTERNAL_AMS_ID if c["is_external"] else c["ams_id"],
+                    tray_id=external_slot_index(c["global_tray_id"]) if c["is_external"] else c["tray_id"],
                     is_ht=c["is_ht"],
                     is_external=c["is_external"],
                     ams_type=c["ams_type"],

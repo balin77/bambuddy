@@ -469,6 +469,17 @@ describe('QueueTodoList slot hints (#3634)', () => {
       expect(screen.getByTestId('todo-short')).toHaveTextContent('Not enough PLA Lava Red: A2 has 12 g, the job needs 30 g');
     });
 
+    it('names an external input of a rack printer the same way in the text and the replace hint', () => {
+      const todo = shortEntry(
+        { short_trays: [{ ams_id: 255, tray_id: 4, remaining_grams: 7 }], required_grams: 30 },
+        replace(slot(4, 'PLA', '#C12E1F', { ams_id: 255, is_external: true, ams_type: null, remaining_grams: 7 })),
+      );
+      todo.groups[0].printer_model = 'H3C';
+      render(<QueueTodoList todo={todo} />);
+      expect(screen.getByTestId('todo-short')).toHaveTextContent('Not enough PLA Lava Red: Ext-7 has 7 g, the job needs 30 g');
+      expect(screen.getByTestId('todo-slot-hint').textContent).toMatch(/^Replace: Ext-7 \(PLA .+, 7\u00a0g left\)$/);
+    });
+
     it('adds up the spools of a pool', () => {
       render(<QueueTodoList todo={shortEntry(
         { short_trays: [{ ams_id: 0, tray_id: 1, remaining_grams: 12 }, { ams_id: 0, tray_id: 2, remaining_grams: 13 }], required_grams: 60 },

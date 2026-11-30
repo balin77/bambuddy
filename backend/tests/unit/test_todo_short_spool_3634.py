@@ -100,6 +100,14 @@ class TestShortSpoolHint:
         shown = _hint_dict(_farm_hint(), (_short([ShortTray(0, 1, None)], required=None),), {})
         assert shown["slots"][0]["remaining_grams"] is None
 
+    def test_a_short_spool_in_the_external_holder_is_named(self):
+        # An A1 without AMS: the external input is stored and hinted as (255, 0).
+        external = HintSlot(255, 0, False, True, None, None, "PLA", LAVA)
+        hint = SlotHint(1, HINT_ALL_NEEDED, (), loaded=(external,))
+        shown = _hint_dict(hint, (_short([ShortTray(255, 0, 12.0)]),), {})
+        assert (shown["state"], _ids(shown)) == (HINT_REPLACE, [(255, 0)])
+        assert shown["slots"][0]["is_external"] is True
+
     def test_a_tray_now_holding_another_filament_is_not_named(self):
         # A2 was swapped for a fresh PETG spool since the hold was written.
         swapped = (FARM[0], _slot(0, 1, "PETG", "#000000"), *FARM[2:])

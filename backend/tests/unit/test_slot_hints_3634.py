@@ -523,7 +523,17 @@ class TestUnitTypes:
         vt = [{"id": 254, "tray_type": "PETG", "tray_color": "00FF00FF", "tray_info_idx": ""}]
         scheduler = _scheduler_with({1: _need(RED)})
         hints = await _hints(scheduler, {1: _status(vt=vt)}, [_job(1)], _holds(1))
-        assert self._offered(hints[1]) == [(-1, 0, False, True, None)]
+        assert self._offered(hints[1]) == [(255, 0, False, True, None)]
+
+    @pytest.mark.asyncio
+    async def test_an_external_input_is_named_by_its_slot_index(self):
+        # As the inventory stores it, whatever place it has in the report:
+        # 255 is slot 1 and a rack printer's 249 slot 4.
+        scheduler = _scheduler_with({1: _need(RED)})
+        for gtid, index in ((255, 1), (249, 4)):
+            vt = [{"id": gtid, "tray_type": "PETG", "tray_color": "00FF00FF", "tray_info_idx": ""}]
+            hints = await _hints(scheduler, {1: _status(vt=vt)}, [_job(1)], _holds(1))
+            assert self._offered(hints[1]) == [(255, index, False, True, None)]
 
     @pytest.mark.asyncio
     async def test_the_sub_brand_of_a_loaded_tray_goes_with_the_slot(self):
