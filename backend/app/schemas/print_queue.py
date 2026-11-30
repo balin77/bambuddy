@@ -624,6 +624,7 @@ class QueueTodoPrinter(BaseModel):
 class QueueTodoHintSlot(BaseModel):
     """A slot a missing filament can go into (#3634): empty, or loaded with a filament no waiting job needs."""
 
+    # The slot as the inventory stores it: 255 is an external input (tray_id its slot index), 128 and up an AMS-HT.
     ams_id: int
     tray_id: int
     is_ht: bool = False

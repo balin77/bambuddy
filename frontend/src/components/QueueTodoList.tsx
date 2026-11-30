@@ -57,10 +57,13 @@ const HINT_PRINTERS_SHOWN = 3;
 
 type TFn = (key: string, options?: Record<string, unknown>) => string;
 
-// A slot as the Printers page names it: its label, and for a loaded one the
+// A slot as the Printers page names it: its label (an external input as the
+// printer card names it, "Ext-n" on a rack printer), and for a loaded one the
 // filament, with the colour named the way the printer card names it.
-function slotText(t: TFn, slot: QueueTodoHintSlot): string {
-  const label = formatSlotLabel(slot.ams_id, slot.tray_id, slot.is_ht, slot.is_external, slot.ams_type);
+function slotText(t: TFn, slot: QueueTodoHintSlot, printerModel?: string | null): string {
+  const label = slot.is_external
+    ? formatAssignmentSlotLabel({ ams_id: slot.ams_id, tray_id: slot.tray_id, printer_model: printerModel })
+    : formatSlotLabel(slot.ams_id, slot.tray_id, slot.is_ht, slot.is_external, slot.ams_type);
   if (!slot.type) return label;
   const color = slot.color ? getColorName(slot.color, slot.tray_sub_brands || null, slot.tray_info_idx) : '';
   const filament = [slot.type, color].filter(Boolean).join(' ');
@@ -105,10 +108,10 @@ function shortText(t: TFn, f: QueueTodoFilament, slots: QueueTodoHintSlot[], pri
   return t(key, { filament, slots: where, remaining, required: needs ? formatGrams(f.required_grams as number) : '' });
 }
 
-function stateText(t: TFn, state: QueueTodoSlotHint['state'], slots: QueueTodoHintSlot[]): string {
+function stateText(t: TFn, state: QueueTodoSlotHint['state'], slots: QueueTodoHintSlot[], printerModel?: string | null): string {
   if (state === 'all_needed') return t('queueTodo.slotHint.allNeeded');
   const key = { free: 'free', replaceable: 'replaceable', replace: 'replace' }[state];
-  return t(`queueTodo.slotHint.${key}`, { slots: slots.map((s) => slotText(t, s)).join(', ') });
+  return t(`queueTodo.slotHint.${key}`, { slots: slots.map((s) => slotText(t, s, printerModel)).join(', ') });
 }
 
 interface HintText {
@@ -121,12 +124,12 @@ interface HintText {
 // The lines one printer's hint is shown as: one per nozzle on a dual-nozzle
 // printer (even when only one of its nozzles is meant), else one; then the
 // jobs whose filaments are unknown.
-function hintText(t: TFn, hint: QueueTodoSlotHint): HintText {
+function hintText(t: TFn, hint: QueueTodoSlotHint, printerModel?: string | null): HintText {
   const nozzleName = (n: 'left' | 'right') => t(n === 'left' ? 'printModal.leftNozzleTooltip' : 'printModal.rightNozzleTooltip');
   const nozzles = hint.by_nozzle.length > 0;
   const lines = nozzles
-    ? hint.by_nozzle.map((part) => t('queueTodo.slotHint.labelled', { label: nozzleName(part.nozzle), text: stateText(t, part.state, part.slots) }))
-    : [stateText(t, hint.state, hint.slots)];
+    ? hint.by_nozzle.map((part) => t('queueTodo.slotHint.labelled', { label: nozzleName(part.nozzle), text: stateText(t, part.state, part.slots, printerModel) }))
+    : [stateText(t, hint.state, hint.slots, printerModel)];
   if (hint.unknown_jobs > 0) lines.push(t('queueTodo.slotHint.unknownJobs', { count: hint.unknown_jobs }));
   return { nozzles, lines };
 }
@@ -154,7 +157,7 @@ function prepareLines(group: QueueTodoGroup): QueueTodoPrepare[] {
 
 // What to prepare for a printer's next jobs: quiet rows under its entries (#3640).
 // ``first`` when the group has no entries above them: no rule and no gap then.
-function PrepareRows({ lines, first }: { lines: QueueTodoPrepare[]; first: boolean }) {
+function PrepareRows({ lines, first, printerModel }: { lines: QueueTodoPrepare[]; first: boolean; printerModel?: string | null }) {
   const { t } = useTranslation();
   const titleId = useId();
   return (
@@ -176,7 +179,7 @@ function PrepareRows({ lines, first }: { lines: QueueTodoPrepare[]; first: boole
             )}
             {!line.ams_picture && line.slot_hint && (
               <div data-testid="todo-prepare-hint" className="space-y-0.5 text-bambu-gray">
-                {hintText(t, line.slot_hint).lines.map((text, i) => <div key={i} className="break-words">{text}</div>)}
+                {hintText(t, line.slot_hint, printerModel).lines.map((text, i) => <div key={i} className="break-words">{text}</div>)}
               </div>
             )}
           </li>
@@ -186,13 +189,13 @@ function PrepareRows({ lines, first }: { lines: QueueTodoPrepare[]; first: boole
   );
 }
 
-function SlotHints({ entry }: { entry: QueueTodoEntry }) {
+function SlotHints({ entry, printerModel }: { entry: QueueTodoEntry; printerModel?: string | null }) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   if (entry.slot_hint) {
     return (
       <div data-testid="todo-slot-hint" className="space-y-0.5 text-xs text-bambu-gray-light">
-        {hintText(t, entry.slot_hint).lines.map((line, i) => <div key={i} className="break-words">{line}</div>)}
+        {hintText(t, entry.slot_hint, printerModel).lines.map((line, i) => <div key={i} className="break-words">{line}</div>)}
       </div>
     );
   }
@@ -204,7 +207,7 @@ function SlotHints({ entry }: { entry: QueueTodoEntry }) {
   return (
     <div data-testid="todo-slot-hints" className="space-y-0.5 text-xs text-bambu-gray-light">
       {shown.map((hint) => {
-        const { nozzles, lines } = hintText(t, hint);
+        const { nozzles, lines } = hintText(t, hint, printerModel);
         // One line: "X1C-2: Free: A2". With nozzles: the name alone, then the
         // lines. Whatever follows the name's line is indented under it.
         const head = nozzles ? nameOf(hint.printer_id) : t('queueTodo.slotHint.labelled', { label: nameOf(hint.printer_id), text: lines[0] });
@@ -613,7 +616,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
             renderActions={(p) => printAnyway(p.printer_id)}
           />
         )}
-        {entry.kind === 'load_filament' && !hasPicture && <SlotHints entry={entry} />}
+        {entry.kind === 'load_filament' && !hasPicture && <SlotHints entry={entry} printerModel={group.printer_model} />}
         {entry.kind !== 'print_paused' && (
           <div className="text-xs text-bambu-gray truncate max-w-full" title={jobs.map((j) => j.name).join(', ')}>
             {jobLabel}
@@ -711,7 +714,7 @@ export function QueueTodoList({ todo, onNavigate, onOpenQueue, overlayZIndex }: 
               ))}
             </ul>
           )}
-          {prepareLines(group).length > 0 && <PrepareRows lines={prepareLines(group)} first={group.entries.length === 0} />}
+          {prepareLines(group).length > 0 && <PrepareRows lines={prepareLines(group)} first={group.entries.length === 0} printerModel={group.printer_model} />}
         </section>
       ))}
     </div>

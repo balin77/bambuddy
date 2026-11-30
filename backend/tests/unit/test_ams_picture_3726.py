@@ -238,6 +238,30 @@ class TestPrinterWithoutAms:
         assert picture["unplaced"] == []
 
     @pytest.mark.asyncio
+    async def test_a_short_external_spool_gets_its_replace_hint_and_the_picture_marks_that_slot(self):
+        # An A1 without AMS (#3634): the short spool is stored as (255, 0), and so is the hint's slot.
+        vt = [{"id": 254, "tray_type": "PLA", "tray_color": RED + "FF", "tray_info_idx": ""}]
+        short = TodoFilament(
+            "PLA", "#FF0000", "Red", short=True, short_trays=(ShortTray(255, 0, 12.0),), required_grams=80
+        )
+        scheduler = _scheduler_with({1: _need(RED)})
+        hint = (await _hints(scheduler, {1: _status([], vt=vt)}, [_job(1)], _holds(1, filaments=(short,))))[1]
+        assert [(s.ams_id, s.tray_id, s.is_external) for s in hint.loaded] == [(255, 0, True)]
+
+        shown = _hint_dict(hint, (short,), {})
+        assert shown["state"] == "replace"
+        assert [(s["ams_id"], s["tray_id"], s["is_external"], s["remaining_grams"]) for s in shown["slots"]] == [
+            (255, 0, True, 12.0)
+        ]
+
+        picture = picture_dict(hint, 1, "Desk A1", (short,))
+        (slot,) = [s for u in picture["units"] for s in u["slots"]]
+        assert (slot["ams_id"], slot["tray_id"], slot["state"]) == (255, 0, "out")
+        assert slot["incoming"]["filament_index"] == 0
+        assert slot["remaining_g"] == 12.0
+        assert picture["unplaced"] == []
+
+    @pytest.mark.asyncio
     async def test_an_empty_external_holder_next_to_an_ams_is_still_not_offered(self):
         ams = _loaded_ams(RED, BLUE, WHITE, GREEN)
         vt = [{"id": 254, "tray_type": "", "tray_color": "", "tray_info_idx": ""}]

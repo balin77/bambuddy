@@ -878,6 +878,16 @@ class TestPrepareNeverOffersWhatFitsItsOwnFilament:
         assert scheduler._claimed_trays(hint, (short, other), slots, set()) == {1}
 
     @pytest.mark.asyncio
+    async def test_the_external_holder_of_a_printer_without_ams_is_claimed_by_its_tray(self):
+        # The hint names the holder as the inventory does, (255, 0); the claim still finds tray 254 (#3634).
+        vt = [{"id": 254, "tray_type": "", "tray_color": "", "tray_info_idx": ""}]
+        status = _status([], vt=vt)
+        scheduler = _scheduler_with({1: _need(RED)})
+        hint = (await _hints(scheduler, {1: status}, [_job(1)], _holds(1)))[1]
+        assert [(s.ams_id, s.tray_id) for s in hint.slots] == [(255, 0)]
+        assert scheduler._claimed_trays(hint, (PINK,), scheduler._reported_slots(status), set()) == {254}
+
+    @pytest.mark.asyncio
     async def test_a_held_short_filament_keeps_the_next_jobs_free_slots(self):
         ams = [{"id": 0, "tray": [_tray(0, "PLA", RED), _tray(1, "PLA", BLUE), _tray(2, exists=False)]}]
         scheduler = _scheduler_with({2: _need(RED), 3: RED_PINK})

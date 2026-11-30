@@ -131,6 +131,7 @@ from backend.app.utils.threemf_tools import (
     select_plate_gcode_name,
 )
 from backend.app.utils.tray_ids import (
+    EXTERNAL_AMS_ID,
     NO_TRAY,
     TrayLayout,
     external_hotend,
@@ -1637,11 +1638,24 @@ def predict_next_jobs(
     return NextJobs(tuple(held), tuple(candidates))
 
 
+def _hint_slot_key(c: dict) -> tuple[int, int]:
+    """A slot dict's slot as the inventory stores it (#3634).
+
+    An external input is ``(255, its slot index)``, as a short spool's tray
+    and the AMS picture name it; a slot dict has it as the printer reports it
+    (-1 and its place in ``vt_tray``), which neither would find again.
+    """
+    if c["is_external"]:
+        return EXTERNAL_AMS_ID, external_slot_index(c["global_tray_id"])
+    return c["ams_id"], c["tray_id"]
+
+
 def _hint_slot_of(c: dict) -> HintSlot:
-    """A classified slot dict as the hint names it (#3634)."""
+    """A classified slot dict as the hint names it (#3634), keyed as the inventory stores it (``_hint_slot_key``)."""
+    ams_id, tray_id = _hint_slot_key(c)
     return HintSlot(
-        ams_id=c["ams_id"],
-        tray_id=c["tray_id"],
+        ams_id=ams_id,
+        tray_id=tray_id,
         is_ht=c["is_ht"],
         is_external=c["is_external"],
         ams_type=c["ams_type"],
@@ -2805,7 +2819,8 @@ class PrintScheduler:
         hint = settled_hint(hint, filaments)
         if hint.state == HINT_ALL_NEEDED:
             return set()
-        tray_of = {(s["ams_id"], s["tray_id"], s["is_external"]): s["global_tray_id"] for s in slots}
+        # Keyed as the hint names its slots, an external input included.
+        tray_of = {(*_hint_slot_key(s), s["is_external"]): s["global_tray_id"] for s in slots}
 
         def first(chosen: tuple[HintSlot, ...], count: int) -> set[int]:
             ids = [tray_of.get((c.ams_id, c.tray_id, c.is_external)) for c in chosen]

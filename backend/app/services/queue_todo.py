@@ -103,9 +103,10 @@ class FilamentHold:
 class HintSlot:
     """One slot a filament can go into: empty, or loaded with a filament no waiting job needs.
 
-    ``nozzle`` is "left" or "right" on a dual-nozzle printer without a
-    Filament Track Switch, else None. ``type`` and ``color`` are empty for a
-    free slot.
+    ``ams_id`` and ``tray_id`` name the slot as the inventory stores it: an
+    external input is ``(255, slot index)``, as in a ``ShortTray``. ``nozzle``
+    is "left" or "right" on a dual-nozzle printer without a Filament Track
+    Switch, else None. ``type`` and ``color`` are empty for a free slot.
     """
 
     ams_id: int
