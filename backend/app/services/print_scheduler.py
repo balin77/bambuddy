@@ -942,6 +942,11 @@ def _stock_notification_filaments(todos: Iterable[TodoFilament]) -> list[Notific
     return list(found.values())
 
 
+def _notice_filaments(by_printer: Mapping[int, list[NotificationFilament]]) -> list[NotificationFilament]:
+    """The filaments of several printers' waits as one list for the notification, each named once (#3641)."""
+    return list(dict.fromkeys(f for filaments in by_printer.values() for f in filaments))
+
+
 def _filament_wait_state(
     item: PrintQueueItem, now: datetime, max_wait_hours: int | None
 ) -> tuple[bool, int | None] | None:
@@ -1834,6 +1839,8 @@ class PrintScheduler:
         self._pass_power_failed: set[int] | None = None
         # The unmatched filaments ``_unmatched_on`` found, by (item, printer), for the matcher (#3615).
         self._unmatched_todo_memo: dict[tuple, list[TodoFilament]] = {}
+        # The same requirements as found, the data behind a notification's filaments (#3641).
+        self._unmatched_req_memo: dict[tuple, list[dict]] = {}
         # What ``_filament_short_on`` and ``_short_filaments_on`` found short, by (item, printer), per pass (#3615).
         self._deficit_memo: dict[tuple, list | None] = {}
         # Rebuilds of a staged job's hold already tried, so one that found
@@ -3258,6 +3265,7 @@ class PrintScheduler:
         self._unmatched_memo.clear()
         self._stock_memo = None
         self._unmatched_todo_memo.clear()
+        self._unmatched_req_memo.clear()
         self._deficit_memo.clear()
         self._pass_filament_blocks = {}
         self._pass_wake_fits = set()
@@ -3878,7 +3886,7 @@ class PrintScheduler:
                             else None
                         )
                         if missing_here is not None:
-                            missing_text, missing_out_of_stock, missing_stock = missing_here
+                            missing_text, missing_out_of_stock, missing_stock, missing_filaments = missing_here
                             suffix, has_priority = filament_wait_suffix(item)
                             wake_reason = f"{_FILAMENT_WAIT_PREFIX}{missing_text}{suffix}"
                             previous_reason = item.waiting_reason
@@ -3901,6 +3909,7 @@ class PrintScheduler:
                                 wake_reason,
                                 item.printer_id,
                                 pinned_printers.get(item.printer_id, ("", ""))[1],
+                                filaments=missing_filaments,
                             )
                             skip_reasons["filament_wait"] = skip_reasons.get("filament_wait", 0) + 1
                             continue
@@ -4164,8 +4173,9 @@ class PrintScheduler:
                     # Forced filaments the inventory has none left of (#3590).
                     out_of_stock: list[str] = []
                     out_of_stock_filaments: list[NotificationFilament] = []
-                    # What the matcher found missing, as data for the notification (#3641).
-                    missing_for_notice: list[dict] = []
+                    # What the matcher found missing, as data for the notification,
+                    # by printer (#3641).
+                    missing_for_notice: dict[int, list[NotificationFilament]] = {}
                     # Switched-off printers this job's filament fits (#3725).
                     wake_fits_for_job: set[int] = set()
                     # Candidates that cleared the cross-model gate below. The
@@ -4235,6 +4245,7 @@ class PrintScheduler:
 
                         while True:
                             call_holds: dict[int, list[TodoFilament]] = {}
+                            call_notice: dict[int, list[NotificationFilament]] = {}
                             match_id, match_reason = await self._find_idle_printer_for_model(
                                 db,
                                 candidate.target_model,
@@ -4255,10 +4266,13 @@ class PrintScheduler:
                                 short_is_missing=filament_first,
                                 out_of_stock=out_of_stock,
                                 out_of_stock_filaments=out_of_stock_filaments,
-                                missing_overrides=missing_for_notice,
+                                missing_filaments=call_notice,
                                 short_filaments=short_filaments,
                                 holds_out=call_holds,
                                 unmatched_todo=lambda pid, item=item: self._unmatched_todo_memo.get(
+                                    self._unmatched_key(item, pid), []
+                                ),
+                                unmatched_requirements=lambda pid, item=item: self._unmatched_req_memo.get(
                                     self._unmatched_key(item, pid), []
                                 ),
                                 wake_fits_out=wake_fits_for_job,
@@ -4282,6 +4296,9 @@ class PrintScheduler:
                         for held_pid, held_fils in call_holds.items():
                             known = model_holds.setdefault(held_pid, (candidate.target_model, []))[1]
                             merge_todo_filaments(known, held_fils)
+                        for notice_pid, notice_fils in call_notice.items():
+                            noted = missing_for_notice.setdefault(notice_pid, [])
+                            noted.extend(f for f in notice_fils if f not in noted)
 
                     # A job no printer takes does not wait on a switched-off printer when another
                     # switched-off one would be powered on for it: that one takes the job. The
@@ -4387,7 +4404,7 @@ class PrintScheduler:
                                 waiting_reason,
                                 None,
                                 _candidate_model_label(candidates) or item.target_model or "",
-                                filaments=_override_filaments(missing_for_notice),
+                                filaments=_notice_filaments(missing_for_notice),
                             )
                         elif (
                             waiting_reason
@@ -4401,7 +4418,7 @@ class PrintScheduler:
                                 waiting_reason=waiting_reason,
                                 db=db,
                                 filaments=(
-                                    _override_filaments(missing_for_notice) if _is_filament_wait(waiting_reason) else ()
+                                    _notice_filaments(missing_for_notice) if _is_filament_wait(waiting_reason) else ()
                                 ),
                             )
                         # Once per job, when the reason first names a filament
@@ -5568,8 +5585,9 @@ class PrintScheduler:
         out_of_stock_filaments: list[NotificationFilament] | None = None,
         holds_out: dict[int, list[TodoFilament]] | None = None,
         unmatched_todo: Callable[[int], list[TodoFilament]] | None = None,
+        unmatched_requirements: Callable[[int], list[dict]] | None = None,
         short_filaments: Callable[[int], Awaitable[list[TodoFilament]]] | None = None,
-        missing_overrides: list[dict] | None = None,
+        missing_filaments: dict[int, list[NotificationFilament]] | None = None,
         wake_fits_out: set[int] | None = None,
     ) -> tuple[int | None, str | None]:
         """Find an idle, connected printer matching the model with compatible filaments.
@@ -5614,11 +5632,13 @@ class PrintScheduler:
             holds_out: Filled with the filaments each printer lacks, by printer id, when
                        the answer is a filament wait (#3615). Nothing else changes.
             unmatched_todo: The structured form of what ``unmatched_on`` names (#3615).
+            unmatched_requirements: The requirement dicts behind what ``unmatched_on``
+                                    names, for ``missing_filaments`` (#3641).
             short_filaments: The structured form of what ``is_short`` finds short on a
                              printer, read only for a printer that is (#3587, #3615).
-            missing_overrides: A list the caller owns. The requirements a printer lacks
-                               are appended to it as override-shaped dicts, the data
-                               behind the colour names in the reason (#3641).
+            missing_filaments: A dict the caller owns. What each printer passed over for
+                               filament lacks, by printer id, as notification filaments:
+                               the data behind the filaments the reason names (#3641).
             wake_fits_out: A set the caller owns. Each switched-off printer whose last known
                            filament fits the job, and that a plug can power on, is added (#3725):
                            the wake step would take it, so it is not waiting for filament.
@@ -5668,13 +5688,18 @@ class PrintScheduler:
             if not any(o is override for o in known):
                 known.append(override)
 
+        def note_missing(printer_id: int, filaments: list[NotificationFilament]) -> None:
+            # What a printer lacks, as data for the notification (#3641).
+            if missing_filaments is not None:
+                missing_filaments[printer_id] = filaments
+
         def force_misses(printer_id: int) -> tuple[list[str], list[TodoFilament]]:
             pairs = self._missing_force_color_pairs(printer_id, force_overrides)
             for text, override in pairs:
                 note_entry(text, override)
+            if pairs:
+                note_missing(printer_id, _override_filaments([override for _, override in pairs]))
             # The structured form comes from the overrides behind the texts, not from parsing them (#3615).
-            if missing_overrides is not None:
-                missing_overrides.extend(o for _, o in pairs)
             return [text for text, _ in pairs], [todo_filament_from_requirement(o) for _, o in pairs]
 
         def flag_no_stock(names: set[str], marked: set[TodoFilament]) -> None:
@@ -5715,13 +5740,15 @@ class PrintScheduler:
                 # (#2876). It is also the printer the smart-plug step will now
                 # decline to switch on, and "Offline:" on its own would leave
                 # that decision looking like nothing happening at all.
+                shortfall_overrides: list[dict] = []
                 shortfall_entries = self._cached_filament_shortfall_entries(
-                    printer.id, required_filament_types, filament_overrides, note_entry
+                    printer.id, required_filament_types, filament_overrides, note_entry, shortfall_overrides
                 )
                 shortfall = [text for text, _ in shortfall_entries]
                 if shortfall:
                     printers_missing_filament.append((printer.name, shortfall))
                     missing_todo[printer.id] = [f for _, f in shortfall_entries]
+                    note_missing(printer.id, _override_filaments(shortfall_overrides))
                 elif wakeable_ids is not None and printer.id not in wakeable_ids:
                     printers_offline_no_plug.append(printer.name)
                 else:
@@ -5754,9 +5781,10 @@ class PrintScheduler:
             if required_filament_types:
                 missing = self._get_missing_filament_types(printer.id, required_filament_types)
                 if missing:
-                    if missing_overrides is not None:
-                        by_type = {(o.get("type") or "").upper(): o for o in force_overrides}
-                        missing_overrides.extend(by_type.get(t.upper(), {"type": t}) for t in missing)
+                    by_type = {(o.get("type") or "").upper(): o for o in force_overrides}
+                    note_missing(
+                        printer.id, _override_filaments([by_type.get(t.upper(), {"type": t}) for t in missing])
+                    )
                     # When force_overrides are present, enrich missing entries with color info
                     # so the "Waiting on" message includes "TYPE (color)" instead of just "TYPE"
                     if force_overrides:
@@ -5798,6 +5826,8 @@ class PrintScheduler:
                 if unmatched:
                     printers_missing_filament.append((printer.name, unmatched))
                     missing_todo[printer.id] = unmatched_todo(printer.id) if unmatched_todo is not None else []
+                    if unmatched_requirements is not None:
+                        note_missing(printer.id, _override_filaments(unmatched_requirements(printer.id)))
                     logger.debug(
                         "Skipping printer %s (%s) - the matcher leaves unmapped: %s",
                         printer.id,
@@ -5815,8 +5845,7 @@ class PrintScheduler:
                     override_colors = [f"{o.get('type', '?')} ({o.get('color', '?')})" for o in pref_overrides]
                     printers_missing_filament.append((printer.name, override_colors))
                     missing_todo[printer.id] = [todo_filament_from_requirement(o) for o in pref_overrides]
-                    if missing_overrides is not None:
-                        missing_overrides.extend(pref_overrides)
+                    note_missing(printer.id, _override_filaments(pref_overrides))
                     logger.debug("Skipping printer %s (%s) - no matching override colors", printer.id, printer.name)
                     continue
             else:
@@ -5828,6 +5857,7 @@ class PrintScheduler:
                         printers_missing_filament.append((printer.name, [_SHORT_FILAMENT_NEED]))
                         short_ids.add(printer.id)
                         missing_todo[printer.id] = await short_filaments(printer.id) if short_filaments else []
+                        note_missing(printer.id, self._short_notice_filaments(printer.id, missing_todo[printer.id]))
                     elif short_fallback is None:
                         short_fallback = printer.id
                     logger.info(
@@ -5850,6 +5880,9 @@ class PrintScheduler:
                         printers_missing_filament.append((names_by_id[candidate_id], [_SHORT_FILAMENT_NEED]))
                         short_ids.add(candidate_id)
                         missing_todo[candidate_id] = await short_filaments(candidate_id) if short_filaments else []
+                        note_missing(
+                            candidate_id, self._short_notice_filaments(candidate_id, missing_todo[candidate_id])
+                        )
                     logger.info(
                         "Model-based assignment: passing over printer %s, not enough filament",
                         candidate_id,
@@ -6240,6 +6273,7 @@ class PrintScheduler:
         required_types: list[str] | None,
         filament_overrides: list[dict] | None,
         note_entry: Callable[[str, dict], None] | None = None,
+        overrides_out: list[dict] | None = None,
     ) -> list[tuple[str, TodoFilament]]:
         """What a switched-off printer's last known filament cannot provide (#2876).
 
@@ -6261,6 +6295,8 @@ class PrintScheduler:
 
         ``note_entry`` registers each forced-colour text with its override, so
         an off printer gets the same no-stock suffix as a live one (#3590).
+        ``overrides_out`` receives the requirement behind each entry, in order:
+        a bare type as ``{"type": ...}`` (#3641).
         """
         if not required_types and not filament_overrides:
             return []
@@ -6288,6 +6324,8 @@ class PrintScheduler:
                     if note_entry:
                         note_entry(text, forced)
                     texts.append(text)
+                if overrides_out is not None:
+                    overrides_out.extend(force_map.get(t.upper()) or {"type": t} for t in missing)
                 return list(zip(texts, _todo_for_types(missing, force_overrides), strict=True))
 
         if force_overrides:
@@ -6296,12 +6334,16 @@ class PrintScheduler:
                 if note_entry:
                     for text, override in pairs:
                         note_entry(text, override)
+                if overrides_out is not None:
+                    overrides_out.extend(o for _, o in pairs)
                 return [(text, todo_filament_from_requirement(o)) for text, o in pairs]
 
         # Preference overrides read as a preference but the matcher treats zero
         # matches as a skip, so a printer with none of the wanted colours is
         # rejected there too. Waking it would only produce that same rejection.
         if pref_overrides and self._count_override_color_matches(printer_id, pref_overrides, raw_data) == 0:
+            if overrides_out is not None:
+                overrides_out.extend(pref_overrides)
             return [
                 (
                     f"{o.get('type', '?')} ({o.get('color_name') or o.get('color', '?')})",
@@ -11400,12 +11442,13 @@ class PrintScheduler:
 
     async def _wake_declined_for_filament(
         self, db: AsyncSession, item: PrintQueueItem
-    ) -> tuple[str, list[str], list[NotificationFilament]] | None:
+    ) -> tuple[str, list[str], list[NotificationFilament], list[NotificationFilament]] | None:
         """What a pinned job lacks on its switched-off printer, None to switch it on (#3587).
 
-        ``(text, out_of_stock, out_of_stock_filaments)``: the first two as
+        ``(text, out_of_stock, out_of_stock_filaments, filaments)``: the first two as
         ``_filament_wait_wanted`` has them, a forced colour the inventory has none
-        left of carrying ``_NO_STOCK_SUFFIX`` (#3649); the third is those as data (#3641).
+        left of carrying ``_NO_STOCK_SUFFIX`` (#3649); the third is those as data;
+        the fourth is everything the text names, as data for the notification (#3641).
 
         Declines only on positive evidence: the trays this printer last
         reported (#2876) cannot run this job as it is now. Never for a job the
@@ -11432,7 +11475,10 @@ class PrintScheduler:
         shortfall = self._cached_filament_shortfall(item.printer_id, required_types, overrides, note_entry)
         if not shortfall:
             return None
-        entries = self._cached_filament_shortfall_entries(item.printer_id, required_types, overrides)
+        behind: list[dict] = []
+        entries = self._cached_filament_shortfall_entries(
+            item.printer_id, required_types, overrides, overrides_out=behind
+        )
         out_of_stock: list[str] = []
         marked_out: set[TodoFilament] = set()
         marked = await self._mark_out_of_stock(db, shortfall, entry_overrides, out_of_stock, marked_out)
@@ -11445,7 +11491,7 @@ class PrintScheduler:
             [replace(todo, no_stock=True) if todo in marked_out else todo for _, todo in entries],
         )
         stock = _stock_notification_filaments(todo for _, todo in entries if todo in marked_out)
-        return ", ".join(marked), out_of_stock, stock
+        return ", ".join(marked), out_of_stock, stock, _override_filaments(behind)
 
     async def _filament_wait_wanted(self, db: AsyncSession, item: PrintQueueItem) -> tuple[str, list[str]] | None:
         """What ``item`` waits for on its printer, worded for the queue row (#3587); see ``_filament_wait_found``."""
@@ -11510,6 +11556,15 @@ class PrintScheduler:
             have = None if not held or any(g is None for g in held) else float(sum(g for g in held if g is not None))
             needs.append(FilamentNeed(notification, have_grams=have, need_grams=todo.required_grams))
         return needs
+
+    @staticmethod
+    def _short_notice_filaments(printer_id: int, short: Sequence[TodoFilament]) -> list[NotificationFilament]:
+        """What ``_short_filaments_on`` found short on a printer, as the pinned short wait names it (#3641).
+
+        By type, the colour the job asks for and the short slots, as the To do
+        list names them; a filament with no tray on record by what the job asks for.
+        """
+        return _short_notification_filaments(short, printer_tray_layout(printer_id, printer_manager))
 
     async def _describe_unmatched_with_stock(self, db: AsyncSession, unmatched: list[dict]) -> tuple[str, list[str]]:
         """The unmatched requirements as the queue row names them, and which of them are out of stock (#3590, #3649).
@@ -11763,6 +11818,7 @@ class PrintScheduler:
         described = [_describe_filament(req, "nozzle_id") for req in unmatched]
         self._unmatched_memo[key] = described
         self._unmatched_todo_memo[key] = [todo_filament_from_requirement(r) for r in unmatched]
+        self._unmatched_req_memo[key] = list(unmatched)
         return list(described)
 
     async def _unmatched_filament(self, db: AsyncSession, item: PrintQueueItem) -> list[dict]:
