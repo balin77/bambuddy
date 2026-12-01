@@ -3021,7 +3021,16 @@ export interface QueueTodoEntry {
   // `short_only`: a waiting job held only by short spools, which Print anyway can start (#3659).
   // `short_only_printer_ids`: the entry's printers on which that holds, whatever the job's
   // other printers lack; Print anyway is offered per printer and starts the job on it.
-  jobs: { id: number; name: string; can_start: boolean; short_only?: boolean; short_only_printer_ids?: number[] }[];
+  // `filaments` (load_filament): what that job misses on the entry's printer; the entry's
+  // `filaments` are those of all its jobs together, each once.
+  jobs: {
+    id: number;
+    name: string;
+    can_start: boolean;
+    short_only?: boolean;
+    short_only_printer_ids?: number[];
+    filaments?: QueueTodoFilament[] | null;
+  }[];
   filaments: QueueTodoFilament[];
   // Model-group load_filament: printers where loading lets the job start.
   printers: { id: number; name: string }[];
@@ -3041,6 +3050,9 @@ export interface QueueTodoEntry {
   ams_picture?: QueueTodoPicture | null;
   // load_filament of an "Any <model>" group: one per listed printer, the one likely to take the job first at the front.
   ams_pictures?: QueueTodoPicture[];
+  // load_filament: the held jobs of the same printer that wait behind this entry, as their
+  // filaments do not fit with it (not entries, not counted), and what they miss besides.
+  more?: { count: number; filaments: QueueTodoFilament[] } | null;
 }
 // What to prepare for one of a printer's next jobs (#3640). Not a to do the queue waits on, and not counted.
 export interface QueueTodoPrepare {

@@ -8950,6 +8950,9 @@ export default {
     anyModel: "Elke {{model}}",
     jobCount_one: "{{count}} opdracht",
     jobCount_other: "{{count}} opdrachten",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "Nog {{count}} opdracht wacht op:",
+    moreJobs_other: "Nog {{count}} opdrachten wachten op:",
     kind: {
       plateClear: "Bevestig dat de bouwplaat leeg is",
       plateChangerEmpty: "Plaatwisselaar leeg",

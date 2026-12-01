@@ -8940,6 +8940,9 @@ export default {
     anyModel: "Будь-який {{model}}",
     jobCount_one: "Завдання: {{count}}",
     jobCount_other: "Завдання: {{count}}",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "Ще завдань чекають ({{count}}):",
+    moreJobs_other: "Ще завдань чекають ({{count}}):",
     kind: {
       plateClear: "Підтвердьте, що стіл вільний",
       plateChangerEmpty: "Змінювач пластин порожній",

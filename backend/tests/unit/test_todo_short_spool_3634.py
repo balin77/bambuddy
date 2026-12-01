@@ -288,15 +288,18 @@ class TestBuildTodoKeepsShortAndMissingApart:
     def _build(self, holds, hints=None, jobs=None):
         return build_todo(jobs or self.JOBS, {1: "Farm A1", 2: "Farm B"}, holds, [], {}, [], slot_hints=hints or {})
 
-    def test_a_short_and_a_missing_entry_of_one_filament_are_two_entries(self):
+    def test_a_short_and_a_missing_filament_stay_two_rows_of_the_printer_s_one_entry(self):
+        # The printer's held jobs are one entry (#3726); the short spool and
+        # the missing one of the same filament are still two things to do.
         holds = {
             1: [FilamentHold(1, 1, None, (_short([ShortTray(0, 1, 12.0)]),))],
             2: [FilamentHold(2, 1, None, (TodoFilament("PLA", LAVA, "Lava Red"),))],
         }
         body = self._build(holds)
-        assert body["count"] == 2
-        entries = body["groups"][0]["entries"]
-        assert [e["filaments"][0]["short"] for e in entries] == [True, False]
+        assert body["count"] == 1
+        (entry,) = body["groups"][0]["entries"]
+        assert [f["short"] for f in entry["filaments"]] == [True, False]
+        assert [[f["short"] for f in j["filaments"]] for j in entry["jobs"]] == [[True], [False]]
 
     def test_the_short_filament_carries_its_trays_and_grams(self):
         holds = {1: [FilamentHold(1, 1, None, (_short([ShortTray(0, 1, 12.0), ShortTray(0, 2, 13.0)], 60.0),))]}
@@ -310,14 +313,16 @@ class TestBuildTodoKeepsShortAndMissingApart:
         assert entry["slot_hint"]["state"] == HINT_REPLACE
 
     def test_two_jobs_short_on_different_trays_name_both(self):
-        # Short spools in different trays are two entries (upstream 874a703ad),
-        # each naming its own tray.
+        # Short spools in different trays are two rows (upstream 874a703ad) of
+        # the printer's one entry (#3726), which names both trays.
         holds = {
             1: [FilamentHold(1, 1, None, (_short([ShortTray(0, 1, 12.0)]),))],
             2: [FilamentHold(2, 1, None, (_short([ShortTray(0, 2, 7.0)]),))],
         }
-        entries = self._build(holds, {1: _farm_hint()})["groups"][0]["entries"]
-        assert [(e["jobs"][0]["id"], _ids(e["slot_hint"])) for e in entries] == [(1, [(0, 1)]), (2, [(0, 2)])]
+        (entry,) = self._build(holds, {1: _farm_hint()})["groups"][0]["entries"]
+        assert [j["id"] for j in entry["jobs"]] == [1, 2]
+        assert [[t["tray_id"] for t in f["short_trays"]] for f in entry["filaments"]] == [[1], [2]]
+        assert _ids(entry["slot_hint"]) == [(0, 1), (0, 2)]
 
     def test_a_model_entry_names_each_printers_own_tray(self):
         jobs = [TodoJob(1, "Any", frozenset({1, 2}), None, "p1s", "P1S", False)]

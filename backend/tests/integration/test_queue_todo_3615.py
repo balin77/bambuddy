@@ -113,6 +113,7 @@ class TestTodoEntries:
                         "can_start": True,
                         "short_only": False,
                         "short_only_printer_ids": [],
+                        "filaments": None,
                     }
                 ],
                 "printers": [],
@@ -126,6 +127,7 @@ class TestTodoEntries:
                 "paused": None,
                 "ams_picture": None,
                 "ams_pictures": [],
+                "more": None,
             }
         ]
 
@@ -181,6 +183,7 @@ class TestTodoEntries:
         ]
 
     async def test_different_filaments_stay_separate(self, async_client, printer_factory, make_item):
+        # One entry for the printer (#3726), each job with its own filament.
         a = await printer_factory(name="A")
         one, two = await make_item(a.id), await make_item(a.id)
         scheduler._filament_holds = {
@@ -188,8 +191,10 @@ class TestTodoEntries:
             two.id: [FilamentHold(two.id, a.id, None, (BLUE,))],
         }
         body = (await async_client.get(URL)).json()
-        assert body["count"] == 2
-        assert len(body["groups"]) == 1
+        assert body["count"] == 1
+        (entry,) = _only_entries(body)
+        assert [[f["color"] for f in j["filaments"]] for j in entry["jobs"]] == [[RED.color], [BLUE.color]]
+        assert [f["color"] for f in entry["filaments"]] == [RED.color, BLUE.color]
 
     async def test_stale_holds_of_jobs_that_left_the_queue_are_ignored(self, async_client, printer_factory):
         a = await printer_factory()
@@ -209,7 +214,14 @@ class TestTodoEntries:
         entry = _only_entries(body)[0]
         assert entry["kind"] == "plate_clear"
         assert entry["jobs"] == [
-            {"id": item.id, "name": "Waiting", "can_start": False, "short_only": False, "short_only_printer_ids": []}
+            {
+                "id": item.id,
+                "name": "Waiting",
+                "can_start": False,
+                "short_only": False,
+                "short_only_printer_ids": [],
+                "filaments": None,
+            }
         ]
 
     async def test_plate_clear_off_for_the_printer_shows_nothing(self, async_client, printer_factory, make_item):
@@ -939,11 +951,16 @@ class TestSlotHint:
                 ),
             )
         }
-        entries = _only_entries((await async_client.get(URL)).json())
-        only_left, both = (e["slot_hint"] for e in entries)
+        # The printer's one entry (#3726) wants both nozzles, so it shows both parts.
+        (entry,) = _only_entries((await async_client.get(URL)).json())
+        both = entry["slot_hint"]
+        assert [(p["nozzle"], p["state"]) for p in both["by_nozzle"]] == [("right", "all_needed"), ("left", "free")]
+        # With only the left job held, the entry shows the left nozzle alone.
+        del scheduler._filament_holds[both_job.id]
+        (entry,) = _only_entries((await async_client.get(URL)).json())
+        only_left = entry["slot_hint"]
         assert (only_left["state"], [s["tray_id"] for s in only_left["slots"]]) == ("free", [1])
         assert [(p["nozzle"], p["state"]) for p in only_left["by_nozzle"]] == [("left", "free")]
-        assert [(p["nozzle"], p["state"]) for p in both["by_nozzle"]] == [("right", "all_needed"), ("left", "free")]
 
     async def test_the_hint_of_a_printer_out_of_scope_is_dropped(self, async_client, printer_factory, make_item):
         a = await printer_factory(name="A", model="X1C")

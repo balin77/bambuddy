@@ -8898,6 +8898,9 @@ export default {
     anyModel: "任意の{{model}}",
     jobCount_one: "{{count}} 件のジョブ",
     jobCount_other: "{{count}} 件のジョブ",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "さらに {{count}} 件のジョブが待機中:",
+    moreJobs_other: "さらに {{count}} 件のジョブが待機中:",
     kind: {
       plateClear: "プレートが空であることを確認",
       plateChangerEmpty: "プレートチェンジャーが空です",

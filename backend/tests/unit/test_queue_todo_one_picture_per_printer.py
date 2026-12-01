@@ -45,13 +45,14 @@ def _slot(tray_id, filament):
     return PictureSlot(0, tray_id, tray_id, False, False, 2, None, filament[0], filament[1])
 
 
-def _hint(printer_id, running=frozenset()):
+def _hint(printer_id, running=frozenset(), needed=frozenset()):
     picture = tuple(_slot(i, f) for i, f in enumerate((BLACK, BEIGE, WHITE, RED)))
     external = PictureSlot(255, 0, 254, False, True, None, None, empty=True)
-    return SlotHint(printer_id, "all_needed", picture=(*picture, external), running=running)
+    return SlotHint(printer_id, "all_needed", picture=(*picture, external), running=running, needed=needed)
 
 
-HINTS = {1: _hint(1), 2: _hint(2, running=frozenset({0, 1, 2, 3}))}
+# The left one: job 92 plans Black, Beige and Red; Cotton White is its short spool.
+HINTS = {1: _hint(1, needed=frozenset({0, 1, 3})), 2: _hint(2, running=frozenset({0, 1, 2, 3}))}
 EXTRAS = {(1, 0, 2): SlotExtra(remaining_grams=0.0, color_name="Cotton White")}
 
 JOBS = [
@@ -108,15 +109,21 @@ def _assert_nothing_twice(body):
             assert len(keys) == len(set(keys)), entry
 
 
-def test_the_farm_state_gives_three_entries_each_with_one_picture_per_printer():
+def test_the_farm_state_gives_one_entry_with_one_picture_per_printer():
+    # The idle printer takes job 92; what 87 and 91 miss has no slot next to
+    # it, and the printing one has none while it prints: they wait behind it (#3726).
     body = _build()
 
-    assert body["count"] == 3
+    assert body["count"] == 1
     (group,) = body["groups"]
     assert group["target_model"] == "A1"
     by_job = {e["jobs"][0]["id"]: e for e in group["entries"]}
-    assert {job: _picture_printers(e) for job, e in by_job.items()} == {92: [1, 2], 87: [1, 2], 91: [1]}
-    assert {job: [p["id"] for p in e["printers"]] for job, e in by_job.items()} == {92: [1], 87: [1], 91: [1]}
+    assert {job: _picture_printers(e) for job, e in by_job.items()} == {92: [1, 2]}
+    assert {job: [p["id"] for p in e["printers"]] for job, e in by_job.items()} == {92: [1]}
+    assert by_job[92]["more"]["count"] == 2
+    assert [f["color_name"] for f in by_job[92]["more"]["filaments"]] == [
+        "Muted Red", "Gold", "Muted White", "Pastel Ice",
+    ]  # fmt: skip
     _assert_nothing_twice(body)
 
     # Job 92 on the idle printer: Cotton White in A3 goes out, a new spool goes in.
@@ -155,10 +162,11 @@ def test_jobs_that_wait_for_the_same_share_one_entry_with_one_picture_per_printe
 
     body = _build(holds, [*JOBS, twin])
 
-    assert body["count"] == 3
-    shared = next(e for e in _entries(body) if len(e["jobs"]) == 2)
+    assert body["count"] == 1
+    (shared,) = _entries(body)
     assert [j["id"] for j in shared["jobs"]] == [92, 93]
-    assert _picture_printers(shared) == [1, 2]
+    # Two jobs on the idle printer: the entry is about that printer alone.
+    assert _picture_printers(shared) == [1]
     _assert_nothing_twice(body)
 
 

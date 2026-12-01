@@ -678,7 +678,9 @@ class TestModelJobWithAnIdleAndAPrintingPrinter:
         assert len(entry["filaments"]) == 3
         assert [(p["printer_id"], len(p["filaments"])) for p in entry["ams_pictures"]] == [(1, 3), (2, 4)]
 
-    def test_another_job_that_misses_something_else_on_the_other_printer_adds_to_its_picture(self):
+    def test_two_jobs_on_one_printer_offer_no_other_printer(self):
+        # The idle printer takes both jobs (#3726): the entry is about that
+        # printer, so the other one is not offered through the picture switch.
         holds = {
             101: [FilamentHold(101, 1, "A1", (GOLD, MUTED_RED)), FilamentHold(101, 2, "A1", (GOLD,))],
             102: [FilamentHold(102, 1, "A1", (GOLD, CHARCOAL)), FilamentHold(102, 2, "A1", (GOLD,))],
@@ -689,9 +691,8 @@ class TestModelJobWithAnIdleAndAPrintingPrinter:
         todo = build_todo(jobs, self.NAMES, holds, [], {}, [], None, None, hints, idle_printers={2})
         (entry,) = todo["groups"][0]["entries"]
         assert [j["id"] for j in entry["jobs"]] == [101, 102]
-        other = entry["ams_pictures"][1]
-        assert other["printer_id"] == 1
-        assert sorted(f["color_name"] for f in other["filaments"]) == ["Charcoal Black", "Gold", "Muted Red"]
+        assert [p["printer_id"] for p in entry["ams_pictures"]] == [2]
+        assert [f["color_name"] for f in entry["filaments"]] == ["Gold"]
 
 
 class TestNozzleLabels:

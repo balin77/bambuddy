@@ -8907,6 +8907,9 @@ export default {
     anyModel: "Cualquier {{model}}",
     jobCount_one: "{{count}} trabajo",
     jobCount_other: "{{count}} trabajos",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "{{count}} trabajo más espera:",
+    moreJobs_other: "{{count}} trabajos más esperan:",
     kind: {
       plateClear: "Confirmar que la cama está libre",
       plateChangerEmpty: "Cambiador de placas vacío",

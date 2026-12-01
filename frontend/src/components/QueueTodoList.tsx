@@ -155,6 +155,25 @@ function prepareLines(group: QueueTodoGroup): QueueTodoPrepare[] {
   return (group.prepare ?? []).filter((line) => line.filaments.some((f) => filamentName(f) !== ''));
 }
 
+// A filament as a chip: its colour dot and its name, as an entry lists it.
+function FilamentChip({ filament }: { filament: QueueTodoFilament }) {
+  const { t } = useTranslation();
+  return (
+    <span data-testid="todo-filament-chip" className="inline-flex items-center gap-1 min-w-0 max-w-full">
+      {filament.color && (
+        <span
+          role="img"
+          title={filament.color_name || filament.color}
+          aria-label={filament.color_name || filament.color}
+          className="inline-block flex-shrink-0 w-2.5 h-2.5 rounded-full border border-white/30"
+          style={{ backgroundColor: filament.color }}
+        />
+      )}
+      <span className="break-words">{filamentText(t, filament)}</span>
+    </span>
+  );
+}
+
 // What to prepare for a printer's next jobs: quiet rows under its entries (#3640).
 // ``first`` when the group has no entries above them: no rule and no gap then.
 function PrepareRows({ lines, first, printerModel }: { lines: QueueTodoPrepare[]; first: boolean; printerModel?: string | null }) {
@@ -390,8 +409,10 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
         : (j.short_only_printer_ids ?? []).includes(printerId) || (printerId === group.printer_id && !!j.short_only)
     ));
     if (entry.kind !== 'load_filament' || offered.length === 0) return null;
-    // An "Any <model>" job is started on the printer the button is for.
-    const startOn = printerId != null && group.printer_id == null ? printerId : undefined;
+    // A job is started on the printer the button is for: an "Any <model>" job
+    // is bound to it (also in a printer's own entry, which can hold model jobs
+    // next to pinned ones); a pinned job accepts its own printer.
+    const startOn = printerId ?? undefined;
     return (
       <div key={printerId ?? 'any'} className="flex flex-wrap gap-2 min-w-0">
         {offered.map((job) => {
@@ -418,6 +439,8 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
       </div>
     );
   };
+  // A load entry of several held jobs lists each with what it misses.
+  const jobsWithFilaments = entry.kind === 'load_filament' && jobs.length > 1 && jobs.some((j) => (j.filaments ?? []).length > 0);
   const jobLabel = jobs.length > 2
     ? t('queueTodo.jobCount', { count: jobs.length })
     : jobs.map((j) => j.name).join(', ');
@@ -617,9 +640,26 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
           />
         )}
         {entry.kind === 'load_filament' && !hasPicture && <SlotHints entry={entry} printerModel={group.printer_model} />}
-        {entry.kind !== 'print_paused' && (
+        {jobsWithFilaments ? (
+          // The held jobs a printer takes together, each with what it misses (#3726).
+          <ul data-testid="todo-entry-jobs" className="space-y-0.5">
+            {jobs.map((job) => (
+              <li key={job.id} data-testid="todo-entry-job" className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 text-xs text-bambu-gray">
+                <span className="truncate max-w-full" title={job.name}>{job.name}</span>
+                {(job.filaments ?? []).map((f, i) => <FilamentChip key={i} filament={f} />)}
+              </li>
+            ))}
+          </ul>
+        ) : entry.kind !== 'print_paused' && (
           <div className="text-xs text-bambu-gray truncate max-w-full" title={jobs.map((j) => j.name).join(', ')}>
             {jobLabel}
+          </div>
+        )}
+        {entry.kind === 'load_filament' && entry.more && entry.more.count > 0 && (
+          // The printer's other held jobs: what they miss does not fit with this entry. Not a to do of its own.
+          <div data-testid="todo-more" className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 text-xs text-bambu-gray">
+            <span>{t('queueTodo.moreJobs', { count: entry.more.count })}</span>
+            {entry.more.filaments.map((f, i) => <FilamentChip key={i} filament={f} />)}
           </div>
         )}
         {/* A missing filament (not a short spool): add a spool, or change the job (#3726). */}

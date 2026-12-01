@@ -26,7 +26,8 @@ def _job(item_id, *, pinned=1, manual_start=False, can_start=True):
 def _job_dicts(jobs, holds):
     body = build_todo(jobs, {1: "Alpha"}, holds, [], {}, [])
     entries = [e for g in body["groups"] for e in g["entries"] if e["kind"] == "load_filament"]
-    return [j for e in entries for j in e["jobs"]]
+    # What each job misses (#3726) is not what these tests look at.
+    return [{k: v for k, v in j.items() if k != "filaments"} for e in entries for j in e["jobs"]]
 
 
 def test_a_job_held_only_by_a_short_spool_can_be_started_anyway():

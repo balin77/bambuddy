@@ -8522,6 +8522,9 @@ export default {
     anyModel: "임의의 {{model}}",
     jobCount_one: "작업 {{count}}개",
     jobCount_other: "작업 {{count}}개",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "작업 {{count}}개가 더 대기 중:",
+    moreJobs_other: "작업 {{count}}개가 더 대기 중:",
     kind: {
       plateClear: "플레이트가 비었는지 확인",
       plateChangerEmpty: "플레이트 체인저 비어 있음",

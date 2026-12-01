@@ -2808,8 +2808,10 @@ class PrintScheduler:
         a nozzle take from that nozzle's part, the others from the whole hint.
         When the hint offers fewer free slots than there are filaments, the
         rest would replace loaded slots: the first of those (``reserved`` and
-        what is taken left out) are claimed too. The job after it is offered
-        what remains.
+        what is taken left out) are claimed too. A slot in ``reserved`` is
+        never claimed, so held jobs that share one hint each claim their own,
+        as their load entry shows them. The job after it is offered what
+        remains.
         """
         # A short filament is fixed by replacing its own tray, which the job's
         # mapping already reserves: it takes no other slot.
@@ -2823,8 +2825,10 @@ class PrintScheduler:
         tray_of = {(*_hint_slot_key(s), s["is_external"]): s["global_tray_id"] for s in slots}
 
         def first(chosen: tuple[HintSlot, ...], count: int) -> set[int]:
+            # A slot an earlier job claimed is not offered again: the held jobs
+            # of a printer share one load entry, each filament on its own slot.
             ids = [tray_of.get((c.ams_id, c.tray_id, c.is_external)) for c in chosen]
-            return set([tray for tray in ids if tray is not None][: max(count, 0)])
+            return set([tray for tray in ids if tray is not None and tray not in reserved][: max(count, 0)])
 
         def overflow(scope: list[dict], state: str, count: int, got: int, taken: set[int]) -> set[int]:
             if state != HINT_FREE or count <= got:
@@ -3072,7 +3076,9 @@ class PrintScheduler:
         offers for what it misses (``held_hint`` is the hint that entry shows,
         else it is worked out here), so no line suggests them. A job that
         skips the filament check gets no line; its trays still count. A
-        filament listed for a nearer job is not listed again.
+        filament listed for a nearer job, or one a held job's Load entry
+        asks for, is not listed again. Held jobs claim their slots one after
+        the other, so a line never offers a slot the Load entry fills.
         """
         held_filaments = held_filaments or {}
         reserved = self._prepare_reserved(status, slots, running)
@@ -3108,11 +3114,14 @@ class PrintScheduler:
             if unknown:
                 unknown_ids.append(item.id)
                 degraded = True
+        # What a Load entry already asks for is not listed again.
+        listed: set[tuple] = set()
+        for item in next_jobs.held:
             if missing := held_filaments.get(item.id, ()):
                 hint = held_hint or self._prepare_hint(printer_id, status, slots, reserved, (), running)
                 reserved |= self._claimed_trays(hint, missing, slots, reserved)
+                listed |= {(f.type, f.color, f.nozzle) for f in missing if not f.short}
         entries: list[PrepareEntry] = []
-        listed: set[tuple] = set()
         for item in next_jobs.candidates:
             trays, unmatched, unknown = await plan(item)
             if unknown:

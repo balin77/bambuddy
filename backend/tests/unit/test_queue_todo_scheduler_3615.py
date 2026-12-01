@@ -118,18 +118,25 @@ class TestNozzle:
 
         (group,) = build_todo(jobs, {8: "H2D"}, holds, [], {}, [])["groups"]
 
-        # Jobs 2 and 3 want the same nozzle and share an entry; job 1 wants both.
-        assert [
-            ([j["id"] for j in e["jobs"]], [(f["type"], f["nozzle"]) for f in e["filaments"]]) for e in group["entries"]
-        ] == [([1], [("PETG", 0), ("PETG", 1)]), ([2, 3], [("PETG", 1)])]
+        # One entry for the printer (#3726): job 1 wants both nozzles, jobs 2
+        # and 3 the left one, which is listed once.
+        (entry,) = group["entries"]
+        assert [(f["type"], f["nozzle"]) for f in entry["filaments"]] == [("PETG", 0), ("PETG", 1)]
+        assert [([(f["type"], f["nozzle"]) for f in j["filaments"]]) for j in entry["jobs"]] == [
+            [("PETG", 0), ("PETG", 1)],
+            [("PETG", 1)],
+            [("PETG", 1)],
+        ]
 
-    def test_a_filament_on_the_other_nozzle_is_another_entry(self):
+    def test_a_filament_on_the_other_nozzle_is_another_row(self):
         jobs = [TodoJob(i, f"J{i}", frozenset({8}), 8, None, None, False) for i in (1, 2)]
         holds = {
             1: [FilamentHold(1, 8, None, (TodoFilament("PETG", "#000000", "", nozzle=0),))],
             2: [FilamentHold(2, 8, None, (TodoFilament("PETG", "#000000", "", nozzle=1),))],
         }
-        assert build_todo(jobs, {8: "H2D"}, holds, [], {}, [])["count"] == 2
+        todo = build_todo(jobs, {8: "H2D"}, holds, [], {}, [])
+        assert todo["count"] == 1
+        assert [f["nozzle"] for f in todo["groups"][0]["entries"][0]["filaments"]] == [0, 1]
 
     def test_a_printer_with_nothing_to_do_has_no_group(self):
         jobs = [

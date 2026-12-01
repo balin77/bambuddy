@@ -281,7 +281,8 @@ describe('QueueTodoList', () => {
       fireEvent.click(screen.getByTestId('todo-print-anyway'));
       expect(await screen.findByText(/P1S-1: /)).toBeInTheDocument();
       fireEvent.click(screen.getAllByRole('button', { name: 'Print Anyway' })[0]);
-      await waitFor(() => expect(calls).toEqual(['', '?skip_filament_check=true']));
+      // Started on the entry's printer, which a pinned job accepts as its own (a model job is bound to it).
+      await waitFor(() => expect(calls).toEqual(['?printer_id=2', '?skip_filament_check=true&printer_id=2']));
     });
 
     it('names the job when several wait', () => {

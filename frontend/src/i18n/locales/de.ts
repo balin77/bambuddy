@@ -8899,6 +8899,9 @@ export default {
     anyModel: "Beliebiger {{model}}",
     jobCount_one: "{{count}} Auftrag",
     jobCount_other: "{{count}} Aufträge",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "{{count}} weiterer Auftrag wartet auf:",
+    moreJobs_other: "{{count}} weitere Aufträge warten auf:",
     kind: {
       plateClear: "Bestätigen, dass die Druckplatte frei ist",
       plateChangerEmpty: "Plattenwechsler leer",

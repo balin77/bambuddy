@@ -8981,6 +8981,9 @@ errors: {
     anyModel: "Valfri {{model}}",
     jobCount_one: "{{count}} jobb",
     jobCount_other: "{{count}} jobb",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "{{count}} jobb till väntar på:",
+    moreJobs_other: "{{count}} jobb till väntar på:",
     kind: {
       plateClear: "Bekräfta att byggplattan är tom",
       plateChangerEmpty: "Plattbytaren är tom",

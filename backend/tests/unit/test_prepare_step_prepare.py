@@ -437,6 +437,39 @@ class TestHeldJobOffers:
         assert _slots(entries[1][0]) == [(0, 1), (0, 3)]
 
     @pytest.mark.asyncio
+    async def test_held_jobs_that_share_the_load_entry_s_hint_each_keep_their_own_slot(self):
+        # Both held jobs are offered blue, white and green by the one hint;
+        # their folded Load entry puts pink on blue and orange on white, so
+        # only green is left for the next job.
+        orange_asa = TodoFilament("ASA", "#FFA500")
+        scheduler = _scheduler_with({2: RED_PINK, 4: _req(("PLA", RED), ("ASA", "FFA500")), 3: RED_CYAN})
+        holds = {2: [FilamentHold(2, 1, None, (PINK,))], 4: [FilamentHold(4, 1, None, (orange_asa,))]}
+        offered = SlotHint(
+            1,
+            HINT_REPLACEABLE,
+            tuple(
+                HintSlot(0, i, False, False, 0, None, "PLA", "#" + c) for i, c in ((1, BLUE), (2, WHITE), (3, GREEN))
+            ),
+        )
+        entries = await _prepare(
+            scheduler,
+            {1: _status(self.AMS)},
+            [_next_job(2), _next_job(4), _next_job(3)],
+            holds,
+            slot_hints={1: offered},
+        )
+        (entry,) = entries[1]
+        assert entry.item_id == 3
+        assert _slots(entry) == [(0, 3)]
+
+    @pytest.mark.asyncio
+    async def test_a_filament_a_held_job_waits_for_is_not_listed_again(self):
+        scheduler = _scheduler_with({2: RED_PINK, 3: _req(("PLA", RED), ("PETG", "FF69B4"), ("ASA", CYAN))})
+        holds = {2: [FilamentHold(2, 1, None, (TodoFilament("PETG", "#FF69B4"),))]}
+        (entry,) = (await _prepare(scheduler, {1: _status(self.AMS)}, [_next_job(2), _next_job(3)], holds))[1]
+        assert [(f.type, f.color) for f in entry.filaments] == [("ASA", "#00FFFF")]
+
+    @pytest.mark.asyncio
     async def test_a_held_job_that_misses_two_filaments_keeps_two_slots(self):
         scheduler = _scheduler_with({2: RED_PINK, 3: RED_CYAN})
         holds = {2: [FilamentHold(2, 1, None, (PINK, TodoFilament("ASA", "#FFA500")))]}

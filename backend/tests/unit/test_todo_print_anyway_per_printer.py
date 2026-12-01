@@ -40,6 +40,11 @@ def _by_printers(entries):
     return {tuple(p["id"] for p in e["printers"]): e["jobs"][0] for e in entries}
 
 
+def _without_filaments(jobs):
+    """The jobs of an entry without what each misses (#3726), which these tests do not look at."""
+    return [{k: v for k, v in job.items() if k != "filaments"} for job in jobs]
+
+
 SHORT_LEFT_MISSING_RIGHT = {1: [FilamentHold(1, 1, "P1S", (SHORT,)), FilamentHold(1, 2, "P1S", (MISSING,))]}
 
 
@@ -53,10 +58,12 @@ def test_short_on_one_printer_and_missing_on_another_is_offered_on_the_short_one
 
 
 def test_the_printer_that_lacks_the_filament_is_not_offered():
+    # The job is listed once, on the printer that would take it (#3726): the
+    # printer that lacks the filament is only in reach through its picture.
     jobs = _by_printers(_load_entries([_job()], SHORT_LEFT_MISSING_RIGHT))
 
-    assert jobs[(2,)]["short_only_printer_ids"] == []
-    assert jobs[(2,)]["can_start"] is False
+    assert list(jobs) == [(1,)]
+    assert jobs[(1,)]["short_only_printer_ids"] == [1]
 
 
 def test_a_missing_filament_next_to_a_short_one_on_the_printer_is_not_offered():
@@ -66,7 +73,7 @@ def test_a_missing_filament_next_to_a_short_one_on_the_printer_is_not_offered():
 
     entries = _load_entries([_job()], holds)
 
-    assert [j["short_only_printer_ids"] for e in entries for j in e["jobs"]] == [[], []]
+    assert [j["short_only_printer_ids"] for e in entries for j in e["jobs"]] == [[]]
 
 
 def test_every_printer_short_names_each_of_them():
@@ -74,7 +81,7 @@ def test_every_printer_short_names_each_of_them():
 
     (entry,) = _load_entries([_job()], holds)
 
-    assert entry["jobs"] == [
+    assert _without_filaments(entry["jobs"]) == [
         {"id": 1, "name": "job1", "can_start": True, "short_only": True, "short_only_printer_ids": [1, 2]}
     ]
 
@@ -83,10 +90,10 @@ def test_a_pinned_job_names_its_printer_as_before():
     short = _load_entries([_job(pinned=1, ids=(1,))], {1: [FilamentHold(1, 1, None, (SHORT,))]})
     missing = _load_entries([_job(pinned=1, ids=(1,))], {1: [FilamentHold(1, 1, None, (MISSING,))]})
 
-    assert short[0]["jobs"] == [
+    assert _without_filaments(short[0]["jobs"]) == [
         {"id": 1, "name": "job1", "can_start": True, "short_only": True, "short_only_printer_ids": [1]}
     ]
-    assert missing[0]["jobs"] == [
+    assert _without_filaments(missing[0]["jobs"]) == [
         {"id": 1, "name": "job1", "can_start": False, "short_only": False, "short_only_printer_ids": []}
     ]
 
@@ -97,7 +104,7 @@ def test_a_staged_job_keeps_its_own_start():
 
     load = [j for e in entries if e["kind"] == "load_filament" for j in e["jobs"]]
     staged = [j for e in entries if e["kind"] == "start_staged" for j in e["jobs"]]
-    assert [(j["short_only_printer_ids"], j["can_start"]) for j in load] == [([], False), ([], False)]
+    assert [(j["short_only_printer_ids"], j["can_start"]) for j in load] == [([], False)]
     assert [(j["short_only_printer_ids"], j["can_start"]) for j in staged] == [([], True)]
 
 
@@ -152,4 +159,4 @@ def test_the_response_schema_carries_the_printers():
     parsed = QueueTodoResponse.model_validate(body).model_dump()
 
     jobs = [j for g in parsed["groups"] for e in g["entries"] for j in e["jobs"]]
-    assert sorted(j["short_only_printer_ids"] for j in jobs) == [[], [1]]
+    assert [j["short_only_printer_ids"] for j in jobs] == [[1]]

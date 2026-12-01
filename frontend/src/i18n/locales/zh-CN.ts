@@ -8882,6 +8882,9 @@ export default {
     anyModel: "任意 {{model}}",
     jobCount_one: "{{count}} 个任务",
     jobCount_other: "{{count}} 个任务",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "还有 {{count}} 个任务在等待：",
+    moreJobs_other: "还有 {{count}} 个任务在等待：",
     kind: {
       plateClear: "确认打印板已清理",
       plateChangerEmpty: "换板器已空",

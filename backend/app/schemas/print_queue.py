@@ -614,6 +614,17 @@ class QueueTodoJob(BaseModel):
     # The entry's printers on which that holds, whatever the job's other printers
     # lack: "Print anyway" is offered per printer, and starts the job on it.
     short_only_printer_ids: list[int] = []
+    # load_filament: what this job misses on the entry's printer; the entry's
+    # ``filaments`` are those of all its jobs together, each once. None elsewhere.
+    filaments: list[QueueTodoFilament] | None = None
+
+
+class QueueTodoMore(BaseModel):
+    """The held jobs that wait behind a printer's load entry: what they miss does not fit with it."""
+
+    count: int
+    # What they miss besides the entry's filaments, each once.
+    filaments: list[QueueTodoFilament] = []
 
 
 class QueueTodoPrinter(BaseModel):
@@ -802,6 +813,9 @@ class QueueTodoEntry(BaseModel):
     ams_picture: QueueTodoPicture | None = None
     # load_filament of an "Any <model>" group: the same per listed printer, the one likely to take the job first at the front.
     ams_pictures: list[QueueTodoPicture] = []
+    # load_filament: the held jobs of the same printer that wait behind this
+    # entry (not entries, not counted); None when there are none.
+    more: QueueTodoMore | None = None
 
 
 class QueueTodoPrepareJob(BaseModel):

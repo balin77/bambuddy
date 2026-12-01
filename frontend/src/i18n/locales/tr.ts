@@ -8826,6 +8826,9 @@ export default {
     anyModel: "Herhangi bir {{model}}",
     jobCount_one: "{{count}} iş",
     jobCount_other: "{{count}} iş",
+    // Held jobs of the printer that wait behind its load entry.
+    moreJobs_one: "{{count}} iş daha bekliyor:",
+    moreJobs_other: "{{count}} iş daha bekliyor:",
     kind: {
       plateClear: "Plakanın boş olduğunu onaylayın",
       plateChangerEmpty: "Plaka değiştirici boş",

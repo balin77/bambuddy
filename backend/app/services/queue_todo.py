@@ -1232,6 +1232,160 @@ def _outs(picture: dict) -> int:
     return sum(1 for u in picture["units"] for s in u["slots"] if s["state"] == PICTURE_OUT)
 
 
+def _merged(base: Iterable[TodoFilament], more: Iterable[TodoFilament]) -> list[TodoFilament]:
+    """``base`` with the filaments of ``more`` it lacks after it; a filament both need is listed once."""
+    out = list(base)
+    merge_todo_filaments(out, more)
+    return out
+
+
+def _fit(hint: SlotHint | None, filaments: Iterable[TodoFilament]) -> tuple[int, int]:
+    """(filaments with no slot, spools to take out) when ``filaments`` go into the printer of ``hint`` together.
+
+    Read from ``place_filaments``, which gives each filament of one list its
+    own slot, the way the entry's picture draws them. A printer without a
+    picture cannot tell: everything counts as fitting.
+    """
+    if hint is None or not hint.picture:
+        return 0, 0
+    _incoming, out, unplaced = place_filaments(hint, tuple(filaments))
+    return len(unplaced), len(out)
+
+
+@dataclass
+class _Bundle:
+    """The held jobs one printer would take, folded into its one load entry.
+
+    ``jobs`` are the jobs of the entry with what each misses there, in queue
+    order; ``filaments`` what they miss together, each once. ``unplaced`` is
+    how many of those have no slot. A printer is ``closed`` once a job did
+    not fit: a later job that needs more is never loaded ahead of it. ``more`` are the jobs
+    that wait behind the entry on this printer.
+    """
+
+    printer_id: int
+    jobs: list[tuple[TodoJob, tuple[TodoFilament, ...]]] = field(default_factory=list)
+    filaments: list[TodoFilament] = field(default_factory=list)
+    unplaced: int = 0
+    closed: bool = False
+    more: list[tuple[TodoJob, tuple[TodoFilament, ...]]] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class _HeldJob:
+    """What a held job misses on each printer it could be loaded for, and which of them come first."""
+
+    own: dict[int, tuple[TodoFilament, ...]]
+    pool: frozenset[int]
+
+
+def _held_by_printer(job: TodoJob, holds: Iterable[FilamentHold], printers: Mapping[int, str]) -> _HeldJob | None:
+    """What ``job`` misses per visible printer, or None when it is held on none the caller sees.
+
+    A pinned job misses all of its holds on its own printer. A model job
+    misses each hold on that hold's printer; its ``pool`` is where it would
+    likely start first, the idle printers when any of them holds it.
+    """
+    own: dict[int, list[TodoFilament]] = {}
+    for hold in holds:
+        pid = job.pinned_id if job.pinned_id is not None else hold.printer_id
+        if pid is None or pid not in printers:
+            continue
+        merge_todo_filaments(own.setdefault(pid, []), hold.filaments)
+    if not own:
+        return None
+    return _HeldJob({pid: _sorted(fils) for pid, fils in own.items()}, frozenset(own))
+
+
+def fold_held_jobs(
+    jobs: Iterable[TodoJob],
+    holds: Mapping[int, list[FilamentHold]],
+    printers: Mapping[int, str],
+    slot_hints: Mapping[int, SlotHint],
+    idle_printers: Collection[int] = (),
+) -> tuple[dict[int, _Bundle], dict[int, _HeldJob]]:
+    """The held jobs a printer would take, one bundle per printer (#3726, #3640).
+
+    In queue order each held job goes to one printer: a pinned job to its
+    own, a model job to one of its printers, so no job is listed twice and
+    no printer is told to load the colours of two jobs while another one of
+    them could take one. A model job is offered first to its ``pool``
+    printers (the idle ones when any holds it), preferring a printer that
+    already gets its filaments, then the one with the fewest jobs (round
+    robin), the fewest filaments to load and the fewest spools to take out;
+    its other printers only take it when everything it misses fits there.
+
+    A printer takes a job only while what the bundle misses still fits its
+    free and replaceable slots (``place_filaments`` over the bundle's
+    filaments, so each gets its own slot and nothing a nearer job or the
+    running print uses is displaced). The first job of a printer always
+    opens its entry. A job that fits nowhere waits behind the entry of the
+    printer it would go to first, in that bundle's ``more``.
+    """
+    bundles: dict[int, _Bundle] = {}
+    held: dict[int, _HeldJob] = {}
+    for job in jobs:
+        found = _held_by_printer(job, holds.get(job.id, []), printers)
+        if found is None:
+            continue
+        if job.pinned_id is None:
+            pool = frozenset(pid for pid in found.own if pid in idle_printers) or found.pool
+            found = _HeldJob(found.own, pool)
+        held[job.id] = found
+        own = found.own
+
+        def rank(pid: int, own=own) -> tuple:
+            bundle = bundles.get(pid)
+            base = bundle.filaments if bundle else []
+            trial = _merged(base, own[pid])
+            adds = bundle is None or len(trial) > len(base)
+            return (adds, len(bundle.jobs) if bundle else 0, len(own[pid]), _fit(slot_hints.get(pid), trial)[1], pid)
+
+        first = sorted(found.pool, key=rank)
+        rest = sorted((pid for pid in own if pid not in found.pool), key=rank)
+        taken = False
+        for opens, ids in ((True, first), (False, rest)):
+            for pid in ids:
+                if _take(bundles, pid, job, own[pid], slot_hints.get(pid), opens):
+                    taken = True
+                    break
+            if taken:
+                break
+        if not taken:
+            # Every printer of its pool has an entry by now: it waits behind the first.
+            bundles[first[0]].more.append((job, own[first[0]]))
+    return bundles, held
+
+
+def _take(
+    bundles: dict[int, _Bundle],
+    printer_id: int,
+    job: TodoJob,
+    filaments: tuple[TodoFilament, ...],
+    hint: SlotHint | None,
+    opens: bool,
+) -> bool:
+    """Add ``job`` to the bundle of ``printer_id`` when it fits; a refusal closes that bundle."""
+    bundle = bundles.get(printer_id)
+    if bundle is None:
+        unplaced = _fit(hint, filaments)[0]
+        if not opens and unplaced:
+            return False
+        bundles[printer_id] = _Bundle(printer_id, [(job, filaments)], list(filaments), unplaced)
+        return True
+    trial = _merged(bundle.filaments, filaments)
+    if bundle.closed and len(trial) > len(bundle.filaments):
+        # Behind a job that did not fit, only a job that needs nothing more joins.
+        return False
+    unplaced = _fit(hint, trial)[0]
+    if unplaced > bundle.unplaced:
+        bundle.closed = True
+        return False
+    bundle.jobs.append((job, filaments))
+    bundle.filaments = trial
+    return True
+
+
 def build_todo(
     jobs: list[TodoJob],
     printers: Mapping[int, str],
@@ -1282,6 +1436,17 @@ def build_todo(
     and looks, ``stock_for`` the spools in stock, ``idle_printers`` the
     printers that are connected and not printing. None of them changes an
     entry, the count or a hint.
+
+    The held jobs a printer would take are one load entry (``fold_held_jobs``):
+    its ``jobs`` in queue order, each with the ``filaments`` it misses there,
+    the entry's ``filaments`` those of all of them, each once and on a slot
+    of its own in the one picture. A pinned job keeps the entry in its
+    printer's group; an entry of model jobs alone stands under the model
+    and lists its printer. Only one model job alone keeps its other printers
+    (listed with it when they miss the same, else in ``ams_pictures``), and
+    only those that have no entry of their own. The held jobs that do not
+    fit wait behind the entry as ``more`` (how many, and what they miss
+    besides): not entries, and not counted.
 
     ``printer_models`` maps printer ids to their model, which names the slot
     of a short spool as the printer card does (the external inputs of a rack
@@ -1387,64 +1552,78 @@ def build_todo(
         if kind == KIND_PLATE_CHANGER_EMPTY:
             group.entries[(kind, ())]["plate_capacity"] = (plate_changer_empty or {}).get(pid)
 
+    # The held jobs a printer would take become its one load entry, each
+    # filament on a slot of its own; the jobs that do not fit wait behind it.
+    bundles, held = fold_held_jobs(jobs, holds, printers, slot_hints, idle_printers)
+    opened_by = {bundle.jobs[0][0].id: bundle for bundle in bundles.values()}
+
+    def add_bundle(bundle: _Bundle) -> None:
+        pid = bundle.printer_id
+        first_job = bundle.jobs[0][0]
+        fils = tuple(bundle.filaments)
+        # A pinned job keeps the entry on its printer; model jobs alone are
+        # listed under their model, as "Load filament on <printer>".
+        own_group = any(job.pinned_id is not None for job, _f in bundle.jobs)
+        if own_group:
+            group = group_for(pid, None, None, index_of[first_job.id])
+        else:
+            group = group_for(None, first_job.model_key, first_job.model_label, index_of[first_job.id])
+        by_printer: dict[int, tuple[TodoFilament, ...]] = {pid: fils}
+        others: dict[int, list[TodoFilament]] = {}
+        if not own_group and len(bundle.jobs) == 1:
+            # One model job: its other printers that have no entry of their
+            # own stay in reach, those that miss the same listed with it, the
+            # rest through the picture switch, each with its own filaments.
+            found = held[first_job.id]
+            same = _fil_key(fils, trays=False)
+            for other, more in found.own.items():
+                if other == pid or other in bundles:
+                    continue
+                if other in found.pool and _fil_key(more, trays=False) == same:
+                    by_printer[other] = more
+                else:
+                    others[other] = list(more)
+        key = (KIND_LOAD_FILAMENT, ("bundle", pid))
+        for job, job_fils in bundle.jobs:
+            add(
+                group,
+                KIND_LOAD_FILAMENT,
+                key[1],
+                job,
+                printers=[] if own_group else [{"id": p, "name": printers[p]} for p in sorted(by_printer)],
+            )
+            listed_job = next(j for j in group.entries[key]["jobs"] if j["id"] == job.id)
+            listed_job["filaments"] = _filament_dicts(job_fils, trays=own_group)
+        entry = group.entries[key]
+        entry["_filaments"] = fils
+        entry["_by_printer"] = by_printer
+        entry["_others"] = others
+        # In queue order: the next job's filaments first.
+        known = {_identity(f) for f in fils}
+        waiting = [f for f in unique_filaments(*(f for _j, f in bundle.more)) if _identity(f) not in known]
+        entry["more"] = (
+            {"count": len(bundle.more), "filaments": _filament_dicts(waiting, trays=False)} if bundle.more else None
+        )
+
     for job in jobs:
         index = index_of[job.id]
         holds_of_job = holds.get(job.id, [])
-        if job.pinned_id is not None:
-            if job.pinned_id not in printers:
-                continue
-            group = group_for(job.pinned_id, None, None, index)
+        if job.pinned_id is not None and job.pinned_id not in printers:
+            continue
+        if job.id in held:
+            if (bundle := opened_by.get(job.id)) is not None:
+                add_bundle(bundle)
+        elif job.pinned_id is None:
+            # A model job whose printers are not known: listed under its model.
             for hold in holds_of_job:
-                add(group, KIND_LOAD_FILAMENT, _fil_key(hold.filaments), job, _filaments=_sorted(hold.filaments))
-        else:
-            # A model job's per-printer holds become one entry: the printers
-            # that miss the fewest filaments are where loading them lets it
-            # start. A printer that is idle can take it now, so when one is
-            # idle only the idle ones are counted; the job's other printers
-            # (printing, or missing more) are reached through the entry's
-            # picture switch, each with its own filaments.
-            visible = [h for h in holds_of_job if h.printer_id in printers]
-            if visible:
-                pool = [h for h in visible if h.printer_id in idle_printers] or visible
-                fewest = min(len(h.filaments) for h in pool)
-                by_set: dict[tuple, tuple[tuple[TodoFilament, ...], set[int]]] = {}
-                own: dict[tuple, dict[int, tuple[TodoFilament, ...]]] = {}
-                others: dict[int, list[TodoFilament]] = {}
-                for hold in visible:
-                    assert hold.printer_id is not None
-                    if hold in pool and len(hold.filaments) == fewest:
-                        # The printers share an entry whatever trays their short spools are in.
-                        key = _fil_key(hold.filaments, trays=False)
-                        sets = by_set.setdefault(key, (_sorted(hold.filaments), set()))
-                        sets[1].add(hold.printer_id)
-                        # A short spool is a tray of that printer.
-                        own.setdefault(key, {})[hold.printer_id] = _sorted(hold.filaments)
-                    else:
-                        merge_todo_filaments(others.setdefault(hold.printer_id, []), hold.filaments)
-                listed = {pid for _fils, ids in by_set.values() for pid in ids}
-                for key, (fils, ids) in by_set.items():
+                if hold.printer_id is None:
                     add(
                         group_for(None, job.model_key, job.model_label, index),
                         KIND_LOAD_FILAMENT,
-                        # The tray of a short spool tells two entries apart
-                        # for one printer only.
-                        (_fil_key(fils, trays=len(ids) == 1), tuple(sorted(ids))),
+                        (_fil_key(hold.filaments), ()),
                         job,
-                        _filaments=fils,
-                        _by_printer=own[key],
-                        _others={pid: list(more) for pid, more in others.items() if pid not in listed},
-                        printers=[{"id": pid, "name": printers[pid]} for pid in sorted(ids)],
+                        _filaments=_sorted(hold.filaments),
                     )
-            else:
-                for hold in holds_of_job:
-                    if hold.printer_id is None:
-                        add(
-                            group_for(None, job.model_key, job.model_label, index),
-                            KIND_LOAD_FILAMENT,
-                            (_fil_key(hold.filaments), ()),
-                            job,
-                            _filaments=_sorted(hold.filaments),
-                        )
         if job.manual_start:
             group = group_for(job.pinned_id, job.model_key, job.model_label, index)
             add(group, KIND_START_STAGED, (), job)

@@ -29,23 +29,31 @@ class TestShortSpoolsKeepTheirTrays:
     A2 = replace(SHORT_PLA, short_trays=(ShortTray(0, 1, 12.0),), required_grams=30.0)
     A3 = replace(SHORT_PLA, short_trays=(ShortTray(0, 2, 20.0),), required_grams=50.0)
 
-    def test_two_jobs_short_in_different_trays_are_two_entries(self):
+    def test_two_jobs_short_in_different_trays_are_two_rows(self):
+        # The printer's held jobs are one entry (#3726); each short tray stays a row of its own.
         holds = {1: [FilamentHold(1, 7, None, (self.A2,))], 2: [FilamentHold(2, 7, None, (self.A3,))]}
         todo = build_todo([_job(1, {7}, 7), _job(2, {7}, 7)], {7: "A"}, holds, [], {}, [])
 
+        (entry,) = _entries(todo)
         named = [
-            (e["jobs"][0]["id"], e["filaments"][0]["short_trays"][0]["tray_id"], e["filaments"][0]["required_grams"])
-            for e in _entries(todo)
+            (j["id"], j["filaments"][0]["short_trays"][0]["tray_id"], j["filaments"][0]["required_grams"])
+            for j in entry["jobs"]
         ]
         assert named == [(1, 1, 30.0), (2, 2, 50.0)]
+        assert [(f["short_trays"][0]["tray_id"], f["required_grams"]) for f in entry["filaments"]] == [
+            (1, 30.0),
+            (2, 50.0),
+        ]
 
-    def test_two_model_jobs_short_in_different_trays_of_one_printer_are_two_entries(self):
+    def test_two_model_jobs_short_in_different_trays_of_one_printer_are_two_rows(self):
         holds = {1: [FilamentHold(1, 7, "X1C", (self.A2,))], 2: [FilamentHold(2, 7, "X1C", (self.A3,))]}
         todo = build_todo([_job(1, {7}, None), _job(2, {7}, None)], {7: "A"}, holds, [], {}, [])
 
         # Farm: an "Any <model>" entry names no tray (its printer's hint and
-        # picture do), so the two entries are told apart by their jobs.
-        assert [(e["jobs"][0]["id"], e["filaments"][0]["short_trays"]) for e in _entries(todo)] == [(1, []), (2, [])]
+        # picture do); the printer's one entry (#3726) lists both short spools.
+        (entry,) = _entries(todo)
+        assert [(j["id"], j["filaments"][0]["short_trays"]) for j in entry["jobs"]] == [(1, []), (2, [])]
+        assert [f["short"] for f in entry["filaments"]] == [True, True]
 
     def test_a_carried_hold_keeps_both_short_trays_and_a_missing_filament(self):
         scheduler = PrintScheduler()
@@ -63,19 +71,22 @@ class TestShortSpoolsKeepTheirTrays:
 
 
 class TestOutOfStockHasItsOwnEntry:
-    def test_a_filament_to_buy_and_the_same_one_to_load_are_two_entries(self):
+    def test_a_filament_to_buy_and_the_same_one_to_load_are_two_rows(self):
         none_left = replace(RED, no_stock=True)
         for first, second in ((RED, none_left), (none_left, RED)):
             holds = {1: [FilamentHold(1, 7, None, (first,))], 2: [FilamentHold(2, 7, None, (second,))]}
             todo = build_todo([_job(1, {7}, 7), _job(2, {7}, 7)], {7: "A"}, holds, [], {}, [])
 
-            marks = [(e["jobs"][0]["id"], e["filaments"][0]["no_stock"]) for e in _entries(todo)]
+            (entry,) = _entries(todo)
+            marks = [(j["id"], j["filaments"][0]["no_stock"]) for j in entry["jobs"]]
             assert marks == [(1, first.no_stock), (2, second.no_stock)]
+            assert [f["no_stock"] for f in entry["filaments"]] == [first.no_stock, second.no_stock]
 
 
 class TestThePrinterModelNamesTheSlots:
     def test_a_printer_group_carries_its_model_and_a_model_group_its_target(self):
-        holds = {1: [FilamentHold(1, 7, None, (SHORT_PLA,))], 2: [FilamentHold(2, 7, "X1C", (SHORT_PLA,))]}
+        # Job 2's printers are not known: it is listed under its model.
+        holds = {1: [FilamentHold(1, 7, None, (SHORT_PLA,))], 2: [FilamentHold(2, None, "X1C", (SHORT_PLA,))]}
         todo = build_todo([_job(1, {7}, 7), _job(2, {7}, None)], {7: "A"}, holds, [], {}, [], printer_models={7: "H2C"})
 
         assert [(g["printer_id"], g["printer_model"]) for g in todo["groups"]] == [(7, "H2C"), (None, "X1C")]
