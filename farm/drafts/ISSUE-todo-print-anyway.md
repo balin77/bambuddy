@@ -40,3 +40,12 @@ Low
 ### Contribution
 
 I would implement this myself, with tests and translations. It is already running on my farm. It fits on top of #3726 (the AMS picture), so I would send it after that, or as part of it if you prefer.
+
+## Posted as #3831 (2 Dec 2026), assigned to balin77
+
+maziggy, 2 Dec: accepted, after #3726, one at a time. Conditions for the PR:
+- Model job: add an optional `printer_id` to the start endpoint. When given, it pins the job to that printer and checks: the printer's scope (as other printer routes), that the printer model matches the job's target model, the review gate and ownership as today, the short-spool check for that printer only. Tests for each.
+- `short_only` may be one flag per entry (every filament short) instead of per job.
+- Same "Insufficient filament" confirmation as the queue row, no second version.
+- The button follows per-printer permissions, not only the global one.
+Farm (`17a801366`) starts a model job on the shown printer; check how, and align with the `printer_id` contract above when rebuilding.

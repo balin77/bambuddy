@@ -50,3 +50,13 @@ Medium
 ### Contribution
 
 I would implement this myself, with tests, translations and the wiki update. It is running on my farm. It builds on #3726 (the AMS picture), so it would come after that PR.
+
+## Posted as #3830 (2 Dec 2026), assigned to balin77
+
+maziggy, 2 Dec: accepted, after #3726 and #3640, one at a time. Conditions for the PR:
+- The slot choice must be ONE shared helper used by the Prepare lines (#3640) and this, not a second copy.
+- A model job may only be spread over printers the scheduler would use for it (the printers in its holds), never one it would skip. A pinned job stays on its printer.
+- Tests that pin both: what the list suggests for a printer is what the scheduler would dispatch there.
+- Jobs in the "N more jobs wait for" line drop out of the badge, but the queue keeps showing them as waiting.
+- He notes dev names no slot yet, so the "every entry says A3" part comes from #3726/#3640; fine to fix it here.
+Check farm `bad4ecc5e` against these before the rebuild (farm spreads over idle candidate printers; verify it only uses printers from the job's holds).
