@@ -9060,7 +9060,6 @@ export default {
       assign: "Toewijzen",
       assignSpool: "Spoel {{spool}} toewijzen",
       none: "Geen passende spoel in de voorraad.",
-      scanLabel: "Label scannen",
       newSpool: "Nieuwe spoel toevoegen",
       noPermissionAssign: "Je hebt geen toestemming om spoelen toe te wijzen",
       noPermissionCreate: "Je hebt geen toestemming om spoelen toe te voegen",
@@ -9068,6 +9067,8 @@ export default {
       slotHint: "Tik op een slot om de spoel toe te wijzen.",
       slotHintSetUp: "Tik op een slot om het in te stellen.",
       putInFirst: "Plaats eerst de nieuwe spoel en wijs hem daarna toe.",
+      colorMismatchTitle: "Kleur komt niet overeen",
+      colorMismatch: "Spoel #{{id}} is {{spoolColor}}; de taak heeft {{filament}} nodig. Toch toewijzen?",
     },
   },
 };

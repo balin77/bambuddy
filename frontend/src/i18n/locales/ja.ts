@@ -9008,7 +9008,6 @@ export default {
       assign: "割り当てる",
       assignSpool: "スプール {{spool}} を割り当てる",
       none: "在庫に該当するスプールがありません。",
-      scanLabel: "ラベルをスキャン",
       newSpool: "新しいスプールを登録",
       noPermissionAssign: "スプールを割り当てる権限がありません",
       noPermissionCreate: "スプールを追加する権限がありません",
@@ -9016,6 +9015,8 @@ export default {
       slotHint: "スロットをタップしてスプールを割り当てます。",
       slotHintSetUp: "スロットをタップして設定します。",
       putInFirst: "先に新しいスプールをセットしてから割り当ててください。",
+      colorMismatchTitle: "色が一致しません",
+      colorMismatch: "スプール #{{id}} は {{spoolColor}} です。ジョブには {{filament}} が必要です。それでも割り当てますか？",
     },
   },
 };

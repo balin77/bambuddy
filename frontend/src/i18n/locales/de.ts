@@ -9009,7 +9009,6 @@ export default {
       assign: "Zuweisen",
       assignSpool: "Spule {{spool}} zuweisen",
       none: "Keine passende Spule im Lager.",
-      scanLabel: "Etikett scannen",
       newSpool: "Neue Spule anlegen",
       noPermissionAssign: "Du hast keine Berechtigung, Spulen zuzuweisen",
       noPermissionCreate: "Du hast keine Berechtigung, Spulen anzulegen",
@@ -9017,6 +9016,8 @@ export default {
       slotHint: "Slot antippen, um seine Spule zuzuweisen.",
       slotHintSetUp: "Slot antippen, um ihn einzurichten.",
       putInFirst: "Zuerst die neue Spule einlegen, dann zuweisen.",
+      colorMismatchTitle: "Farbe passt nicht",
+      colorMismatch: "Spule #{{id}} ist {{spoolColor}}, der Auftrag braucht {{filament}}. Trotzdem zuweisen?",
     },
   },
 };

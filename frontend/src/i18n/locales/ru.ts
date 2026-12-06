@@ -8614,7 +8614,6 @@ export default {
       assign: "Назначить",
       assignSpool: "Назначить катушку {{spool}}",
       none: "На складе нет подходящей катушки.",
-      scanLabel: "Сканировать этикетку",
       newSpool: "Добавить новую катушку",
       noPermissionAssign: "У вас нет прав назначать катушки",
       noPermissionCreate: "У вас нет прав добавлять катушки",
@@ -8622,6 +8621,8 @@ export default {
       slotHint: "Нажмите на слот, чтобы назначить ему катушку.",
       slotHintSetUp: "Нажмите на слот, чтобы настроить его.",
       putInFirst: "Сначала вставьте новую катушку, затем назначьте её.",
+      colorMismatchTitle: "Цвет не совпадает",
+      colorMismatch: "Катушка #{{id}} — {{spoolColor}}; заданию нужен {{filament}}. Всё равно назначить?",
     },
   },
 };

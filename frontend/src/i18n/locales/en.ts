@@ -9062,7 +9062,6 @@ export default {
       assign: "Assign",
       assignSpool: "Assign spool {{spool}}",
       none: "No matching spool in the inventory.",
-      scanLabel: "Scan label",
       newSpool: "Add new spool",
       noPermissionAssign: "You do not have permission to assign spools",
       noPermissionCreate: "You do not have permission to add spools",
@@ -9070,6 +9069,8 @@ export default {
       slotHint: "Tap a slot to assign its spool.",
       slotHintSetUp: "Tap a slot to set it up.",
       putInFirst: "Put the new spool in first, then assign it.",
+      colorMismatchTitle: "Colour does not match",
+      colorMismatch: "Spool #{{id}} is {{spoolColor}}; the job needs {{filament}}. Assign it anyway?",
     },
   },
 };

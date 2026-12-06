@@ -423,9 +423,9 @@ describe('the spools of the inventory inside the entry', () => {
     expect(screen.getByTestId('todo-slot-menu-hint')).toBeInTheDocument();
   });
 
-  it('offers scanning the label (same slot) and a new spool with inventory:create', async () => {
+  it('offers scanning a spool QR (same slot) and a new spool with inventory:create', async () => {
     await open();
-    expect(screen.getByRole('button', { name: 'Scan label' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Scan a spool QR' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add new spool' })).toBeInTheDocument();
   });
 
@@ -438,7 +438,7 @@ describe('the spools of the inventory inside the entry', () => {
     const add = screen.getByRole('button', { name: 'Add new spool' });
     expect(add).toBeDisabled();
     expect(add).toHaveAttribute('title', 'You do not have permission to add spools');
-    expect(screen.getByRole('button', { name: 'Scan label' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Scan a spool QR' })).toBeInTheDocument();
   });
 
   it('leaves the new spool out without inventory:create when the hide option is on', async () => {
@@ -449,12 +449,12 @@ describe('the spools of the inventory inside the entry', () => {
     await chooseAssign();
     await screen.findByTestId('todo-assign-picker');
     expect(screen.queryByRole('button', { name: 'Add new spool' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Scan label' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Scan a spool QR' })).toBeEnabled();
   });
 
   it('scanning shows the scanner in the entry and Back returns to the list', async () => {
     await open();
-    fireEvent.click(screen.getByRole('button', { name: 'Scan label' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Scan a spool QR' }));
     expect(await screen.findByRole('button', { name: /take photo/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(await screen.findAllByTestId('todo-assign-spool')).not.toHaveLength(0);
@@ -503,7 +503,7 @@ describe('Spoolman mode: scan, errors and Spoolman going down', () => {
     renderActions();
     await chooseAssign();
     await screen.findAllByTestId('todo-assign-spool');
-    fireEvent.click(screen.getByRole('button', { name: 'Scan label' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Scan a spool QR' }));
     await screen.findByRole('button', { name: /take photo/i });
     scanLabel('web+spoolman:s-12');
     await waitFor(() => expect(sent).toHaveLength(1));
@@ -525,7 +525,9 @@ describe('Spoolman mode: scan, errors and Spoolman going down', () => {
     const rows = await screen.findAllByTestId('todo-assign-spool');
     fireEvent.click(within(rows[0]).getByRole('button', { name: /Assign spool/ }));
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(await screen.findByText(/Failed to assign spool: Spoolman server is not reachable/)).toBeInTheDocument();
+    // The toast, and the entry itself: the toast sits under the To do panel.
+    expect(await screen.findByTestId('todo-assign-error')).toHaveTextContent('Failed to assign spool: Spoolman server is not reachable');
+    expect(screen.getByTestId('toast-viewport')).toHaveTextContent('Failed to assign spool: Spoolman server is not reachable');
     expect(screen.getByTestId('todo-assign-picker')).toBeInTheDocument();
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['queue-todo'] });
   });

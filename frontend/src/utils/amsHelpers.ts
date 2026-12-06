@@ -384,6 +384,26 @@ export function forcedColorsMatch(color1: string | undefined, color2: string | u
 }
 
 /**
+ * Whether an inventory spool is one of `filament`, read as the queue reads a
+ * loaded tray (`tray_fits_filament` in backend/app/services/queue_todo.py):
+ * the same canonical type, and the same colour -- for a forced colour match
+ * one no eye tells apart (`forcedColorsMatch`), otherwise a similar colour
+ * (`colorsAreSimilar`, the matcher's per-channel threshold). A
+ * side the filament leaves blank is not compared; a spool without a colour has
+ * none to match a wanted one.
+ */
+export function spoolFitsFilament(
+  spool: { material?: string | null; rgba?: string | null },
+  filament: { type?: string; color?: string; forced?: boolean },
+): boolean {
+  if (filament.type && canonicalFilamentType(spool.material ?? '') !== canonicalFilamentType(filament.type)) return false;
+  if (!filament.color) return true;
+  if (!spool.rgba) return false;
+  const color = `#${spool.rgba.slice(0, 6)}`;
+  return filament.forced ? forcedColorsMatch(color, filament.color) : colorsAreSimilar(color, filament.color);
+}
+
+/**
  * The closest colour match among `candidates`, or undefined if none is similar
  * enough to qualify.
  *

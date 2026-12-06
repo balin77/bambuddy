@@ -9091,7 +9091,6 @@ errors: {
       assign: "Tilldela",
       assignSpool: "Tilldela spole {{spool}}",
       none: "Ingen passande spole i lagret.",
-      scanLabel: "Skanna etikett",
       newSpool: "Lägg till ny spole",
       noPermissionAssign: "Du har inte behörighet att tilldela spolar",
       noPermissionCreate: "Du har inte behörighet att lägga till spolar",
@@ -9099,6 +9098,8 @@ errors: {
       slotHint: "Tryck på en plats för att tilldela dess spole.",
       slotHintSetUp: "Tryck på en plats för att konfigurera den.",
       putInFirst: "Sätt först i den nya spolen och tilldela den sedan.",
+      colorMismatchTitle: "Färgen stämmer inte",
+      colorMismatch: "Spole #{{id}} är {{spoolColor}}; jobbet behöver {{filament}}. Tilldela ändå?",
     },
   },
 };

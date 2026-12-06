@@ -9062,7 +9062,6 @@ export default {
       assign: "Przypisz",
       assignSpool: "Przypisz szpulę {{spool}}",
       none: "Brak pasującej szpuli w magazynie.",
-      scanLabel: "Skanuj etykietę",
       newSpool: "Dodaj nową szpulę",
       noPermissionAssign: "Nie masz uprawnień do przypisywania szpul",
       noPermissionCreate: "Nie masz uprawnień do dodawania szpul",
@@ -9070,6 +9069,8 @@ export default {
       slotHint: "Dotknij slotu, aby przypisać do niego szpulę.",
       slotHintSetUp: "Dotknij slotu, aby go skonfigurować.",
       putInFirst: "Najpierw włóż nową szpulę, potem ją przypisz.",
+      colorMismatchTitle: "Kolor się nie zgadza",
+      colorMismatch: "Szpula #{{id}} ma kolor {{spoolColor}}; zadanie wymaga {{filament}}. Przypisać mimo to?",
     },
   },
 };

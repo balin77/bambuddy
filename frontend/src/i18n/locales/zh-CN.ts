@@ -8992,7 +8992,6 @@ export default {
       assign: "分配",
       assignSpool: "分配料盘 {{spool}}",
       none: "库存中没有匹配的料盘。",
-      scanLabel: "扫描标签",
       newSpool: "新增料盘",
       noPermissionAssign: "你没有分配耗材盘的权限",
       noPermissionCreate: "你没有添加耗材盘的权限",
@@ -9000,6 +8999,8 @@ export default {
       slotHint: "点按槽位即可为其分配料盘。",
       slotHintSetUp: "点按槽位即可进行设置。",
       putInFirst: "请先装入新料盘，再进行分配。",
+      colorMismatchTitle: "颜色不匹配",
+      colorMismatch: "料盘 #{{id}} 是 {{spoolColor}}；任务需要 {{filament}}。仍要分配吗？",
     },
   },
 };

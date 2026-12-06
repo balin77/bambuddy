@@ -10,7 +10,7 @@ import { QrSpoolScanner } from './QrSpoolScanner';
 import { useToast } from '../contexts/ToastContext';
 import { findMaterialMismatch, normalizeValue, stripProfileQualifier, type MaterialMismatch } from '../utils/assignMismatch';
 import { exactSpoolIdQuery, filterSpoolsByQuery } from '../utils/inventorySearch';
-import { colorsAreSimilar } from '../utils/amsHelpers';
+import { spoolFitsFilament } from '../utils/amsHelpers';
 import { FilamentSwatch } from './FilamentSwatch';
 import { getSwatchStyle, resolveSpoolColorName } from '../utils/colors';
 import { parseSpoolQr, scannedSpoolId } from '../utils/qrAssignTarget';
@@ -36,13 +36,15 @@ export interface AssignSpoolWanted {
   color: string;
   color_name: string;
   required_g: number | null;
+  /** The job forces the colour match: only a colour no eye tells apart is offered (#3763). */
+  forced?: boolean;
 }
 
 interface AssignSpoolPickerProps {
   /** `modal`: the dialog's body and footer. `inline`: a list with one tap per spool, inside a To do entry. */
   layout: 'modal' | 'inline';
-  /** An assignment went through. */
-  onDone: () => void;
+  /** An assignment went through; `notice` says so, as the toast does. */
+  onDone: (notice?: string) => void;
   /** Cancel (modal) / Back (inline). */
   onCancel: () => void;
   /** The scanner replaced the list (the modal's title follows it). */
@@ -64,6 +66,34 @@ interface AssignSpoolPickerProps {
 
 function spoolSummary(spool: InventorySpool): string {
   return [spool.brand, spool.material, spool.subtype].filter(Boolean).join(' ');
+}
+
+/**
+ * Searching the inventory, and scanning a spool's QR instead (#1574): the top
+ * of the picker in both layouts, above the spools, so the To do entry reads as
+ * the printer card's dialog does.
+ */
+function SearchAndScan({ value, onChange, onScan }: { value: string; onChange: (value: string) => void; onScan: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div data-testid="assign-search-scan" className="flex flex-wrap gap-2">
+      <div className="relative flex-1 min-w-[12rem]">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-bambu-gray" />
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={t('inventory.searchSpools')}
+          placeholder={t('inventory.searchSpools')}
+          className="w-full pl-9 pr-3 py-2 bg-bambu-dark border border-bambu-dark-tertiary rounded-lg text-white text-sm placeholder:text-bambu-gray focus:outline-none focus:border-bambu-green"
+        />
+      </div>
+      <Button variant="secondary" onClick={onScan}>
+        <QrCode className="w-4 h-4" />
+        <span className="whitespace-nowrap">{t('inventory.qrAssign.scanTitle')}</span>
+      </Button>
+    </div>
+  );
 }
 
 export function AssignSpoolPicker({
@@ -96,7 +126,15 @@ export function AssignSpoolPicker({
   // A pick waiting on the material-mismatch confirm, with what
   // findMaterialMismatch found. `move` for a scanned spool (#1574): the one in
   // the user's hand leaves any other slot it is in.
-  const [mismatch, setMismatch] = useState<{ spoolId: number; move: boolean; details: MaterialMismatch } | null>(null);
+  // A To do entry also asks for a spool of another colour than the job needs
+  // (`colorNote`), in either inventory (`spoolman`).
+  const [mismatch, setMismatch] = useState<{
+    spoolId: number;
+    move: boolean;
+    details: MaterialMismatch | null;
+    colorNote?: string;
+    spoolman?: boolean;
+  } | null>(null);
   // Scanning a spool's QR instead of picking it (#1574), into this same slot.
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -208,10 +246,15 @@ export function AssignSpoolPicker({
         : 'inventory.assignSuccess';
       showToast(t(toastKey), 'success');
       setMismatch(null);
-      onDone();
+      onDone(t(toastKey));
     },
     onError: (error: Error) => {
-      showToast(`${t('inventory.assignFailed')}: ${error.message}`, 'error');
+      const message = `${t('inventory.assignFailed')}: ${error.message}`;
+      // Inside a To do entry a scan says why in the scanner, as a Spoolman one
+      // does: the toast sits under the To do panel, and the scanner doesn't
+      // send a label again while it stays in view.
+      if (scanInFlightRef.current && layout === 'inline') setScanError(message);
+      else showToast(message, 'error');
       scanInFlightRef.current = false; // a scan can try again
     },
   });
@@ -234,7 +277,8 @@ export function AssignSpoolPicker({
       if (move) queryClient.invalidateQueries({ queryKey: ['linked-spools'] });
       nudgePrinterRepublish();
       showToast(t('inventory.assignSuccess'), 'success');
-      onDone();
+      setMismatch(null);
+      onDone(t('inventory.assignSuccess'));
     },
     onError: (error: Error) => {
       const message = `${t('inventory.assignFailed')}: ${error.message}`;
@@ -324,15 +368,45 @@ export function AssignSpoolPicker({
         : t('inventory.spoolIdInOtherSlot', { id: exactSpoolId });
   }
 
-  // Assign a built-in spool, asking first when its material doesn't match the
-  // slot's. Shared by the picker and the QR scan.
+  // The filament a To do entry wants, when it names one: what its list offers
+  // and what a picked or scanned spool is held against.
+  const wantedFilament = layout === 'inline' && wanted && (wanted.type || wanted.color) ? wanted : undefined;
+  // Why a spool is not the colour the To do entry needs, or null when it is.
+  const colorMismatchNote = (spool: InventorySpool): string | null => {
+    if (!wantedFilament?.color || spoolFitsFilament(spool, { color: wantedFilament.color, forced: wantedFilament.forced })) return null;
+    return t('queueTodo.assign.colorMismatch', {
+      id: spool.id,
+      spoolColor:
+        resolveSpoolColorName(spool.color_name, spool.rgba, spool.color_name_is_synthesized) ||
+        (spool.rgba ? `#${spool.rgba.slice(0, 6)}` : t('common.unknown')),
+      filament: [wantedFilament.type, wantedFilament.color_name || wantedFilament.color].filter(Boolean).join(' '),
+    });
+  };
+
+  // Assign a spool, asking first when its material doesn't match the slot's
+  // -- or, in a To do entry, its colour the job's. Shared by the picker and
+  // the QR scan. A Spoolman spool is asked about in a To do entry only, and
+  // only when the list knows it (the printer card's dialog asks nothing).
   const requestAssign = (spool: InventorySpool, move: boolean) => {
-    const details = !settings?.disable_filament_warnings && trayInfo ? findMaterialMismatch(spool, trayInfo) : null;
-    if (details) {
-      setMismatch({ spoolId: spool.id, move, details });
+    const warn = !settings?.disable_filament_warnings;
+    const details = warn && trayInfo ? findMaterialMismatch(spool, trayInfo) : null;
+    const colorNote = warn ? colorMismatchNote(spool) : null;
+    if (details || colorNote) {
+      setMismatch({ spoolId: spool.id, move, details, colorNote: colorNote ?? undefined });
       return;
     }
     assignMutation.mutate({ spoolId: spool.id, move });
+  };
+  const requestSpoolmanAssign = (spoolmanSpoolId: number, move: boolean, spool?: InventorySpool) => {
+    if (spool && wantedFilament && !settings?.disable_filament_warnings) {
+      const details = trayInfo ? findMaterialMismatch(spool, trayInfo) : null;
+      const colorNote = colorMismatchNote(spool);
+      if (details || colorNote) {
+        setMismatch({ spoolId: spoolmanSpoolId, move, details, colorNote: colorNote ?? undefined, spoolman: true });
+        return;
+      }
+    }
+    assignSpoolmanMutation.mutate({ spoolmanSpoolId, move });
   };
 
   const handleAssign = () => {
@@ -351,7 +425,8 @@ export function AssignSpoolPicker({
 
   const handleConfirmMismatch = () => {
     if (!mismatch) return;
-    assignMutation.mutate({ spoolId: mismatch.spoolId, move: mismatch.move });
+    if (mismatch.spoolman) assignSpoolmanMutation.mutate({ spoolmanSpoolId: mismatch.spoolId, move: mismatch.move });
+    else assignMutation.mutate({ spoolId: mismatch.spoolId, move: mismatch.move });
     setMismatch(null);
   };
 
@@ -382,7 +457,7 @@ export function AssignSpoolPicker({
       // archived spool.
       setScanError(null);
       scanInFlightRef.current = true;
-      assignSpoolmanMutation.mutate({ spoolmanSpoolId: id, move: true });
+      requestSpoolmanAssign(id, true, layout === 'inline' ? spoolmanSpools?.find((s) => s.id === id) : undefined);
       return;
     }
     const spool = spools?.find((s: InventorySpool) => s.id === id);
@@ -421,22 +496,29 @@ export function AssignSpoolPicker({
   // spool it can't identify reports none too (#2527).
   const physicalLabel = trayInfo?.type || (trayInfo?.emptyKind === 'physical' ? t('ams.emptySlot') : t('ams.emptySlotReset'));
 
+  const startScanning = () => {
+    setScanError(null);
+    setScanning(true);
+  };
+
   if (layout === 'inline') {
     // What a spool has left, and whether it covers the job.
     const remainingOf = (spool: InventorySpool) => Math.max(0, (spool.label_weight ?? 0) - (spool.weight_used ?? 0));
     const required = wanted?.required_g ?? null;
     const covers = (spool: InventorySpool) => required === null || !spool.label_weight || remainingOf(spool) >= required;
-    // Spools of the wanted colour (unless every spool is asked for), those
-    // that cover the job first, then by what is left; a spool that does not
-    // cover it stays in the list, dimmed, with the reason.
-    const shown = (list: InventorySpool[] | undefined) => {
-      let rows = list ?? [];
-      if (wanted?.color && !disableFiltering && exactSpoolId === null) {
-        rows = rows.filter((spool) => !spool.rgba || colorsAreSimilar(`#${spool.rgba.slice(0, 6)}`, wanted.color));
-      }
+    // Only spools of the filament the entry wants (its type and colour, as the
+    // queue matches a loaded tray), unless every spool is asked for or a
+    // "#123" search chooses one; those that cover the job first, then by what
+    // is left. A spool that does not cover it stays in the list, dimmed, with
+    // the reason.
+    const narrowed = !!wantedFilament && !disableFiltering && exactSpoolId === null;
+    const shown = (list: InventorySpool[]) => {
+      const rows = narrowed ? list.filter((spool) => spoolFitsFilament(spool, wantedFilament)) : list;
       return [...rows].sort((a, b) => Number(covers(b)) - Number(covers(a)) || remainingOf(b) - remainingOf(a));
     };
-    const builtIn = spoolmanEnabled ? [] : shown(filteredSpools);
+    const builtIn = spoolmanEnabled
+      ? []
+      : shown(narrowed ? filterSpoolsByQuery(availableSpools ?? [], searchFilter) : (filteredSpools ?? []));
     const spoolman = spoolmanEnabled
       ? shown(
           filterSpoolsByQuery(
@@ -452,9 +534,11 @@ export function AssignSpoolPicker({
     const grams = required === null ? '' : new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'gram', unitDisplay: 'short', maximumFractionDigits: 0 }).format(required);
     const gramsOf = (spool: InventorySpool) => new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'gram', unitDisplay: 'short', maximumFractionDigits: 0 }).format(remainingOf(spool));
     const assignOf = (spool: InventorySpool) => {
-      if (spoolmanEnabled) assignSpoolmanMutation.mutate({ spoolmanSpoolId: spool.id });
+      if (spoolmanEnabled) requestSpoolmanAssign(spool.id, false, spool);
       else requestAssign(spool, false);
     };
+    // The toast of a failed assign sits under the To do panel: the entry says it too.
+    const assignError = (assignMutation.error ?? assignSpoolmanMutation.error) as Error | null;
     const buttonBase = 'min-h-[44px] sm:min-h-[36px] px-4 rounded-lg text-sm font-semibold disabled:opacity-50';
     return (
       <div data-testid="todo-assign-picker" className="min-w-0 space-y-3">
@@ -470,17 +554,8 @@ export function AssignSpoolPicker({
           <QrSpoolScanner onDecode={handleScan} busy={isAssigning || mismatch !== null || spoolsFetching} error={scanError} />
         ) : (
           <>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-bambu-gray" />
-              <input
-                type="text"
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                aria-label={t('inventory.searchSpools')}
-                placeholder={t('inventory.searchSpools')}
-                className="w-full pl-9 pr-3 min-h-[44px] sm:min-h-[36px] bg-bambu-dark border border-bambu-dark-tertiary rounded-lg text-white text-sm placeholder:text-bambu-gray focus:outline-none focus:border-bambu-green"
-              />
-            </div>
+            {/* Scanning at the top, the spools below it: as in the printer card's dialog. */}
+            <SearchAndScan value={searchFilter} onChange={setSearchFilter} onScan={startScanning} />
             {loading ? (
               <div className="flex justify-center py-6">
                 <Loader2 className="w-5 h-5 text-bambu-green animate-spin" />
@@ -541,6 +616,11 @@ export function AssignSpoolPicker({
                 {exactSpoolMissReason ?? t('queueTodo.assign.none')}
               </p>
             )}
+            {assignError && (
+              <p data-testid="todo-assign-error" role="alert" className="text-sm text-red-400 break-words">
+                {`${t('inventory.assignFailed')}: ${assignError.message}`}
+              </p>
+            )}
             <div className="flex items-center gap-2">
               <input
                 id="todo-assign-all"
@@ -556,19 +636,6 @@ export function AssignSpoolPicker({
           </>
         )}
         <div className="flex flex-wrap gap-2">
-          {!scanning && (
-            <button
-              type="button"
-              onClick={() => {
-                setScanError(null);
-                setScanning(true);
-              }}
-              className={`${buttonBase} flex items-center gap-2 border border-bambu-dark-tertiary text-white hover:border-bambu-gray font-medium`}
-            >
-              <QrCode className="w-4 h-4" />
-              {t('queueTodo.assign.scanLabel')}
-            </button>
-          )}
           {!scanning && onNewSpool && (
             <button
               type="button"
@@ -592,11 +659,12 @@ export function AssignSpoolPicker({
         {mismatch && trayInfo && (
           <MaterialMismatchConfirm
             mismatch={mismatch.details}
+            colorNote={mismatch.colorNote}
             location={trayInfo.location}
-            isLoading={assignMutation.isPending}
+            isLoading={assignMutation.isPending || assignSpoolmanMutation.isPending}
             onConfirm={handleConfirmMismatch}
             onCancel={() => {
-              if (!assignMutation.isPending) cancelMismatch();
+              if (!assignMutation.isPending && !assignSpoolmanMutation.isPending) cancelMismatch();
             }}
           />
         )}
@@ -648,28 +716,7 @@ export function AssignSpoolPicker({
           ) : (
           <>
           {/* Search filter, and scanning the spool's QR instead (#1574) */}
-          <div className="flex flex-wrap gap-2">
-            <div className="relative flex-1 min-w-[12rem]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-bambu-gray" />
-              <input
-                type="text"
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                placeholder={t('inventory.searchSpools')}
-                className="w-full pl-9 pr-3 py-2 bg-bambu-dark border border-bambu-dark-tertiary rounded-lg text-white text-sm placeholder:text-bambu-gray focus:outline-none focus:border-bambu-green"
-              />
-            </div>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setScanError(null);
-                setScanning(true);
-              }}
-            >
-              <QrCode className="w-4 h-4" />
-              <span className="whitespace-nowrap">{t('inventory.qrAssign.scanTitle')}</span>
-            </Button>
-          </div>
+          <SearchAndScan value={searchFilter} onChange={setSearchFilter} onScan={startScanning} />
 
           {/* Spool list */}
           <div className="space-y-3">
@@ -876,6 +923,7 @@ export function AssignSpoolPicker({
       {mismatch && trayInfo && (
         <MaterialMismatchConfirm
           mismatch={mismatch.details}
+          colorNote={mismatch.colorNote}
           location={trayInfo.location}
           isLoading={assignMutation.isPending}
           onConfirm={handleConfirmMismatch}

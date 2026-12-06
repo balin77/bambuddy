@@ -9017,7 +9017,6 @@ export default {
       assign: "Asignar",
       assignSpool: "Asignar la bobina {{spool}}",
       none: "No hay una bobina adecuada en el inventario.",
-      scanLabel: "Escanear etiqueta",
       newSpool: "Crear bobina nueva",
       noPermissionAssign: "No tienes permiso para asignar bobinas",
       noPermissionCreate: "No tienes permiso para añadir bobinas",
@@ -9025,6 +9024,8 @@ export default {
       slotHint: "Toca un slot para asignarle su bobina.",
       slotHintSetUp: "Toca un slot para configurarlo.",
       putInFirst: "Primero pon la bobina nueva y luego asígnala.",
+      colorMismatchTitle: "El color no coincide",
+      colorMismatch: "La bobina #{{id}} es {{spoolColor}}; el trabajo necesita {{filament}}. ¿Asignarla de todos modos?",
     },
   },
 };

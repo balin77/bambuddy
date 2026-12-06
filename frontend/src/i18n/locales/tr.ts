@@ -8936,7 +8936,6 @@ export default {
       assign: "Ata",
       assignSpool: "{{spool}} makarasını ata",
       none: "Envanterde uygun makara yok.",
-      scanLabel: "Etiketi tara",
       newSpool: "Yeni makara ekle",
       noPermissionAssign: "Makaraları atama izniniz yok",
       noPermissionCreate: "Makara ekleme izniniz yok",
@@ -8944,6 +8943,8 @@ export default {
       slotHint: "Makarasını atamak için bir yuvaya dokunun.",
       slotHintSetUp: "Yapılandırmak için bir yuvaya dokunun.",
       putInFirst: "Önce yeni makarayı yerleştirin, sonra atayın.",
+      colorMismatchTitle: "Renk eşleşmiyor",
+      colorMismatch: "#{{id}} makarası {{spoolColor}}; iş {{filament}} gerektiriyor. Yine de atansın mı?",
     },
   },
 };

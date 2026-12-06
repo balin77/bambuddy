@@ -8994,7 +8994,6 @@ export default {
       assign: "Atribuir",
       assignSpool: "Atribuir o carretel {{spool}}",
       none: "Nenhum carretel adequado no estoque.",
-      scanLabel: "Escanear etiqueta",
       newSpool: "Adicionar carretel novo",
       noPermissionAssign: "Você não tem permissão para atribuir bobinas",
       noPermissionCreate: "Você não tem permissão para adicionar bobinas",
@@ -9002,6 +9001,8 @@ export default {
       slotHint: "Toque em um slot para atribuir o carretel dele.",
       slotHintSetUp: "Toque em um slot para configurá-lo.",
       putInFirst: "Coloque primeiro o carretel novo e depois atribua.",
+      colorMismatchTitle: "A cor não corresponde",
+      colorMismatch: "O carretel #{{id}} é {{spoolColor}}; o trabalho precisa de {{filament}}. Atribuir mesmo assim?",
     },
   },
 };

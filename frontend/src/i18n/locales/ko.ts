@@ -8632,7 +8632,6 @@ export default {
       assign: "할당",
       assignSpool: "스풀 {{spool}} 할당",
       none: "재고에 맞는 스풀이 없습니다.",
-      scanLabel: "라벨 스캔",
       newSpool: "새 스풀 추가",
       noPermissionAssign: "스풀을 할당할 권한이 없습니다",
       noPermissionCreate: "스풀을 추가할 권한이 없습니다",
@@ -8640,6 +8639,8 @@ export default {
       slotHint: "슬롯을 눌러 스풀을 할당하세요.",
       slotHintSetUp: "슬롯을 눌러 설정하세요.",
       putInFirst: "새 스풀을 먼저 장착한 다음 할당하세요.",
+      colorMismatchTitle: "색상이 일치하지 않습니다",
+      colorMismatch: "스풀 #{{id}}은(는) {{spoolColor}}입니다. 작업에는 {{filament}}이(가) 필요합니다. 그래도 할당하시겠습니까?",
     },
   },
 };

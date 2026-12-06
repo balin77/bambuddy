@@ -8995,7 +8995,6 @@ export default {
       assign: "Affecter",
       assignSpool: "Affecter la bobine {{spool}}",
       none: "Aucune bobine adaptée dans l'inventaire.",
-      scanLabel: "Scanner l'étiquette",
       newSpool: "Créer une nouvelle bobine",
       noPermissionAssign: "Vous n'avez pas la permission d'attribuer des bobines",
       noPermissionCreate: "Vous n'avez pas la permission d'ajouter des bobines",
@@ -9003,6 +9002,8 @@ export default {
       slotHint: "Touchez un emplacement pour lui affecter sa bobine.",
       slotHintSetUp: "Touchez un emplacement pour le configurer.",
       putInFirst: "Placez d'abord la nouvelle bobine, puis affectez-la.",
+      colorMismatchTitle: "La couleur ne correspond pas",
+      colorMismatch: "La bobine #{{id}} est {{spoolColor}} ; la tâche a besoin de {{filament}}. L'affecter quand même ?",
     },
   },
 };
