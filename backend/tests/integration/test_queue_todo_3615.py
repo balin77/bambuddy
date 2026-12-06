@@ -1233,6 +1233,24 @@ class TestAmsPictureRoute:
         assert entry["filaments"][0]["no_stock"] is False
         assert scheduler._filament_holds[item.id][0].filaments[0].no_stock is True  # the record is untouched
 
+    async def test_a_spool_of_another_variant_does_not_clear_no_stock(
+        self, async_client, db_session, printer_factory, make_item
+    ):
+        from backend.app.models.spool import Spool
+
+        a = await printer_factory(name="A")
+        item = await make_item(a.id)
+        # The scheduler marked PLA Matte Black (GFA01) out of stock; only PLA Basic Black is in stock.
+        matte = TodoFilament("PLA", "#000000", "Black", no_stock=True, tray_info_idx="GFA01", forced=True)
+        scheduler._filament_holds = {item.id: [FilamentHold(item.id, a.id, None, (matte,))]}
+        scheduler._slot_hints = {a.id: self._hint(a.id)}
+        db_session.add(
+            Spool(material="PLA", label_weight=1000, weight_used=0, rgba="000000FF", slicer_filament="GFA00")
+        )
+        await db_session.commit()
+        (entry,) = _only_entries((await async_client.get(URL)).json())
+        assert entry["filaments"][0]["no_stock"] is True
+
     async def test_spoolman_mode_reads_no_inventory_and_counts_no_stock(
         self, async_client, db_session, printer_factory, make_item
     ):

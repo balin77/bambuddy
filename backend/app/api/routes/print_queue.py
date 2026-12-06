@@ -69,6 +69,7 @@ from backend.app.services.filament_deficit import compute_deficit_for_queue_item
 from backend.app.services.filament_requirements import overrides_for_plate
 from backend.app.services.finance_budget import release_budget_reservation, validate_print_budget
 from backend.app.services.ha_sensor_manager import ha_sensor_manager
+from backend.app.services.inventory_stock import inventory_stock, stock_in
 from backend.app.services.print_batch import (
     BatchDispatchError,
     dispatch_remaining,
@@ -1318,7 +1319,22 @@ async def queue_todo(
 
     holds = _scheduler.filament_holds_snapshot()
     if stock_for is not None:
-        holds, prepare = _with_fresh_stock(holds, prepare, stock_for)
+        # Counted as the scheduler counts it when it marks a filament: per
+        # variant, so a spool of another variant does not clear the mark.
+        try:
+            async with db.begin_nested():
+                entries = await inventory_stock(db, include_archived=True, collapse_idx=False)
+        except Exception:
+            logger.debug("To do list: inventory stock not read", exc_info=True)
+            entries = None
+        if entries is not None:
+            stock_entries = entries
+
+            def scheduler_count(filament: TodoFilament) -> int | None:
+                found = stock_in(stock_entries, filament.type or "", filament.color or "", filament.tray_info_idx or "")
+                return found[0] if found else None
+
+            holds, prepare = _with_fresh_stock(holds, prepare, scheduler_count)
 
     return build_todo(
         jobs,
