@@ -85,6 +85,8 @@ export function useStartQueueItem(overlayZIndex?: string) {
           confirmText={t('queue.filamentShort.printAnyway')}
           variant="warning"
           overlayZIndex={overlayZIndex}
+          // The answer is sent once: the dialog waits for it instead of taking a second click.
+          isLoading={startMutation.isPending}
           onConfirm={() => startMutation.mutate({ id: short.itemId, skipFilamentCheck: true, printerId: short.printerId })}
           onCancel={() => setShort(null)}
         />
@@ -96,6 +98,8 @@ export function useStartQueueItem(overlayZIndex?: string) {
           confirmText={t('queue.filamentShort.printAnyway')}
           variant="warning"
           overlayZIndex={overlayZIndex}
+          // The answer is sent once: the dialog waits for it instead of taking a second click.
+          isLoading={startMutation.isPending}
           onConfirm={() => startMutation.mutate({ id: missing.itemId, skipFilamentCheck: true, printerId: missing.printerId })}
           onCancel={() => setMissing(null)}
         />
