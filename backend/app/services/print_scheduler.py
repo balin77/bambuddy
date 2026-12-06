@@ -3954,7 +3954,10 @@ class PrintScheduler:
                 # prepare line; the "To do" list lists it on its own. The
                 # reason is written once (hold_item skips an unchanged one), so
                 # the notification is sent once, and it clears itself on restore.
-                if item_source_trashed(item):
+                # A staged job waits for the user anyway: its reason and hold
+                # (#2799) stay, and the trash hold applies once start clears
+                # manual_start.
+                if item_source_trashed(item) and not item.manual_start:
                     await hold_item(item, _SOURCE_TRASHED_REASON)
                     skip_reasons["source_trashed"] = skip_reasons.get("source_trashed", 0) + 1
                     continue
@@ -3971,6 +3974,7 @@ class PrintScheduler:
                 # run: that one is moved there and carries on below (#3137).
                 if item.manual_start and not (
                     item.filament_short
+                    and not item_source_trashed(item)
                     and await self._release_short_model_hold(
                         db,
                         item,

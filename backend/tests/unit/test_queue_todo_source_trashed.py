@@ -93,3 +93,28 @@ class TestTodoEntry:
         assert (group["printer_id"], group["target_model"]) == (None, "X1C")
         assert group["entries"][0]["kind"] == "source_trashed"
         assert todo["count"] == 1
+
+
+class TestStagedJob:
+    """A staged job keeps its unmatched-filament reason and hold while its file is in the trash (#2799)."""
+
+    @pytest.mark.asyncio
+    async def test_the_trash_does_not_overwrite_the_staged_reason(self, queue_db):  # noqa: F811
+        reason = "Needs Red PLA — load it, then start"
+        item_id = await _add_item(queue_db, printer_id=1, target_model=None, manual_start=True, waiting_reason=reason)
+        await _trash(queue_db, item_id)
+        scheduler = PrintScheduler()
+        scheduler._filament_holds = {item_id: [FilamentHold(item_id, 1, None, (TodoFilament("PLA", "#FF0000"),))]}
+        await _run(queue_db, scheduler, short=set(), launched=MagicMock())
+        item = await _get_item(queue_db, item_id)
+        assert item.waiting_reason == reason
+        assert item.manual_start is True
+        assert scheduler.filament_holds_snapshot()[item_id]
+
+        async with queue_db.session_maker() as db:
+            await db.execute(update(LibraryFile).values(deleted_at=None))
+            await db.commit()
+        await _run(queue_db, scheduler, short=set(), launched=MagicMock())
+        item = await _get_item(queue_db, item_id)
+        assert item.waiting_reason == reason
+        assert scheduler.filament_holds_snapshot()[item_id]
