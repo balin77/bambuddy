@@ -120,8 +120,11 @@ export function FilamentOverride({
 
   const filaments = filamentReqs?.filaments;
   const hasInventory = (inventoryFilaments?.length ?? 0) > 0;
-  // A pick stays on screen when the list it came from is gone (the setting was switched off).
-  const hasPick = inventoryOnly && !!filaments?.some((f) => overrides[f.slot_id]?.fromInventory);
+  // A pick stays on screen when the list it came from is gone (the setting was switched off),
+  // and so does a colour or a tick of the model panel, so it can still be cleared.
+  const hasPick = !!filaments?.some((f) =>
+    inventoryOnly ? overrides[f.slot_id]?.fromInventory : overrides[f.slot_id] || forceColorMatch?.[f.slot_id],
+  );
   if (!filaments || filaments.length === 0 || (availableFilaments.length === 0 && !hasInventory && !hasPick)) {
     return null;
   }

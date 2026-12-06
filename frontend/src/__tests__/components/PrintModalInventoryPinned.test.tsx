@@ -350,6 +350,132 @@ describe('PrintModal: editing a job that waits for an inventory colour (#3649)',
   });
 });
 
+describe('PrintModal: correcting the colour a waiting job was saved with', () => {
+  // The scheduler drops a mapping that resolves no slot, so a job that waits for its
+  // only colour is stored with no mapping at all. Its forced colour is still the
+  // colour it waits for, and the edit dialog (To do list, Queue) must offer to change it.
+  const armyRed = { slot_id: 2, type: 'PLA', color: '#BF312E', color_name: 'Army Red', force_color_match: true };
+  const pinned = (ams_mapping: number[] | null) =>
+    ({
+      id: 9,
+      printer_id: 1,
+      target_model: null,
+      status: 'pending',
+      archive_id: 1,
+      manual_start: false,
+      plate_id: null,
+      ams_mapping,
+      filament_overrides: [armyRed],
+    }) as never;
+  const openPinned = async (user: ReturnType<typeof userEvent.setup>, ams_mapping: number[] | null) => {
+    render(<PrintModal mode="edit-queue-item" archiveId={1} archiveName="Bracket" queueItem={pinned(ams_mapping)} onClose={() => {}} />);
+    await user.click(await screen.findByRole('button', { name: /filament mapping/i }));
+    const trigger = await slotTrigger(2);
+    await waitFor(() => expect(trigger.textContent).toMatch(/Army Red/));
+    expect(screen.getByText('(Waits for filament)')).toBeInTheDocument();
+    return trigger;
+  };
+
+  it('a pinned job without a stored mapping opens on its forced colour, not on a tray of another colour', async () => {
+    mockBackend();
+    const user = userEvent.setup();
+    await openPinned(user, null);
+    await submit(user);
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0].ams_mapping).toEqual([0, -1]);
+    expect(patched[0].filament_overrides).toEqual([expect.objectContaining({ slot_id: 2, color: '#BF312E', force_color_match: true })]);
+  });
+
+  it('a pinned job changes its forced colour to another one from the inventory', async () => {
+    mockBackend();
+    const user = userEvent.setup();
+    await pickLavaRed(await openPinned(user, null));
+    await submit(user);
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0].ams_mapping).toEqual([0, -1]);
+    expect(patched[0].filament_overrides).toEqual([
+      expect.objectContaining({ slot_id: 2, color: '#C0392B', tray_info_idx: 'GFA01', force_color_match: true }),
+    ]);
+  });
+
+  it('a pinned job changes its forced colour to a loaded one, also with "Show inventory colours" off', async () => {
+    mockBackend({ flag: false });
+    const user = userEvent.setup();
+    const listbox = await openList(await openPinned(user, [-1, -1]));
+    // The green tray (A2): the slot prints from it and asks for its colour.
+    fireEvent.click(within(listbox).getAllByText(/PLA Basic/)[1]);
+    await waitFor(() => expect(screen.queryByText('(Waits for filament)')).not.toBeInTheDocument());
+    await submit(user);
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0].ams_mapping).toEqual([0, 1]);
+    expect(patched[0].filament_overrides).toEqual([
+      expect.objectContaining({ slot_id: 2, color: expect.stringMatching(/^#00FF00/i), force_color_match: true }),
+    ]);
+  });
+
+  // "Any <model>" job. plate_id null: the plates load and the first one is selected,
+  // which cleared the stored colour as if the user had picked another plate.
+  const ONE_PLATE = { ...PLATES, is_multi_plate: false, plates: PLATES.plates.slice(0, 1) };
+  const modelJob = {
+    id: 9,
+    printer_id: null,
+    target_model: 'A1M',
+    status: 'pending',
+    archive_id: 1,
+    manual_start: false,
+    plate_id: null,
+    ams_mapping: null,
+    filament_overrides: [armyRed],
+  } as never;
+  let plateReqsAsked = false;
+  const openModelJob = async () => {
+    plateReqsAsked = false;
+    server.use(
+      http.get('/api/v1/archives/:id/plates', () => HttpResponse.json(ONE_PLATE)),
+      http.get('/api/v1/archives/:id/filament-requirements', ({ request }) => {
+        if (new URL(request.url).searchParams.get('plate_id') === '1') plateReqsAsked = true;
+        return HttpResponse.json({ filaments: REQS });
+      }),
+    );
+    render(<PrintModal mode="edit-queue-item" archiveId={1} archiveName="Bracket" queueItem={modelJob} onClose={() => {}} />);
+    await waitFor(() => expect(screen.getAllByRole('combobox', { name: /filament override for/i })[1]?.textContent).toMatch(/Army Red/));
+    // The panel is drawn anew once the first plate is selected: wait until that row is the one on screen.
+    await waitFor(() => expect(plateReqsAsked).toBe(true));
+    return await waitFor(() => screen.getAllByRole('combobox', { name: /filament override for/i })[1]);
+  };
+
+  it('a model job keeps its forced colour on opening and changes it to a loaded one', async () => {
+    mockBackend({ available: [{ type: 'PLA', color: '#00FF00', tray_info_idx: 'GFA00', tray_sub_brands: 'PLA Basic', extruder_id: null }] });
+    const user = userEvent.setup();
+    const listbox = await openList(await openModelJob());
+    fireEvent.click(within(listbox).getByText(/PLA Basic/));
+    await submit(user);
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0].plate_id).toBe(1);
+    expect(patched[0].filament_overrides).toEqual([
+      expect.objectContaining({ slot_id: 2, type: 'PLA', color: '#00FF00', force_color_match: true }),
+    ]);
+  });
+
+  it('a model job with nothing loaded and no inventory colours can still clear its forced colour', async () => {
+    mockBackend({ flag: false, available: [] });
+    const user = userEvent.setup();
+    await openModelJob();
+    await user.click(screen.getByTitle('Reset to original'));
+    const ticks = screen.getAllByRole('checkbox', { name: /force color match/i }) as HTMLInputElement[];
+    expect(ticks[1].checked).toBe(true);
+    await user.click(ticks[1]);
+    await submit(user);
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0].filament_overrides).toBeNull();
+  });
+});
+
 const forceBoxes = () => screen.queryAllByText('Force color match');
 
 describe('PrintModal: a pick is always forced (#3649)', () => {

@@ -358,13 +358,17 @@ export function PrintModal({
         // The variant id and the colour name are kept so an inventory pick survives an edit (#3590).
         // A forced colour of a pinned job whose stored mapping leaves the slot unresolved is a
         // colour the printer waits for: it comes back as an inventory pick, and the -1 is
-        // written again on save (#3649).
+        // written again on save (#3649). So is one with no stored mapping for the slot at all:
+        // the scheduler drops a mapping that resolves no slot, which is what a one-colour job
+        // waiting for its colour has. Read as a swap, the slot opened on a tray of another
+        // colour and the waiting colour could not be seen or changed. A colour that is loaded
+        // after all becomes that tray's colour again (see the effect on `inventoryPicks`).
+        const storedTray = Array.isArray(queueItem.ams_mapping) ? queueItem.ams_mapping[o.slot_id - 1] : undefined;
         const waiting =
           o.force_color_match === true &&
           !!queueItem.printer_id &&
           !queueItem.target_model &&
-          Array.isArray(queueItem.ams_mapping) &&
-          queueItem.ams_mapping[o.slot_id - 1] === -1;
+          (storedTray == null || storedTray === -1);
         overrides[o.slot_id] = {
           type: o.type,
           color: o.color,
@@ -1167,6 +1171,10 @@ export function PrintModal({
     // against another model's filaments. That also covers the initial render in
     // edit mode, where the values are initialized from queueItem.
     if (modelChanged && !plateChanged && prevTargetModel === null) return;
+    // Likewise a first plate after none in edit mode: the plates loaded and the job's file got
+    // its first plate selected (a job saved without plate_id). The stored colours belong to it,
+    // and clearing them here lost a model job's forced colour on opening.
+    if (plateChanged && !modelChanged && prevPlateForOverrides === null && mode === 'edit-queue-item') return;
     if (mode !== 'edit-queue-item' || prevTargetModel !== null) {
       setFilamentOverrides({});
       setForceColorMatch({});
@@ -2352,7 +2360,9 @@ export function PrintModal({
     assignmentMode === 'model'
     && !isSeparateJobs
     && (isCrossModel || !!targetModel)
-    && (((effectiveAvailableFilaments?.length ?? 0) > 0) || (inventoryEnabled && inventoryFilaments.length > 0));
+    && (((effectiveAvailableFilaments?.length ?? 0) > 0) || (inventoryEnabled && inventoryFilaments.length > 0)
+      // A colour or tick stored with an edited job stays on screen with nothing to offer, so it can be cleared.
+      || Object.keys(filamentOverrides).length > 0 || Object.values(forceColorMatch).some(Boolean));
 
   // Several selected printers have no slot dropdowns, and each holds different filament, so what
   // they offer is the model panel reduced to the inventory: a colour that none of them has to
