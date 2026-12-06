@@ -103,6 +103,42 @@ describe('Resume and Stop of a paused entry', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['queue-todo'] });
   });
 
+  it('closes the stop question, and stops nothing, when the printer is no longer paused', async () => {
+    perms.granted = new Set(['printers:pause_resume', 'printers:stop', 'printers:read']);
+    const stop = vi.spyOn(api, 'stopPrint').mockResolvedValue({ success: true } as never);
+    vi.spyOn(api, 'getPrinterStatus').mockResolvedValue({ state: 'RUNNING' } as never);
+    renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    await waitFor(() => expect(document.querySelector('[data-todo-modal-open]')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Stop Print' })).toBeNull();
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('checks the state again at confirm: a print that resumed meanwhile is not stopped', async () => {
+    perms.granted = new Set(['printers:pause_resume', 'printers:stop', 'printers:read']);
+    const stop = vi.spyOn(api, 'stopPrint').mockResolvedValue({ success: true } as never);
+    const status = vi.spyOn(api, 'getPrinterStatus').mockResolvedValue({ state: 'PAUSE' } as never);
+    renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    const confirm = await screen.findByRole('button', { name: 'Stop Print' });
+    await waitFor(() => expect(status).toHaveBeenCalled());
+    status.mockResolvedValue({ state: 'RUNNING' } as never);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(status).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('stops a print that is still paused, with printers:read', async () => {
+    perms.granted = new Set(['printers:pause_resume', 'printers:stop', 'printers:read']);
+    const stop = vi.spyOn(api, 'stopPrint').mockResolvedValue({ success: true } as never);
+    vi.spyOn(api, 'getPrinterStatus').mockResolvedValue({ state: 'PAUSE' } as never);
+    renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop Print' }));
+    await waitFor(() => expect(stop).toHaveBeenCalledWith(3));
+  });
+
   it('does nothing when the question is cancelled', async () => {
     const stop = vi.spyOn(api, 'stopPrint').mockResolvedValue({ success: true } as never);
     renderList();

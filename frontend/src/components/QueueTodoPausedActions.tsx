@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
+import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { QUEUE_TODO_KEY } from '../hooks/useQueueTodo';
 import { usePermissionGate } from '../hooks/usePermissionGate';
@@ -28,7 +29,24 @@ export function PausedActions({ printerId, printerName, overlayZIndex }: PausedA
   const gate = usePermissionGate();
   const resumeGate = gate('printers:pause_resume');
   const stopGate = gate('printers:stop');
-  const [confirmingStop, setConfirmingStop] = useState(false);
+  const { hasPermission } = useAuth();
+  // When the question was opened (ms), 0 while closed: a state read before that may be an old one from the printer card's cache.
+  const [askedAt, setAskedAt] = useState(0);
+  const confirmingStop = askedAt > 0;
+  const setConfirmingStop = (open: boolean) => setAskedAt(open ? Date.now() : 0);
+  // The list is held while the question is open, so its entry stays even when the print resumed or moved on: the printer's own state is watched. Without printers:read it cannot be, and the question is as it was.
+  const canReadStatus = hasPermission('printers:read');
+  const { data: status, dataUpdatedAt } = useQuery({
+    queryKey: ['printerStatus', printerId],
+    queryFn: () => api.getPrinterStatus(printerId),
+    enabled: confirmingStop && canReadStatus,
+    staleTime: 0,
+    refetchInterval: 3000,
+  });
+  const noLongerPaused = !!status && dataUpdatedAt >= askedAt && status.state !== 'PAUSE';
+  useEffect(() => {
+    if (confirmingStop && noLongerPaused) setConfirmingStop(false);
+  }, [confirmingStop, noLongerPaused]);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
@@ -83,9 +101,18 @@ export function PausedActions({ printerId, printerName, overlayZIndex }: PausedA
           confirmText={t('printers.confirm.stopButton')}
           variant="danger"
           overlayZIndex={overlayZIndex}
-          onConfirm={() => {
-            stop.mutate();
+          onConfirm={async () => {
             setConfirmingStop(false);
+            // Looked at again now: a print that is no longer paused is not stopped.
+            if (canReadStatus) {
+              try {
+                const fresh = await queryClient.fetchQuery({ queryKey: ['printerStatus', printerId], queryFn: () => api.getPrinterStatus(printerId), staleTime: 0 });
+                if (fresh.state !== 'PAUSE') return;
+              } catch {
+                // Not readable now: the question was asked, stop as before.
+              }
+            }
+            stop.mutate();
           }}
           onCancel={() => setConfirmingStop(false)}
         />
