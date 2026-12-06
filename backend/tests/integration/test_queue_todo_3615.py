@@ -1256,6 +1256,29 @@ class TestAmsPictureRoute:
         # Only the spool with something left counts.
         assert slots[2]["incoming"]["stock_count"] == 1
 
+    async def test_a_spool_without_a_colour_is_no_stock_for_a_wanted_colour(
+        self, async_client, db_session, printer_factory, make_item
+    ):
+        from backend.app.models.spool import Spool
+
+        a = await printer_factory(name="A")
+        item = await make_item(a.id)
+        db_session.add_all(
+            [
+                Spool(material="PLA", label_weight=1000, weight_used=0, rgba="FF69B4FF"),
+                # The picker leaves it out when a colour is wanted, so the count must too.
+                Spool(material="PLA", label_weight=1000, weight_used=0, rgba=None),
+            ]
+        )
+        await db_session.commit()
+        scheduler._filament_holds = {
+            item.id: [FilamentHold(item.id, a.id, None, (TodoFilament("PLA", "#FF69B4", "Pink"),))]
+        }
+        scheduler._slot_hints = {a.id: self._hint(a.id)}
+        (entry,) = _only_entries((await async_client.get(URL)).json())
+        slots = {s["tray_id"]: s for u in entry["ams_picture"]["units"] for s in u["slots"]}
+        assert slots[2]["incoming"]["stock_count"] == 1
+
     async def test_grams_and_stock_are_left_out_for_a_caller_who_may_not_read_the_inventory(
         self, async_client, db_session, printer_factory, make_item
     ):

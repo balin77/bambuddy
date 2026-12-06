@@ -1091,7 +1091,7 @@ async def _picture_inputs(
     knows come with the hints) and no count. Nothing here changes a hint.
     """
     from backend.app.services.print_scheduler import scheduler as _scheduler
-    from backend.app.utils.color_utils import colors_are_similar
+    from backend.app.utils.color_utils import colors_are_similar, forced_colors_match
     from backend.app.utils.filament_types import canonical_filament_type
 
     # ``more_printers``: printers drawn for another entry, a paused print's runout (#3648).
@@ -1131,12 +1131,16 @@ async def _picture_inputs(
     ).all()
 
     def stock_for(filament: TodoFilament) -> int:
+        # As the picker lists the spools (``spoolFitsFilament``): the same type, and
+        # when a colour is wanted a spool that has one and matches it (a forced
+        # colour as ``forced_colors_match`` reads it, else a similar one).
         kind = canonical_filament_type((filament.type or "").upper())
+        match = forced_colors_match if filament.forced else colors_are_similar
         return sum(
             1
             for material, rgba in in_stock
-            if canonical_filament_type((material or "").upper()) == kind
-            and (not filament.color or not rgba or colors_are_similar(f"#{rgba[:6]}", filament.color))
+            if (not filament.type or canonical_filament_type((material or "").upper()) == kind)
+            and (not filament.color or (bool(rgba) and match(f"#{rgba[:6]}", filament.color)))
         )
 
     return extras, stock_for
