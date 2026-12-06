@@ -3396,7 +3396,9 @@ class PrintScheduler:
                     self._apply_filament_overrides(item, unmatched)
                 else:
                     unmatched = _forced_override_requirements(item)
-            filaments = [todo_filament_from_requirement(r) for r in unmatched]
+            # Marked out of stock as the writer marks them (``_block_on_unmatched_filament``).
+            _, out_of_stock = await self._describe_unmatched_with_stock(db, unmatched)
+            filaments = _todo_with_stock(unmatched, out_of_stock)
         return filaments
 
     async def _assignment_signature(self, db: AsyncSession, item: PrintQueueItem) -> list | None:

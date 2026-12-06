@@ -154,3 +154,13 @@ class TestStagedHoldReadsLikeTheWriter:
             await scheduler._staged_hold_filaments(AsyncMock(), self._item(None), "P")
         assert scheduler._compute_ams_mapping_for_printer.await_args.kwargs == {"quiet": True}
         assert scheduler._unmatched_requirements.await_args.args[3] == [-1]
+
+    @pytest.mark.asyncio
+    async def test_a_forced_colour_out_of_stock_keeps_its_mark(self):
+        scheduler = self._scheduler(
+            [{"type": "PLA", "color": "#FF0000", "color_name": "Red", "force_color_match": True}]
+        )
+        scheduler._no_stock_left = AsyncMock(return_value=True)
+        with patch("backend.app.services.print_scheduler.printer_manager.get_status", return_value=MagicMock()):
+            filaments = await scheduler._staged_hold_filaments(AsyncMock(), self._item("[-1]"), "P")
+        assert [f.no_stock for f in filaments] == [True]
