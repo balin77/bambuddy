@@ -1465,6 +1465,7 @@ export default {
       noMatch: 'Ningún material/color coincide. Esperando {{what}}',
       priorityIn: 'prioridad en {{hours}} h',
       hasPriority: 'tiene prioridad',
+      sourceTrashed: "El archivo de origen está en la papelera de la biblioteca: restáuralo o elimina el trabajo",
     },
     filamentShort: {
       rowBadge: 'Filamento insuficiente para la bobina asignada',
@@ -8913,6 +8914,7 @@ export default {
     kind: {
       plateClear: "Confirmar que la cama está libre",
       plateChangerEmpty: "Cambiador de placas vacío",
+      sourceTrashed: "El archivo de origen está en la papelera de la biblioteca: restáuralo o elimina el trabajo",
       loadFilament: "Cargar filamento",
       startStaged: "Iniciar el trabajo en espera",
       printPaused: "Impresión en pausa",

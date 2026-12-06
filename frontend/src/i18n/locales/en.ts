@@ -1479,6 +1479,7 @@ export default {
       noMatch: 'No matching material/color. Waiting on {{what}}',
       priorityIn: 'priority in {{hours}} h',
       hasPriority: 'has priority',
+      sourceTrashed: "Source file is in the library trash: restore it or remove the job",
     },
     filamentShort: {
       rowBadge: 'Insufficient filament for the assigned spool',
@@ -8958,6 +8959,7 @@ export default {
     kind: {
       plateClear: "Confirm the plate is clear",
       plateChangerEmpty: "Plate changer empty",
+      sourceTrashed: "Source file is in the library trash: restore it or remove the job",
       loadFilament: "Load filament",
       startStaged: "Start the staged job",
       printPaused: "Print paused",

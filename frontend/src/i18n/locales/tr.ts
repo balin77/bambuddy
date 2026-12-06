@@ -1467,6 +1467,7 @@ export default {
       noMatch: 'Eşleşen malzeme/renk yok. {{what}} bekleniyor',
       priorityIn: '{{hours}} sa sonra öncelik',
       hasPriority: 'önceliği var',
+      sourceTrashed: "Kaynak dosya kitaplık çöp kutusunda: geri yükleyin veya işi kaldırın",
     },
     filamentShort: {
       rowBadge: 'Atanan makara için yetersiz filament',
@@ -8832,6 +8833,7 @@ export default {
     kind: {
       plateClear: "Plakanın boş olduğunu onaylayın",
       plateChangerEmpty: "Plaka değiştirici boş",
+      sourceTrashed: "Kaynak dosya kitaplık çöp kutusunda: geri yükleyin veya işi kaldırın",
       loadFilament: "Filament yükleyin",
       startStaged: "Bekleyen işi başlat",
       printPaused: "Baskı duraklatıldı",

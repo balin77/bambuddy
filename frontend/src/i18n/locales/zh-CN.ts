@@ -1465,6 +1465,7 @@ export default {
       noMatch: '没有匹配的材料/颜色。正在等待{{what}}',
       priorityIn: '{{hours}} 小时后优先',
       hasPriority: '已获优先权',
+      sourceTrashed: "源文件在库回收站中：请恢复它或移除该任务",
     },
     filamentShort: {
       rowBadge: '所分配料盘的耀丝不足',
@@ -8888,6 +8889,7 @@ export default {
     kind: {
       plateClear: "确认打印板已清理",
       plateChangerEmpty: "换板器已空",
+      sourceTrashed: "源文件在库回收站中：请恢复它或移除该任务",
       loadFilament: "装入耗材",
       startStaged: "启动已暂存的任务",
       printPaused: "打印已暂停",

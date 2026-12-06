@@ -1465,6 +1465,7 @@ export default {
       noMatch: 'Aucun matériau/couleur correspondant. En attente de {{what}}',
       priorityIn: 'priorité dans {{hours}} h',
       hasPriority: 'est prioritaire',
+      sourceTrashed: "Le fichier source est dans la corbeille de la bibliothèque : restaurez-le ou supprimez la tâche",
     },
     filamentShort: {
       rowBadge: 'Filament insuffisant pour la bobine assignee',
@@ -8891,6 +8892,7 @@ export default {
     kind: {
       plateClear: "Confirmer que le plateau est vide",
       plateChangerEmpty: "Changeur de plateaux vide",
+      sourceTrashed: "Le fichier source est dans la corbeille de la bibliothèque : restaurez-le ou supprimez la tâche",
       loadFilament: "Charger du filament",
       startStaged: "Lancer la tâche en attente",
       printPaused: "Impression en pause",

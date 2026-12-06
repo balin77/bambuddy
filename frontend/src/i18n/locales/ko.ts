@@ -1731,6 +1731,7 @@ export default {
       noMatch: '일치하는 소재/색상이 없습니다. {{what}} 대기 중',
       priorityIn: '{{hours}}시간 후 우선',
       hasPriority: '우선권 있음',
+      sourceTrashed: "원본 파일이 라이브러리 휴지통에 있습니다: 복원하거나 작업을 삭제하세요",
     },
     filamentShort: {
       rowBadge: '할당된 스풀의 필라멘트가 부족합니다',
@@ -8528,6 +8529,7 @@ export default {
     kind: {
       plateClear: "플레이트가 비었는지 확인",
       plateChangerEmpty: "플레이트 체인저 비어 있음",
+      sourceTrashed: "원본 파일이 라이브러리 휴지통에 있습니다: 복원하거나 작업을 삭제하세요",
       loadFilament: "필라멘트 넣기",
       startStaged: "대기 중인 작업 시작",
       printPaused: "출력 일시 정지됨",

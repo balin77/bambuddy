@@ -1477,6 +1477,7 @@ export default {
       noMatch: 'Inget matchande material/färg. Väntar på {{what}}',
       priorityIn: 'prioritet om {{hours}} h',
       hasPriority: 'har prioritet',
+      sourceTrashed: "Källfilen ligger i bibliotekets papperskorg: återställ den eller ta bort jobbet",
     },
     filamentShort: {
       rowBadge: 'Otillräckligt filament för den tilldelade rullen',
@@ -8987,6 +8988,7 @@ errors: {
     kind: {
       plateClear: "Bekräfta att byggplattan är tom",
       plateChangerEmpty: "Plattbytaren är tom",
+      sourceTrashed: "Källfilen ligger i bibliotekets papperskorg: återställ den eller ta bort jobbet",
       loadFilament: "Ladda filament",
       startStaged: "Starta det förberedda jobbet",
       printPaused: "Utskrift pausad",

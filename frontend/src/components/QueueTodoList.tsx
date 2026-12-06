@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
-import { Palette, Pause, Play, ShieldAlert, PowerOff, Loader2, Layers } from 'lucide-react';
+import { Palette, Pause, Play, ShieldAlert, PowerOff, Loader2, Layers, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type {
   QueueTodo,
@@ -37,6 +37,7 @@ const KIND_ICON: Record<QueueTodoKind, React.ComponentType<{ className?: string 
   print_paused: Pause,
   plate_clear: PlateClearedIcon,
   plate_changer_empty: Layers,
+  source_trashed: Trash2,
   load_filament: Palette,
   start_staged: Play,
   sensor_interlock: ShieldAlert,
@@ -47,6 +48,7 @@ const KIND_TEXT_KEY: Record<QueueTodoKind, string> = {
   print_paused: 'queueTodo.kind.printPaused',
   plate_clear: 'queueTodo.kind.plateClear',
   plate_changer_empty: 'queueTodo.kind.plateChangerEmpty',
+  source_trashed: 'queueTodo.kind.sourceTrashed',
   load_filament: 'queueTodo.kind.loadFilament',
   start_staged: 'queueTodo.kind.startStaged',
   sensor_interlock: 'queueTodo.kind.sensorInterlock',
@@ -529,7 +531,8 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
         })}
       </div>
     );
-  } else if (group.printer_id != null) {
+  } else if (group.printer_id != null && entry.kind !== 'source_trashed') {
+    // A job whose file is in the trash is dealt with in the queue (remove it) or the library (restore it).
     action = (
       <Link
         to={`/printers#printer-card-${group.printer_id}`}

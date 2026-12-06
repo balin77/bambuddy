@@ -1465,6 +1465,7 @@ export default {
       noMatch: '沒有符合的材料/顏色。正在等待{{what}}',
       priorityIn: '{{hours}} 小時後優先',
       hasPriority: '已獲優先權',
+      sourceTrashed: "來源檔案在資料庫回收筒中：請還原它或移除該工作",
     },
     filamentShort: {
       rowBadge: '所分配料盤的線材不足',
@@ -8888,6 +8889,7 @@ export default {
     kind: {
       plateClear: "確認列印板已清空",
       plateChangerEmpty: "換板器已空",
+      sourceTrashed: "來源檔案在資料庫回收筒中：請還原它或移除該工作",
       loadFilament: "裝入耗材",
       startStaged: "啟動待命的工作",
       printPaused: "列印已暫停",

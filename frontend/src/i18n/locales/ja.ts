@@ -1464,6 +1464,7 @@ export default {
       noMatch: '一致する素材/色がありません。{{what}}を待機中',
       priorityIn: '{{hours}}時間後に優先',
       hasPriority: '優先中',
+      sourceTrashed: "元のファイルがライブラリのゴミ箱にあります：復元するか、ジョブを削除してください",
     },
     filamentShort: {
       rowBadge: '割り当てられたスプールのフィラメントが不足しています',
@@ -8904,6 +8905,7 @@ export default {
     kind: {
       plateClear: "プレートが空であることを確認",
       plateChangerEmpty: "プレートチェンジャーが空です",
+      sourceTrashed: "元のファイルがライブラリのゴミ箱にあります：復元するか、ジョブを削除してください",
       loadFilament: "フィラメントをセット",
       startStaged: "待機中のジョブを開始",
       printPaused: "印刷が一時停止中",

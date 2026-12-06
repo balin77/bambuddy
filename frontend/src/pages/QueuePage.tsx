@@ -1112,6 +1112,14 @@ function SortableQueueItem({
             );
           })()}
 
+          {/* The job's library file is in the trash: said even before the scheduler's next pass words it. */}
+          {item.library_file_trashed && item.status === 'pending' && !item.waiting_reason && (
+            <p data-testid="queue-source-trashed" className="text-[10px] sm:text-xs text-red-500 dark:text-red-400 mt-1.5 sm:mt-2 flex items-start gap-1">
+              <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+              <span>{t('queue.waiting.sourceTrashed')}</span>
+            </p>
+          )}
+
           {/* Waiting reason for model-based assignments */}
           {item.waiting_reason && item.status === 'pending' && (
             <p className="text-[10px] sm:text-xs text-purple-700 dark:text-purple-400 mt-1.5 sm:mt-2 flex items-start gap-1">

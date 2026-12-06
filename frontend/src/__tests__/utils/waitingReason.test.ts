@@ -122,3 +122,10 @@ describe('isShortFilamentWaitingReason', () => {
     expect(isShortFilamentWaitingReason(null)).toBe(false);
   });
 });
+
+describe('the reason of a job whose file is in the trash', () => {
+  it('is translated as a whole', () => {
+    const t = (key: string) => `[${key}]`;
+    expect(formatWaitingReason('Source file is in the library trash — restore it or remove the job', t)).toBe('[queue.waiting.sourceTrashed]');
+  });
+});

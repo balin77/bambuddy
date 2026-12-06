@@ -1465,6 +1465,7 @@ export default {
       noMatch: 'Nenhum material/cor correspondente. Aguardando {{what}}',
       priorityIn: 'prioridade em {{hours}} h',
       hasPriority: 'tem prioridade',
+      sourceTrashed: "O arquivo de origem está na lixeira da biblioteca: restaure-o ou remova o trabalho",
     },
     filamentShort: {
       rowBadge: 'Filamento insuficiente para a bobina atribuida',
@@ -8890,6 +8891,7 @@ export default {
     kind: {
       plateClear: "Confirme que a mesa está livre",
       plateChangerEmpty: "Trocador de placas vazio",
+      sourceTrashed: "O arquivo de origem está na lixeira da biblioteca: restaure-o ou remova o trabalho",
       loadFilament: "Carregar filamento",
       startStaged: "Iniciar o trabalho em espera",
       printPaused: "Impressão pausada",

@@ -1479,6 +1479,7 @@ export default {
       noMatch: 'Brak pasującego materiału/koloru. Oczekiwanie na {{what}}',
       priorityIn: 'priorytet za {{hours}} godz.',
       hasPriority: 'ma priorytet',
+      sourceTrashed: "Plik źródłowy jest w koszu biblioteki: przywróć go lub usuń zadanie",
     },
     filamentShort: {
       rowBadge: 'Za mało filamentu na przypisanej szpuli',
@@ -8962,6 +8963,7 @@ export default {
     kind: {
       plateClear: "Potwierdź, że płyta jest pusta",
       plateChangerEmpty: "Zmieniarka płyt pusta",
+      sourceTrashed: "Plik źródłowy jest w koszu biblioteki: przywróć go lub usuń zadanie",
       loadFilament: "Załaduj filament",
       startStaged: "Uruchom przygotowane zadanie",
       printPaused: "Wydruk wstrzymany",

@@ -1465,6 +1465,7 @@ export default {
       noMatch: 'Kein passendes Material/keine passende Farbe. Warten auf {{what}}',
       priorityIn: 'Vorrang in {{hours}} Std.',
       hasPriority: 'hat Vorrang',
+      sourceTrashed: "Quelldatei liegt im Papierkorb der Bibliothek: wiederherstellen oder den Auftrag entfernen",
     },
     filamentShort: {
       rowBadge: 'Filament fuer die zugewiesene Spule reicht nicht',
@@ -8905,6 +8906,7 @@ export default {
     kind: {
       plateClear: "Bestätigen, dass die Druckplatte frei ist",
       plateChangerEmpty: "Plattenwechsler leer",
+      sourceTrashed: "Quelldatei liegt im Papierkorb der Bibliothek: wiederherstellen oder den Auftrag entfernen",
       loadFilament: "Filament einlegen",
       startStaged: "Bereitgestellten Auftrag starten",
       printPaused: "Druck pausiert",

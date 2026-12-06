@@ -36,8 +36,11 @@ const CLAUSE = new RegExp(
   'gs',
 );
 
+// The whole reason of a job whose library file is in the trash (print_scheduler._SOURCE_TRASHED_REASON).
+const SOURCE_TRASHED_REASON = 'Source file is in the library trash — restore it or remove the job';
+
 const translateClauses = (t: Translate) => (part: string): string =>
-  part.replace(CLAUSE, (_m, lead: string, label: string, prefix: string, what: string) =>
+  part === SOURCE_TRASHED_REASON ? t('queue.waiting.sourceTrashed') : part.replace(CLAUSE, (_m, lead: string, label: string, prefix: string, what: string) =>
     `${lead}${label}${t(prefix === FILAMENT_PREFIX ? 'queue.waiting.filament' : 'queue.waiting.noMatch', { what })}`,
   );
 

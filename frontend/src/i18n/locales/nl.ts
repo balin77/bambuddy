@@ -1477,6 +1477,7 @@ export default {
       noMatch: 'Geen passend materiaal/kleur. Wachten op {{what}}',
       priorityIn: 'voorrang over {{hours}} u',
       hasPriority: 'heeft voorrang',
+      sourceTrashed: "Bronbestand staat in de prullenbak van de bibliotheek: herstel het of verwijder de taak",
     },
     filamentShort: {
       rowBadge: 'Onvoldoende filament op de toegewezen spoel',
@@ -8956,6 +8957,7 @@ export default {
     kind: {
       plateClear: "Bevestig dat de bouwplaat leeg is",
       plateChangerEmpty: "Plaatwisselaar leeg",
+      sourceTrashed: "Bronbestand staat in de prullenbak van de bibliotheek: herstel het of verwijder de taak",
       loadFilament: "Filament laden",
       startStaged: "Gereedstaande opdracht starten",
       printPaused: "Print gepauzeerd",

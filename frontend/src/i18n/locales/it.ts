@@ -1465,6 +1465,7 @@ export default {
       noMatch: 'Nessun materiale/colore corrispondente. In attesa di {{what}}',
       priorityIn: 'priorità tra {{hours}} h',
       hasPriority: 'ha la priorità',
+      sourceTrashed: "Il file sorgente è nel cestino della libreria: ripristinalo o rimuovi il lavoro",
     },
     filamentShort: {
       rowBadge: 'Filamento insufficiente per la bobina assegnata',
@@ -8890,6 +8891,7 @@ export default {
     kind: {
       plateClear: "Conferma che il piatto è libero",
       plateChangerEmpty: "Cambio piatto vuoto",
+      sourceTrashed: "Il file sorgente è nel cestino della libreria: ripristinalo o rimuovi il lavoro",
       loadFilament: "Carica il filamento",
       startStaged: "Avvia il lavoro in attesa",
       printPaused: "Stampa in pausa",

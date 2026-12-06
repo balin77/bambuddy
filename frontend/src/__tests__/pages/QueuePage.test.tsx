@@ -1467,6 +1467,32 @@ describe('QueuePage', () => {
       }
     });
 
+    it('says a job whose library file is in the trash waits for it, translated, before and after the scheduler words it', async () => {
+      await i18n.changeLanguage('de');
+      server.use(
+        http.get('/api/v1/queue/', () =>
+          HttpResponse.json([
+            { ...mockQueueItems[0], id: 41, archive_name: 'Before', library_file_trashed: true, waiting_reason: null },
+            {
+              ...mockQueueItems[0],
+              id: 42,
+              archive_name: 'After',
+              library_file_trashed: true,
+              waiting_reason: 'Source file is in the library trash — restore it or remove the job',
+            },
+          ]),
+        ),
+      );
+      render(<QueuePage />);
+      try {
+        const text = 'Quelldatei liegt im Papierkorb der Bibliothek: wiederherstellen oder den Auftrag entfernen';
+        await waitFor(() => expect(screen.getAllByText(text)).toHaveLength(2));
+        expect(screen.getByTestId('queue-source-trashed')).toBeInTheDocument();
+      } finally {
+        await i18n.changeLanguage('en');
+      }
+    });
+
     it('does not show an ETA for a waiting item', async () => {
       server.use(
         http.get('/api/v1/queue/', () => {

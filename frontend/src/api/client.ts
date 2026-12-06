@@ -2886,7 +2886,8 @@ export interface DiscoveredTasmotaDevice {
 
 // Print Queue types
 // "To do" list of everything the queue waits on (#3615).
-export type QueueTodoKind = 'print_paused' | 'plate_clear' | 'plate_changer_empty' | 'load_filament' | 'start_staged' | 'sensor_interlock' | 'power_on_failed';
+// `source_trashed`: jobs whose library file is in the trash; they wait until it is restored or they are removed.
+export type QueueTodoKind = 'print_paused' | 'plate_clear' | 'plate_changer_empty' | 'source_trashed' | 'load_filament' | 'start_staged' | 'sensor_interlock' | 'power_on_failed';
 export interface QueueTodoFilament {
   type: string;
   color: string;
@@ -3147,6 +3148,8 @@ export interface PrintQueueItem {
   // archive_thumbnail / downstream metadata are left null in that case so
   // the UI doesn't 404-storm the now-missing endpoints (#1348 follow-up).
   archive_deleted?: boolean;
+  // The job's library file is in the trash: the job waits until it is restored or removed.
+  library_file_trashed?: boolean;
   library_file_name?: string | null;
   library_file_thumbnail?: string | null;
   printer_name?: string | null;

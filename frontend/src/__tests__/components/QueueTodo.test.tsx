@@ -429,6 +429,16 @@ describe('QueueTodoList farm entries (#3575, #3587, #3590)', () => {
     expect(screen.getByTestId('todo-priority')).toHaveTextContent('has priority');
   });
 
+  it('lists jobs whose file is in the trash as one entry that sends to the queue', () => {
+    render(<QueueTodoList todo={one(entry({ kind: 'source_trashed', jobs: [{ id: 30, name: 'Lamp', can_start: false }, { id: 31, name: 'Vase', can_start: false }] }))} />);
+    const row = screen.getByTestId('todo-entry-source_trashed');
+    expect(row).toHaveTextContent('Source file is in the library trash: restore it or remove the job');
+    expect(row).toHaveTextContent('Lamp, Vase');
+    expect(screen.getByRole('link', { name: 'Open queue' })).toHaveAttribute('href', '/queue');
+    expect(screen.queryByRole('link', { name: 'Open printer' })).toBeNull();
+    expect(screen.queryByTestId('todo-filament')).toBeNull();
+  });
+
   it('shows no "priority in 0 h" when the time is not known', () => {
     render(
       <QueueTodoList
