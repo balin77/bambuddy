@@ -4081,6 +4081,10 @@ class PrintScheduler:
                         )
                         if not self._carry_filament_hold(item, current):
                             await self._rebuild_filament_hold(db, item, held_on)
+                        if item_source_trashed(item):
+                            # Kept in the list, but a file in the trash cannot print: no spool
+                            # would make its printer start, so it is not why one stands idle (#3725).
+                            self._pass_filament_blocks.get(item.printer_id, {}).pop(item.id, None)
                     await hold_item(item, keep)
                     skip_reasons["manual_start"] = skip_reasons.get("manual_start", 0) + 1
                     continue

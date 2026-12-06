@@ -118,3 +118,17 @@ class TestStagedJob:
         item = await _get_item(queue_db, item_id)
         assert item.waiting_reason == reason
         assert scheduler.filament_holds_snapshot()[item_id]
+
+    @pytest.mark.asyncio
+    async def test_a_trashed_staged_job_is_no_reason_for_a_printer_standing_idle(self, queue_db):  # noqa: F811
+        reason = "Needs Red PLA — load it, then start"
+        item_id = await _add_item(queue_db, printer_id=1, target_model=None, manual_start=True, waiting_reason=reason)
+        scheduler = PrintScheduler()
+        scheduler._filament_holds = {item_id: [FilamentHold(item_id, 1, None, (TodoFilament("PLA", "#FF0000"),))]}
+        await _run(queue_db, scheduler, short=set(), launched=MagicMock())
+        assert scheduler._pass_filament_blocks == {1: {item_id: [TodoFilament("PLA", "#FF0000")]}}
+
+        await _trash(queue_db, item_id)
+        await _run(queue_db, scheduler, short=set(), launched=MagicMock())
+        assert scheduler.filament_holds_snapshot()[item_id]  # still in the list
+        assert item_id not in scheduler._pass_filament_blocks.get(1, {})
