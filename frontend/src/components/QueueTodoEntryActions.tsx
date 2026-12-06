@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
@@ -84,7 +84,6 @@ export function JobActions({ jobs, canMove, overlayZIndex }: JobActionsProps) {
     queryFn: () => api.getQueue(undefined, 'pending'),
     enabled: mayEdit,
   });
-  if (!editGate.render) return null;
   // Without the permission the buttons are drawn greyed out from the entry's own jobs.
   const items: { id: number; name: string; item: PrintQueueItem | null }[] = mayEdit
     ? jobs
@@ -92,12 +91,18 @@ export function JobActions({ jobs, canMove, overlayZIndex }: JobActionsProps) {
         .filter((q): q is PrintQueueItem => !!q && canModify('queue', 'update', q.created_by_id))
         .map((q) => ({ id: q.id, name: queueItemDisplayName(q, (n) => t('common.plusNMore', { count: n })), item: q }))
     : jobs.map((job) => ({ id: job.id, name: job.name, item: null }));
-  if (items.length === 0) return null;
+  // The jobs going away closes the dialog: it must not come back unasked with them.
+  const gone = !editGate.render || items.length === 0;
+  useEffect(() => {
+    if (gone) setEditing(null);
+  }, [gone]);
+  if (gone) return null;
   const nameOf = (item: PrintQueueItem) => queueItemDisplayName(item, (n) => t('common.plusNMore', { count: n }));
   return (
     <div data-testid="todo-job-actions" data-todo-modal-open={editing ? 'true' : undefined} className="flex flex-wrap gap-2 min-w-0">
       {items.map((entry) =>
-        (canMove ? (['edit', 'move'] as const) : (['edit'] as const)).map((kind) => {
+        // A job that goes to any printer of its model has nothing to move.
+        (canMove && (entry.item ? entry.item.printer_id != null : true) ? (['edit', 'move'] as const) : (['edit'] as const)).map((kind) => {
           const base = t(kind === 'edit' ? 'queueTodo.actions.editJob' : 'queueTodo.actions.moveJob');
           return (
             <button
@@ -147,7 +152,12 @@ export function AddSpoolActions({ filaments, main, overlayZIndex }: { filaments:
   const { data: settings } = useUiSettings({ enabled: adding !== null });
   const missing = filaments.filter((f) => f.no_stock && f.type);
   // Until the Spoolman status is known the inventory is not known either.
-  if (!createGate.render || spoolman === undefined || spoolman.enabled || missing.length === 0) return null;
+  const gone = !createGate.render || spoolman === undefined || spoolman.enabled || missing.length === 0;
+  // The filament going away closes the form: it must not come back unasked with it.
+  useEffect(() => {
+    if (gone) setAdding(null);
+  }, [gone]);
+  if (gone) return null;
   return (
     <div data-testid="todo-add-spool" data-todo-modal-open={adding ? 'true' : undefined} className="flex flex-wrap gap-2 min-w-0">
       {missing.map((f, i) => {

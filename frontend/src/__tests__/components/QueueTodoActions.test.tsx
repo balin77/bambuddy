@@ -47,6 +47,7 @@ vi.mock('../../components/SpoolFormModal', () => ({
 
 import { api } from '../../api/client';
 import { QueueTodoList } from '../../components/QueueTodoList';
+import { AddSpoolActions, JobActions } from '../../components/QueueTodoEntryActions';
 
 const job = { id: 5, name: 'Lamp', can_start: false };
 const base = { jobs: [job], filaments: [], printers: [], detail: null };
@@ -73,7 +74,7 @@ const todoWith = (entries: QueueTodoEntry[]): QueueTodo => ({
   groups: [{ printer_id: 3, printer_name: 'Shelf X1C', target_model: null, prepare: [], entries }],
 });
 
-const queueItem = { id: 5, created_by_id: 1, archive_id: 9, library_file_id: null, archive_name: 'Lamp' } as unknown as PrintQueueItem;
+const queueItem = { id: 5, printer_id: 3, created_by_id: 1, archive_id: 9, library_file_id: null, archive_name: 'Lamp' } as unknown as PrintQueueItem;
 
 let client: QueryClient;
 function renderList(entries: QueueTodoEntry[]) {
@@ -219,6 +220,14 @@ describe('Edit job and Move to another printer', () => {
     expect(screen.queryByRole('button', { name: 'Move to another printer' })).toBeNull();
   });
 
+  it('offers no move for an "Any model" job bundled into a printer group, only edit', async () => {
+    perms.granted = new Set(['queue:update_all']);
+    vi.spyOn(api, 'getQueue').mockResolvedValue([{ ...queueItem, printer_id: null } as PrintQueueItem]);
+    renderList([noStock]);
+    expect(await screen.findByRole('button', { name: 'Edit job' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Move to another printer' })).toBeNull();
+  });
+
   it('offers no move for an "Any model" job, only edit', async () => {
     perms.granted = new Set(['queue:update_all']);
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -324,5 +333,42 @@ describe('Plate is clear and Refill', () => {
     renderList([plateClear, changerEmpty]);
     expect(screen.getByRole('button', { name: 'Plate is clear' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Refilled / Emptied' })).toBeEnabled();
+  });
+});
+
+describe('What is open when its source goes away', () => {
+  const wrap = (node: React.ReactNode) => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter><ToastProvider>{node}</ToastProvider></MemoryRouter>
+    </QueryClientProvider>
+  );
+
+  it('does not open the new-spool form again when the missing filament comes back', async () => {
+    perms.granted = new Set(['inventory:create']);
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const filaments = noStock.filaments;
+    const view = rtlRender(wrap(<AddSpoolActions filaments={filaments} main />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add spool' }));
+    await screen.findByTestId('spool-form-modal');
+    view.rerender(wrap(<AddSpoolActions filaments={[]} main />));
+    expect(screen.queryByTestId('spool-form-modal')).toBeNull();
+    view.rerender(wrap(<AddSpoolActions filaments={filaments} main />));
+    await screen.findByRole('button', { name: 'Add spool' });
+    expect(screen.queryByTestId('spool-form-modal')).toBeNull();
+  });
+
+  it('does not open the edit dialog again when the job comes back', async () => {
+    perms.granted = new Set(['queue:update_all']);
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    rtlRender(wrap(<JobActions jobs={[job]} canMove />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit job' }));
+    await screen.findByTestId('print-modal');
+    vi.spyOn(api, 'getQueue').mockResolvedValue([]);
+    await client.invalidateQueries({ queryKey: ['queue', 'todo-jobs'] });
+    await waitFor(() => expect(screen.queryByTestId('print-modal')).toBeNull());
+    vi.spyOn(api, 'getQueue').mockResolvedValue([queueItem]);
+    await client.invalidateQueries({ queryKey: ['queue', 'todo-jobs'] });
+    await screen.findByRole('button', { name: 'Edit job' });
+    expect(screen.queryByTestId('print-modal')).toBeNull();
   });
 });
