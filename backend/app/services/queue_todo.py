@@ -1305,6 +1305,7 @@ def fold_held_jobs(
     printers: Mapping[int, str],
     slot_hints: Mapping[int, SlotHint],
     idle_printers: Collection[int] = (),
+    priorities: Mapping[int, tuple[str, int | None]] | None = None,
 ) -> tuple[dict[int, _Bundle], dict[int, _HeldJob]]:
     """The held jobs a printer would take, one bundle per printer (#3726, #3640).
 
@@ -1323,10 +1324,21 @@ def fold_held_jobs(
     running print uses is displaced). The first job of a printer always
     opens its entry. A job that fits nowhere waits behind the entry of the
     printer it would go to first, in that bundle's ``more``.
+
+    A job that has priority in the loaded-filament-first wait (``priorities``,
+    #3587) is folded before the others: the scheduler reserves a printer for
+    it, so it must not fall into ``more`` behind jobs that have no claim. A job
+    that only gets priority in some hours waits its turn; the rest keep queue
+    order.
     """
     bundles: dict[int, _Bundle] = {}
     held: dict[int, _HeldJob] = {}
-    for job in jobs:
+
+    def has_priority(job: TodoJob) -> bool:
+        state = (priorities or {}).get(job.id)
+        return state is not None and state[0] == "has_priority"
+
+    for job in sorted(jobs, key=lambda job: not has_priority(job)):
         found = _held_by_printer(job, holds.get(job.id, []), printers)
         if found is None:
             continue
@@ -1556,7 +1568,7 @@ def build_todo(
 
     # The held jobs a printer would take become its one load entry, each
     # filament on a slot of its own; the jobs that do not fit wait behind it.
-    bundles, held = fold_held_jobs(jobs, holds, printers, slot_hints, idle_printers)
+    bundles, held = fold_held_jobs(jobs, holds, printers, slot_hints, idle_printers, priorities)
     opened_by = {bundle.jobs[0][0].id: bundle for bundle in bundles.values()}
 
     def add_bundle(bundle: _Bundle) -> None:

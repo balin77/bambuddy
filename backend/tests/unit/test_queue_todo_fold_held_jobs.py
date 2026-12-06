@@ -109,6 +109,21 @@ def test_seven_model_jobs_on_one_printer_are_one_entry_with_two_slots_and_five_m
     assert entry["priority"] == "priority_in"
 
 
+def test_a_job_with_priority_is_folded_before_the_queue_order_and_names_the_entry_priority():
+    printers = {7: "MiniBobby"}
+    jobs = _model_jobs(printers)
+    hints = {7: _hint(7, running={0, 1})}
+    priorities = {job.id: priority_state(False, 72) for job in jobs}
+    priorities[JOB_IDS[-1]] = priority_state(True, None)
+    body = build_todo(jobs, printers, _holds(printers), [], {}, [], slot_hints=hints, priorities=priorities)
+
+    (entry,) = _entries(body)
+    # The last job of the queue holds the printer's reservation: it must not fall into "more".
+    assert [j["id"] for j in entry["jobs"]] == [JOB_IDS[-1], 122]
+    assert entry["priority"] == "has_priority"
+    assert entry["more"]["count"] == 5
+
+
 def test_a_filament_two_jobs_need_is_loaded_once():
     printers = {7: "MiniBobby"}
     jobs = _model_jobs(printers)[:3]
