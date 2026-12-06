@@ -602,6 +602,19 @@ def _filament_constraints(candidate: _ModelCandidate) -> tuple[list[str] | None,
     return effective_types, filament_overrides
 
 
+def scheduled_in_future(item: PrintQueueItem) -> bool:
+    """Whether ``item`` is set to start later: the scheduler leaves it alone until then.
+
+    ``scheduled_time`` is stored in UTC from an ISO string.
+    """
+    if not item.scheduled_time:
+        return False
+    sched = item.scheduled_time
+    if sched.tzinfo is None:
+        sched = sched.replace(tzinfo=timezone.utc)
+    return sched > datetime.now(timezone.utc)
+
+
 def _could_take_printer(item: PrintQueueItem, printer_id: int, printer_model: str | None) -> bool:
     """Whether ``item`` was competing for the printer another item just took.
 
@@ -3922,15 +3935,11 @@ class PrintScheduler:
                     continue
 
                 # Check scheduled time first (scheduled_time is stored in UTC from ISO string)
-                if item.scheduled_time:
-                    sched = item.scheduled_time
-                    if sched.tzinfo is None:
-                        sched = sched.replace(tzinfo=timezone.utc)
-                    if sched > datetime.now(timezone.utc):
-                        # Waiting on the clock, not on a printer.
-                        await hold_item(item, None)
-                        skip_reasons["scheduled_future"] = skip_reasons.get("scheduled_future", 0) + 1
-                        continue
+                if scheduled_in_future(item):
+                    # Waiting on the clock, not on a printer.
+                    await hold_item(item, None)
+                    skip_reasons["scheduled_future"] = skip_reasons.get("scheduled_future", 0) + 1
+                    continue
 
                 # Skip items that require manual start, except an "any model"
                 # job held for low filament that another idle printer can now

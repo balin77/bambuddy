@@ -1177,8 +1177,8 @@ async def queue_todo(
     from backend.app.api.routes.settings import get_setting, setting_is_true
     from backend.app.services import plate_clear
     from backend.app.services.print_scheduler import (
-        _could_take_printer,
         plate_changer_reads_empty,
+        scheduled_in_future,
         scheduler as _scheduler,
     )
 
@@ -1187,7 +1187,12 @@ async def queue_todo(
         select(PrintQueueItem)
         .options(
             selectinload(PrintQueueItem.archive).load_only(
-                PrintArchive.id, PrintArchive.deleted_at, PrintArchive.print_name, PrintArchive.filename
+                PrintArchive.id,
+                PrintArchive.deleted_at,
+                PrintArchive.print_name,
+                PrintArchive.filename,
+                # Read by the scheduler's candidate list for a model job's printers.
+                PrintArchive.sliced_for_model,
             ),
             selectinload(PrintQueueItem.library_file).load_only(
                 LibraryFile.id, LibraryFile.filename, LibraryFile.file_metadata, LibraryFile.deleted_at
@@ -1224,31 +1229,31 @@ async def queue_todo(
     def model_key(model: str | None) -> str | None:
         return (normalize_printer_model(model) or model or "").lower() or None
 
-    # The scheduler sends a model job only to the printers its creator may use
-    # (#1727), so its printer entries are limited to those; read once per creator.
+    # The printers a job could go to are the scheduler's own answer: it sends
+    # a model job only to the active printers of its candidate models (a file
+    # in the trash is no candidate, #671) in its location that its creator may
+    # use (#1727), and it holds a pinned job whose creator lost access to the
+    # printer, and any job set to start later. Read once per creator.
     creator_scopes: dict[int | None, PrinterScope] = {}
+    model_printers: dict[tuple[str, str | None, int | None], set[int]] = {}
 
     jobs: list[TodoJob] = []
     for item in items:
+        if item.created_by_id not in creator_scopes:
+            creator_scopes[item.created_by_id] = await _scheduler._creator_printer_scope(db, item.created_by_id)
+        creator_scope = creator_scopes[item.created_by_id]
         if item.printer_id is not None:
             if item.printer_id not in printer_names:
                 continue
-            ids = frozenset({item.printer_id})
+            ids = frozenset({item.printer_id} if creator_scope.allows(item.printer_id) else ())
             key = label = None
         else:
-            if item.created_by_id not in creator_scopes:
-                creator_scopes[item.created_by_id] = await _scheduler._creator_printer_scope(db, item.created_by_id)
-            creator_scope = creator_scopes[item.created_by_id]
-            ids = frozenset(
-                row.id
-                for row in printer_rows
-                if row.is_active
-                and creator_scope.allows(row.id)
-                and _could_take_printer(item, row.id, row.model)
-                and (not item.target_location or row.location == item.target_location)
-            )
+            reachable = await _scheduler._model_job_printer_ids(db, item, creator_scope, model_printers)
+            ids = frozenset(row.id for row in printer_rows if row.id in reachable)
             key = model_key(item.target_model)
             label = item.target_model
+        if scheduled_in_future(item):
+            ids = frozenset()
         # Read for a staged job and for one that waits only for a short spool (#3659).
         can_start = _may_start_item(actor, item, can_update_all, printer_scope)
         jobs.append(
