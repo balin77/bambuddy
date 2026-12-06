@@ -3329,12 +3329,21 @@ class PrintScheduler:
         a carried hold of such a job is not read again (``_recheck_carried_hold``
         reads a pinned job's).
         """
+        try:
+            # A pinned job's trays (and, short, its spools) are part of the key: a
+            # rebuild that found nothing is asked again when they change, e.g. a
+            # spool loaded and taken out again after the carried hold was dropped.
+            trays = await self._carried_inputs_signature(db, item)
+        except Exception as e:
+            logger.debug("Queue item %s: tray signature not read: %s", item.id, e)
+            trays = None
         key = (
             item.id,
             item.waiting_reason,
             item.filament_short,
             item.filament_overrides,
             item.printer_id,
+            trays,
         )
         self._rebuild_seen.add(key)
         if key in self._rebuild_tried:
@@ -3415,6 +3424,12 @@ class PrintScheduler:
             return None
         self._assignment_memo[item.printer_id] = signature
         return signature
+
+    async def _carried_inputs_signature(self, db: AsyncSession, item: PrintQueueItem) -> str | None:
+        """What a pinned job's hold is read from besides the job itself, for the rebuild key (#3615)."""
+        if not item.printer_id or (inputs := self._slot_hint_inputs(item.printer_id)) is None:
+            return None
+        return json.dumps([inputs[1], await self._assignment_signature(db, item)], sort_keys=True, default=str)
 
     async def _recheck_carried_hold(
         self, db: AsyncSession, item: PrintQueueItem, printer_name: str
