@@ -85,8 +85,10 @@ from backend.app.services.queue_position import lock_queue_positions, max_queue_
 from backend.app.services.queue_todo import (
     CAUSE_RUNOUT_AMS,
     CAUSE_RUNOUT_EXTERNAL,
+    FilamentHold,
     PausedInfo,
     PauseEpisodes,
+    PrepareEntry,
     SlotExtra,
     SlotHint,
     TodoFilament,
@@ -1314,10 +1316,14 @@ async def queue_todo(
         logger.debug("To do list: inventory for the AMS picture not read", exc_info=True)
         slot_extras, stock_for = {}, None
 
+    holds = _scheduler.filament_holds_snapshot()
+    if stock_for is not None:
+        holds, prepare = _with_fresh_stock(holds, prepare, stock_for)
+
     return build_todo(
         jobs,
         printer_names,
-        _scheduler.filament_holds_snapshot(),
+        holds,
         plate_ids,
         interlock,
         power_failed,
@@ -1330,6 +1336,34 @@ async def queue_todo(
         _idle_printers(printer_names),
         paused=paused,
         printer_models={row.id: row.model for row in printer_rows},
+    )
+
+
+def _with_fresh_stock(
+    holds: Mapping[int, list[FilamentHold]],
+    prepare: Mapping[int, tuple[PrepareEntry, ...]],
+    stock_for: Callable[[TodoFilament], int | None],
+) -> tuple[dict[int, list[FilamentHold]], dict[int, tuple[PrepareEntry, ...]]]:
+    """Drop a ``no_stock`` flag the scheduler noted while the inventory has a spool for it now (#3615).
+
+    The flag is from the last pass, the AMS picture counts the stock afresh:
+    after "Add spool" the entry would still read "(no stock)" and offer to add
+    a spool again while the picture shows the new one. Only a flag is cleared,
+    never set: which filaments are marked is the scheduler's call.
+    """
+
+    def fresh(filaments: Iterable[TodoFilament]) -> tuple[TodoFilament, ...]:
+        return tuple(replace(f, no_stock=False) if f.no_stock and (stock_for(f) or 0) > 0 else f for f in filaments)
+
+    return (
+        {
+            item_id: [replace(hold, filaments=fresh(hold.filaments)) for hold in item_holds]
+            for item_id, item_holds in holds.items()
+        },
+        {
+            printer_id: tuple(replace(entry, filaments=fresh(entry.filaments)) for entry in entries)
+            for printer_id, entries in prepare.items()
+        },
     )
 
 

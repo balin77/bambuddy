@@ -1207,6 +1207,32 @@ class TestAmsPictureRoute:
         assert slots[0]["remaining_g"] is None
         assert (slots[2]["state"], slots[2]["incoming"]["stock_count"]) == ("empty", 2)
 
+    async def test_no_stock_follows_the_count_of_the_picture_after_a_spool_was_added(
+        self, async_client, db_session, printer_factory, make_item
+    ):
+        from backend.app.models.spool import Spool
+
+        a = await printer_factory(name="A")
+        item = await make_item(a.id)
+        pink = TodoFilament("PLA", "#FF69B4", "Pink", no_stock=True)
+        scheduler._filament_holds = {item.id: [FilamentHold(item.id, a.id, None, (pink,))]}
+        scheduler._slot_hints = {a.id: self._hint(a.id)}
+
+        # The pass noted "no stock" and the inventory has none: both agree.
+        (entry,) = _only_entries((await async_client.get(URL)).json())
+        slots = {s["tray_id"]: s for u in entry["ams_picture"]["units"] for s in u["slots"]}
+        assert slots[2]["incoming"]["stock_count"] == 0
+        assert entry["filaments"][0]["no_stock"] is True
+
+        # "Add spool": the scheduler has not run again, the list must not offer it a second time.
+        db_session.add(Spool(material="PLA", label_weight=1000, weight_used=0, rgba="FF69B4FF"))
+        await db_session.commit()
+        (entry,) = _only_entries((await async_client.get(URL)).json())
+        slots = {s["tray_id"]: s for u in entry["ams_picture"]["units"] for s in u["slots"]}
+        assert slots[2]["incoming"]["stock_count"] == 1
+        assert entry["filaments"][0]["no_stock"] is False
+        assert scheduler._filament_holds[item.id][0].filaments[0].no_stock is True  # the record is untouched
+
     async def test_spoolman_mode_reads_no_inventory_and_counts_no_stock(
         self, async_client, db_session, printer_factory, make_item
     ):
