@@ -2162,13 +2162,20 @@ class PrintScheduler:
                     self._wake_event.wait(), self._fast_check_interval if dispatched else self._check_interval
                 )
 
-    def wake(self) -> None:
+    def wake(self, again_after: float | None = None) -> None:
         """Ask the loop for a pass now, e.g. after an edit or a spool change the "To do" list shows (#3615).
 
         Passes still run one after the other from the loop; several wakes
         before it gets there make one pass.
+
+        ``again_after`` asks once more after that many seconds: a change sent to
+        the printer is reported back over MQTT a moment later, and the pass
+        woken now still reads the old trays.
         """
         self._wake_event.set()
+        if again_after is not None:
+            with contextlib.suppress(RuntimeError):  # no running loop: nothing to schedule on
+                asyncio.get_running_loop().call_later(again_after, self.wake)
 
     async def _close_stranded_printing_items(self) -> None:
         """Close a ``printing`` row the completion event never closed (#2829).

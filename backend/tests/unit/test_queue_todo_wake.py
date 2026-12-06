@@ -104,3 +104,22 @@ def test_the_loop_runs_in_a_second_event_loop_of_the_same_process():
 
     assert asyncio.run(run_once())
     assert asyncio.run(run_once()), "the second loop's run() died on the first loop's event"
+
+
+@pytest.mark.asyncio
+async def test_wake_again_after_sets_the_event_once_more():
+    """A change the printer reports back later gets a second pass (#3615)."""
+    scheduler = PrintScheduler()
+    scheduler.wake(again_after=0.05)
+    assert scheduler._wake_event.is_set()
+    scheduler._wake_event.clear()
+    await asyncio.sleep(0.01)
+    assert not scheduler._wake_event.is_set()
+    await asyncio.sleep(0.1)
+    assert scheduler._wake_event.is_set()
+
+
+def test_wake_again_after_without_a_running_loop_is_a_plain_wake():
+    scheduler = PrintScheduler()
+    scheduler.wake(again_after=3)
+    assert scheduler._wake_event.is_set()
