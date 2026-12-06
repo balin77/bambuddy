@@ -3026,9 +3026,10 @@ class PrintScheduler:
                     known_filaments = held_filaments.setdefault(hold.printer_id, {}).get(item_id, ())
                     held_filaments[hold.printer_id][item_id] = tuple(unique_filaments(known_filaments, hold.filaments))
         # A model job held on several printers shows its Load entry on one of
-        # them only (``fold_held_jobs``). On the others it is no held job here:
-        # counting it would hide its filaments from their Prepare lines while
-        # no Load entry lists them either.
+        # them only (``fold_held_jobs``). Its planned trays and the slots that
+        # entry fills stay reserved on every printer it is held on, but its
+        # filaments are not counted as listed: the printers without the Load
+        # entry still show them in their Prepare lines.
         on_several = {
             item_id
             for item_id, item_holds in holds.items()
@@ -3077,7 +3078,6 @@ class PrintScheduler:
                 )
                 if not next_jobs.candidates:
                     continue
-                next_jobs = NextJobs(tuple(j for j in next_jobs.held if j.id not in on_several), next_jobs.candidates)
                 # Jobs beyond the cap are ignored: a long queue is not mapped in full.
                 # Held jobs beyond the same bound are not considered for reservations.
                 next_jobs = NextJobs(next_jobs.held[:_PREPARE_CANDIDATES], next_jobs.candidates[:_PREPARE_CANDIDATES])
@@ -3113,6 +3113,7 @@ class PrintScheduler:
                         files,
                     ),
                     tuple(job.id for job in next_jobs.held),
+                    tuple(sorted(job.id for job in next_jobs.held if job.id in on_several)),
                     tuple((job.id, bool(job.skip_filament_check)) for job in next_jobs.candidates),
                     tuple(sorted(held_fils.items())),
                     held_hint,
@@ -3133,7 +3134,16 @@ class PrintScheduler:
                     )
                 else:
                     entries, degraded = await self._prepare_for_printer(
-                        db, printer_id, status, slots, running, next_jobs, prefer_lowest, held_fils, held_hint
+                        db,
+                        printer_id,
+                        status,
+                        slots,
+                        running,
+                        next_jobs,
+                        prefer_lowest,
+                        held_fils,
+                        held_hint,
+                        on_several,
                     )
             except Exception as e:
                 failure(warn_key, printer_id, e)
@@ -3157,6 +3167,7 @@ class PrintScheduler:
         prefer_lowest: bool,
         held_filaments: Mapping[int, tuple[TodoFilament, ...]] | None = None,
         held_hint: SlotHint | None = None,
+        unlisted: frozenset[int] | set[int] = frozenset(),
     ) -> tuple[tuple[PrepareEntry, ...], bool]:
         """The entries for one printer's next jobs, and whether they are degraded (#3640).
 
@@ -3169,7 +3180,9 @@ class PrintScheduler:
         skips the filament check gets no line; its trays still count. A
         filament listed for a nearer job, or one a held job's Load entry
         asks for, is not listed again. Held jobs claim their slots one after
-        the other, so a line never offers a slot the Load entry fills.
+        the other, so a line never offers a slot the Load entry fills. The
+        filaments of the jobs in ``unlisted`` (a model job held on several
+        printers shows its Load entry on one of them) still get their lines.
         """
         held_filaments = held_filaments or {}
         reserved = self._prepare_reserved(status, slots, running)
@@ -3211,7 +3224,8 @@ class PrintScheduler:
             if missing := held_filaments.get(item.id, ()):
                 hint = held_hint or self._prepare_hint(printer_id, status, slots, reserved, (), running)
                 reserved |= self._claimed_trays(hint, missing, slots, reserved)
-                listed |= {(f.type, f.color, f.nozzle) for f in missing if not f.short}
+                if item.id not in unlisted:
+                    listed |= {(f.type, f.color, f.nozzle) for f in missing if not f.short}
         entries: list[PrepareEntry] = []
         for item in next_jobs.candidates:
             trays, unmatched, unknown = await plan(item)

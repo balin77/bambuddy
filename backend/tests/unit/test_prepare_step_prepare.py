@@ -429,6 +429,24 @@ class TestModelJobHeldOnSeveralPrinters:
         (entry,) = entries[2]
         assert (entry.item_id, [f.type for f in entry.filaments]) == (3, ["PETG"])
 
+    @pytest.mark.asyncio
+    async def test_the_slot_its_load_entry_fills_is_not_offered_on_a_printer_it_is_held_on(self):
+        # The model job misses pink PETG on both printers; the next job on
+        # printer 1 misses cyan ASA. Pink goes on blue, so blue is not offered.
+        ams = _loaded_ams(RED, BLUE, WHITE, GREEN)
+        scheduler = _scheduler_with({2: RED_PINK, 3: RED_CYAN})
+        holds = {2: [FilamentHold(2, pid, "P1S", (PINK,)) for pid in (1, 2)]}
+        model_job = _job(2, printer_id=None, target_model="P1S", scheduled_time=None, manual_start=False)
+        entries = await _prepare(
+            scheduler,
+            {1: _status(ams), 2: _status(ams)},
+            [model_job, _next_job(3, printer_id=1)],
+            holds,
+            shared={"could_go": {2: {1, 2}, 3: {1}}},
+        )
+        (entry,) = entries[1]
+        assert _slots(entry) == [(0, 2), (0, 3)]
+
 
 class TestHeldJobOffers:
     """The slots a held job's Load entry offers are not suggested again by a Prepare line (#3640)."""
