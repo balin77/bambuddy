@@ -191,6 +191,27 @@ describe('the slots of an entry with a picture', () => {
     expect(boxes[0]).not.toBeChecked();
   });
 
+  it('closes the picker when a print starts using its slot (the slot turns locked)', async () => {
+    setup();
+    const view = renderActions();
+    await chooseAssign();
+    await screen.findByRole('heading', { name: 'Which spool goes into A3?' });
+    const lockedPicture: QueueTodoPicture = {
+      ...picture,
+      units: [{ ...picture.units[0], slots: picture.units[0].slots.map((s) => (s.tray_id === 2 ? { ...s, state: 'locked' as const } : s)) }],
+    };
+    view.rerender(
+      <QueryClientProvider client={view.client}>
+        <MemoryRouter>
+          <ToastProvider>
+            <PictureWithActions picture={lockedPicture} filaments={[]} />
+          </ToastProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Which spool goes into A3?' })).toBeNull());
+  });
+
   it('closes the menu on a press outside it', async () => {
     setup();
     renderActions();

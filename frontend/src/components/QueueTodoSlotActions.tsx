@@ -101,7 +101,8 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
   };
 
   // Spoolman going down with the picker open ends the picking: the picker would otherwise fall back to the built-in inventory, the other mode's.
-  const picking = target !== null && mayAssign ? slots.find(({ slot }) => sameSlot(slot, target)) : undefined;
+  // A slot a running print now feeds is locked: it is gone for the picker, which closes (a spool must not be assigned to the tray the print uses).
+  const picking = target !== null && mayAssign ? slots.find(({ slot }) => sameSlot(slot, target) && slot.state !== 'locked') : undefined;
   const incoming = picking?.slot.incoming;
   // What the picker lists first: the filament going into the slot, or, for a slot nothing goes into, the one it holds.
   const wanted = incoming
