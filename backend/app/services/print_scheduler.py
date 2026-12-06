@@ -5729,6 +5729,13 @@ class PrintScheduler:
         printers_offline = []
         printers_offline_no_plug = []
         printers_missing_filament: list[tuple[str, list[str]]] = []
+        # The printer id of each entry above, so a name two printers share is not mixed up.
+        missing_filament_ids: list[int] = []
+
+        def add_missing_filament(printer_id: int, name: str, missing: list[str]) -> None:
+            printers_missing_filament.append((name, missing))
+            missing_filament_ids.append(printer_id)
+
         # Plate changers with no plate left (#3575): out of dispatch until refilled.
         printers_plate_empty: list[str] = []
         # The same entries as filaments, by printer id (#3615).
@@ -5795,8 +5802,13 @@ class PrintScheduler:
                 if force_overrides and not pref_overrides:
                     missing_colors, missing_colors_todo = force_misses(printer.id)
                     if missing_colors:
-                        printers_missing_filament.append((printer.name, missing_colors))
+                        add_missing_filament(printer.id, printer.name, missing_colors)
                         missing_todo[printer.id] = missing_colors_todo
+                        # A printer held back by something else (an interlock, a drying
+                        # cycle, the plate gate, another job's claim) is idle all the
+                        # same: the colour can be loaded there while it waits.
+                        if self._is_printer_idle(printer.id, require_plate_clear, ignore_plate_clear=True):
+                            idle_ids.add(printer.id)
                         continue
                 printers_busy.append(f"{printer.name} (drying)" if printer.id in (drying_ids or ()) else printer.name)
                 continue
@@ -5816,7 +5828,7 @@ class PrintScheduler:
                 )
                 shortfall = [text for text, _ in shortfall_entries]
                 if shortfall:
-                    printers_missing_filament.append((printer.name, shortfall))
+                    add_missing_filament(printer.id, printer.name, shortfall)
                     missing_todo[printer.id] = [f for _, f in shortfall_entries]
                     note_missing(printer.id, _override_filaments(shortfall_overrides))
                 elif wakeable_ids is not None and printer.id not in wakeable_ids:
@@ -5835,7 +5847,7 @@ class PrintScheduler:
                 if force_overrides and not pref_overrides:
                     missing_colors, missing_colors_todo = force_misses(printer.id)
                     if missing_colors:
-                        printers_missing_filament.append((printer.name, missing_colors))
+                        add_missing_filament(printer.id, printer.name, missing_colors)
                         missing_todo[printer.id] = missing_colors_todo
                         logger.debug(
                             "Printer %s (%s) is busy but also has wrong force-color: %s",
@@ -5870,9 +5882,9 @@ class PrintScheduler:
                             text = f"{t} ({forced.get('color_name') or forced.get('color', '?')})"
                             note_entry(text, forced)
                             missing_enriched.append(text)
-                        printers_missing_filament.append((printer.name, missing_enriched))
+                        add_missing_filament(printer.id, printer.name, missing_enriched)
                     else:
-                        printers_missing_filament.append((printer.name, missing))
+                        add_missing_filament(printer.id, printer.name, missing)
                     missing_todo[printer.id] = _todo_for_types(missing, force_overrides)
                     logger.debug("Skipping printer %s (%s) - missing filaments: %s", printer.id, printer.name, missing)
                     continue
@@ -5881,7 +5893,7 @@ class PrintScheduler:
             if force_overrides:
                 missing_colors, missing_colors_todo = force_misses(printer.id)
                 if missing_colors:
-                    printers_missing_filament.append((printer.name, missing_colors))
+                    add_missing_filament(printer.id, printer.name, missing_colors)
                     missing_todo[printer.id] = missing_colors_todo
                     logger.debug(
                         "Skipping printer %s (%s) - missing force-matched colors: %s",
@@ -5896,7 +5908,7 @@ class PrintScheduler:
             if unmatched_on is not None:
                 unmatched = await unmatched_on(printer.id)
                 if unmatched:
-                    printers_missing_filament.append((printer.name, unmatched))
+                    add_missing_filament(printer.id, printer.name, unmatched)
                     missing_todo[printer.id] = unmatched_todo(printer.id) if unmatched_todo is not None else []
                     if unmatched_requirements is not None:
                         note_missing(printer.id, _override_filaments(unmatched_requirements(printer.id)))
@@ -5915,7 +5927,7 @@ class PrintScheduler:
                     candidates.append((printer.id, color_matches))
                 else:
                     override_colors = [f"{o.get('type', '?')} ({o.get('color', '?')})" for o in pref_overrides]
-                    printers_missing_filament.append((printer.name, override_colors))
+                    add_missing_filament(printer.id, printer.name, override_colors)
                     missing_todo[printer.id] = [todo_filament_from_requirement(o) for o in pref_overrides]
                     note_missing(printer.id, _override_filaments(pref_overrides))
                     logger.debug("Skipping printer %s (%s) - no matching override colors", printer.id, printer.name)
@@ -5926,7 +5938,7 @@ class PrintScheduler:
                 # its spools are too light for the job (#3137).
                 if is_short is not None and await is_short(printer.id):
                     if short_is_missing:
-                        printers_missing_filament.append((printer.name, [_SHORT_FILAMENT_NEED]))
+                        add_missing_filament(printer.id, printer.name, [_SHORT_FILAMENT_NEED])
                         short_ids.add(printer.id)
                         missing_todo[printer.id] = await short_filaments(printer.id) if short_filaments else []
                         note_missing(printer.id, self._short_notice_filaments(printer.id, missing_todo[printer.id]))
@@ -5949,7 +5961,7 @@ class PrintScheduler:
                     if not await is_short(candidate_id):
                         return candidate_id, None
                     if short_is_missing:
-                        printers_missing_filament.append((names_by_id[candidate_id], [_SHORT_FILAMENT_NEED]))
+                        add_missing_filament(candidate_id, names_by_id[candidate_id], [_SHORT_FILAMENT_NEED])
                         short_ids.add(candidate_id)
                         missing_todo[candidate_id] = await short_filaments(candidate_id) if short_filaments else []
                         note_missing(
@@ -6019,8 +6031,11 @@ class PrintScheduler:
                     # list. Leaving them out hid the idle printer the colour could
                     # be loaded on behind a busy one that has it. A colour mismatch
                     # on a printer that is printing or off stays out, as before.
-                    idle_names = {names_by_id[pid] for pid in idle_ids}
-                    named = [(n, m) for n, m in printers_missing_filament if n in idle_names]
+                    named = [
+                        entry
+                        for entry, pid in zip(printers_missing_filament, missing_filament_ids, strict=True)
+                        if pid in idle_ids
+                    ]
                     named_ids = {pid for pid in missing_todo if pid in idle_ids}
                 if force_overrides and named:
                     marked_list: list[tuple[str, list[str]]] = []

@@ -15,7 +15,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy import update
 
+from backend.app.models.printer import Printer
 from backend.app.services.inventory_stock import StockEntry
 from backend.app.services.notification_content import NotificationFilament
 from backend.app.services.print_scheduler import _NO_STOCK_SUFFIX, PrintScheduler
@@ -104,6 +106,26 @@ class TestMatcher:
         assert reason == "Waiting for filament: X1C-3 (needs PLA (Red)) | Busy: X1C-1"
         assert set(holds) == {3}
         assert set(notice) == {3}
+
+    @pytest.mark.asyncio
+    async def test_an_idle_printer_held_back_by_something_else_is_named_too(self, ctx):
+        # X1C-2 is claimed (or interlocked, drying, behind the plate gate) yet idle and lacks the colour.
+        (_, reason), holds, notice, _ = await self._find(ctx, idle=lambda pid: pid != 1, exclude={1, 2})
+
+        assert reason == "Waiting for filament: X1C-2 (needs PLA (Red)); X1C-3 (needs PLA (Red)) | Busy: X1C-1"
+        assert set(holds) == {2, 3}
+        assert set(notice) == {2, 3}
+
+    @pytest.mark.asyncio
+    async def test_a_name_two_printers_share_names_only_the_idle_one(self, ctx):
+        async with ctx.session_maker() as db:
+            await db.execute(update(Printer).where(Printer.id.in_((2, 3))).values(name="Twin"))
+            await db.commit()
+        # Twin 2 prints without the colour and stays out; Twin 3 is idle.
+        (_, reason), holds, _, _ = await self._find(ctx, idle=lambda pid: pid == 3)
+
+        assert reason == "Waiting for filament: Twin (needs PLA (Red)) | Busy: X1C-1"
+        assert set(holds) == {3}
 
     @pytest.mark.asyncio
     async def test_only_busy_printers_read_busy_as_before(self, ctx):
