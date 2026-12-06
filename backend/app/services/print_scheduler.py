@@ -4487,6 +4487,7 @@ class PrintScheduler:
                                     self._unmatched_key(item, pid), []
                                 ),
                                 wake_fits_out=wake_fits_for_job,
+                                about_to_print=dispatching_printers | claimed_printers,
                             )
                             # "Only if the previous print succeeded" is about the
                             # printer the job lands on: one whose last print failed
@@ -5802,6 +5803,7 @@ class PrintScheduler:
         short_filaments: Callable[[int], Awaitable[list[TodoFilament]]] | None = None,
         missing_filaments: dict[int, list[NotificationFilament]] | None = None,
         wake_fits_out: set[int] | None = None,
+        about_to_print: set[int] | None = None,
     ) -> tuple[int | None, str | None]:
         """Find an idle, connected printer matching the model with compatible filaments.
 
@@ -5809,6 +5811,10 @@ class PrintScheduler:
             db: Database session
             model: Printer model to match (e.g., "X1C", "P1S")
             exclude_ids: Printer IDs to exclude (already busy)
+            about_to_print: Excluded printers that are printing or about to (claimed
+                            in this pass, in their post-dispatch hold window, upload in
+                            flight). Their state may still read idle, but a colour is
+                            never named for them to load.
             required_filament_types: Optional list of filament types needed (e.g., ["PLA", "PETG"])
                                      If provided, only printers with all required types loaded will match.
             target_location: Optional location filter. If provided, only printers in this location are considered.
@@ -5963,7 +5969,9 @@ class PrintScheduler:
                         # A printer held back by something else (an interlock, a drying
                         # cycle, the plate gate, another job's claim) is idle all the
                         # same: the colour can be loaded there while it waits.
-                        if self._is_printer_idle(printer.id, require_plate_clear, ignore_plate_clear=True):
+                        if printer.id not in (about_to_print or ()) and self._is_printer_idle(
+                            printer.id, require_plate_clear, ignore_plate_clear=True
+                        ):
                             idle_ids.add(printer.id)
                         continue
                 printers_busy.append(f"{printer.name} (drying)" if printer.id in (drying_ids or ()) else printer.name)

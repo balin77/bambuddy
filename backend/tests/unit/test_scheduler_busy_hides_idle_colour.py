@@ -54,7 +54,7 @@ def _no_stock():
 
 
 class TestMatcher:
-    async def _find(self, ctx, *, idle, exclude=frozenset(), scheduler=None, extra=()):
+    async def _find(self, ctx, *, idle, exclude=frozenset(), scheduler=None, extra=(), about_to_print=None):
         scheduler = scheduler or PrintScheduler()
         holds: dict[int, list[TodoFilament]] = {}
         notice: dict[int, list[NotificationFilament]] = {}
@@ -77,6 +77,7 @@ class TestMatcher:
                     holds_out=holds,
                     missing_filaments=notice,
                     out_of_stock=out_of_stock,
+                    about_to_print=about_to_print,
                 )
         return result, holds, notice, out_of_stock
 
@@ -115,6 +116,18 @@ class TestMatcher:
         assert reason == "Waiting for filament: X1C-2 (needs PLA (Red)); X1C-3 (needs PLA (Red)) | Busy: X1C-1"
         assert set(holds) == {2, 3}
         assert set(notice) == {2, 3}
+
+    @pytest.mark.asyncio
+    async def test_a_printer_about_to_print_is_not_named(self, ctx):
+        # X1C-2 is claimed for dispatch (or in its hold window, or has an upload in
+        # flight): its state still reads idle, but no colour is asked for there.
+        (_, reason), holds, notice, _ = await self._find(
+            ctx, idle=lambda pid: pid != 1, exclude={1, 2}, about_to_print={2}
+        )
+
+        assert reason == "Waiting for filament: X1C-3 (needs PLA (Red)) | Busy: X1C-1"
+        assert set(holds) == {3}
+        assert set(notice) == {3}
 
     @pytest.mark.asyncio
     async def test_a_name_two_printers_share_names_only_the_idle_one(self, ctx):
