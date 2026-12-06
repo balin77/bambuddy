@@ -584,8 +584,9 @@ export function AssignSpoolPicker({
     return (
       // Marked as the picker for as long as it is open: Escape ends the scan,
       // then closes the picker, and the To do panel around the entry stays
-      // open. It does not hold the list back (only dialogs over the panel do).
-      <div ref={pickerRef} data-testid="todo-assign-picker" data-todo-picker className="min-w-0 space-y-3">
+      // open. It does not hold the list back (only dialogs over the panel do),
+      // except while its material question, a dialog, is up.
+      <div ref={pickerRef} data-testid="todo-assign-picker" data-todo-picker data-todo-modal-open={mismatch ? 'true' : undefined} className="min-w-0 space-y-3">
         <div className="space-y-1">
           <h4 className="text-[15px] font-semibold text-white">{t('queueTodo.assign.title', { slot: slotLabel ?? '' })}</h4>
           {filament && (

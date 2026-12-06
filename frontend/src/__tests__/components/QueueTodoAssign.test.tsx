@@ -481,6 +481,17 @@ describe('the spools of the inventory inside the entry', () => {
     expect(sent[0].body).toEqual({ spool_id: 187, printer_id: 7, ams_id: 0, tray_id: 2, move: true });
   });
 
+  it('marks its colour question as a dialog, so a refetch does not take it away unanswered', async () => {
+    await open();
+    const picker = screen.getByTestId('todo-assign-picker');
+    expect(picker).not.toHaveAttribute('data-todo-modal-open');
+    fireEvent.click(screen.getByLabelText('Show all spools'));
+    const row = (await screen.findByText(/Spool #300/)).closest('li')!;
+    fireEvent.click(within(row).getByRole('button', { name: /Assign spool/ }));
+    expect(await screen.findByText('Colour does not match')).toBeInTheDocument();
+    expect(picker).toHaveAttribute('data-todo-modal-open', 'true');
+  });
+
   it('shows every spool when asked, and Back returns to the picture', async () => {
     await open();
     fireEvent.click(screen.getByLabelText('Show all spools'));
