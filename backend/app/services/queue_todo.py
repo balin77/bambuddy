@@ -1062,6 +1062,8 @@ def picture_dict(
                 "color_name": filament.color_name,
                 "required_g": filament.required_grams,
                 "stock_count": None if compact or stock_for is None else stock_for(filament),
+                # The job forces the colour match: only a colour no eye tells apart counts (#3763).
+                "forced": filament.forced,
             },
         }
 

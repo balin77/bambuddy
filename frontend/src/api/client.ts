@@ -2993,6 +2993,8 @@ export interface QueueTodoPictureSlot {
     required_g: number | null;
     // Spools in stock (built-in inventory only); null when not counted.
     stock_count: number | null;
+    // The job forces the colour match (#3763): only a colour no eye tells apart counts.
+    forced?: boolean;
   } | null;
 }
 export interface QueueTodoPictureUnit {

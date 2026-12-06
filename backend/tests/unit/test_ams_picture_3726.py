@@ -2,7 +2,7 @@
 
 import pytest
 
-from backend.app.schemas.print_queue import QueueTodoResponse
+from backend.app.schemas.print_queue import QueueTodoPicture, QueueTodoResponse
 from backend.app.services.queue_todo import (
     HINT_ALL_NEEDED,
     HINT_FREE,
@@ -83,6 +83,20 @@ class TestSlots:
         assert slots[(0, 3)]["incoming"]["filament_index"] == 0
         assert slots[(0, 3)]["incoming"]["color"] == "#FF69B4"
         assert [key for key, s in slots.items() if s["incoming"]] == [(0, 3)]
+
+    @pytest.mark.asyncio
+    async def test_the_new_spool_says_whether_the_job_forces_its_colour(self):
+        # The spools the entry offers for it follow the forced colour rule (#3763).
+        ams = [{"id": 0, "tray": [_tray(0, "PLA", RED), _tray(1, exists=False)]}]
+        status = {1: _status(ams)}
+        forced = TodoFilament(PINK.type, PINK.color, PINK.color_name, forced=True)
+        _, plain = await _picture(status, fils=(PINK,))
+        _, strict = await _picture(status, fils=(forced,))
+        assert _slots_of(plain)[(0, 1)]["incoming"]["forced"] is False
+        assert _slots_of(strict)[(0, 1)]["incoming"]["forced"] is True
+        # The response schema carries it to the frontend.
+        shown = QueueTodoPicture.model_validate(strict).model_dump()
+        assert _slots_of(shown)[(0, 1)]["incoming"]["forced"] is True
 
     @pytest.mark.asyncio
     async def test_a_loaded_slot_no_job_needs_goes_out_when_nothing_is_free(self):

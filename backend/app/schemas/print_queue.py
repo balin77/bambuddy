@@ -683,6 +683,8 @@ class QueueTodoPictureIncoming(BaseModel):
     required_g: float | None = None
     # Spools in stock for it (built-in inventory only); None when not counted.
     stock_count: int | None = None
+    # The job forces the colour match (#3763): the spools offered for it follow that rule.
+    forced: bool = False
 
 
 class QueueTodoPictureSlot(BaseModel):
