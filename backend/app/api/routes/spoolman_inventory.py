@@ -754,6 +754,9 @@ async def create_spool(
 
     result = _map_spoolman_spool(spool)
     await ws_manager.broadcast({"type": "inventory_changed"})
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
     if price_warnings:
         return JSONResponse(status_code=207, content={**result, "warnings": price_warnings})
     return result
@@ -838,6 +841,9 @@ async def bulk_create_spools(
         raise HTTPException(status_code=500, detail="Failed to create any spools in Spoolman")
 
     await ws_manager.broadcast({"type": "inventory_changed"})
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
 
     if len(created) < payload.quantity:
         # Some spool creations failed — return 207 Multi-Status so the caller
@@ -2321,6 +2327,9 @@ async def assign_spoolman_slot(
             body.ams_id,
             body.tray_id,
         )
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
 
     return mapped
 
@@ -2357,6 +2366,9 @@ async def unassign_spoolman_slot(
     # Other tabs, other clients' pages and the SpoolBuddy kiosk follow slot
     # changes over the websocket (#3402).
     await _announce_freed_slots(freed)
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
 
     # Fetch the spool from Spoolman to return in InventorySpool format.
     # If the spool no longer exists in Spoolman, the local unassignment still succeeded.

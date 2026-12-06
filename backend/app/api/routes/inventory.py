@@ -1649,6 +1649,9 @@ async def create_spool(
     await db.refresh(spool)
     result = await db.execute(select(Spool).options(*spool_response_loads()).where(Spool.id == spool.id))
     await ws_manager.broadcast({"type": "inventory_changed"})
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
     return result.scalar_one()
 
 
@@ -1687,6 +1690,9 @@ async def bulk_create_spools(
     ids = [s.id for s in spools]
     result = await db.execute(select(Spool).options(*spool_response_loads()).where(Spool.id.in_(ids)))
     await ws_manager.broadcast({"type": "inventory_changed"})
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
     return list(result.scalars().all())
 
 
@@ -2702,6 +2708,9 @@ async def assign_spool(
                 "tray_id": tray_id,
             }
         )
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
 
     return response
 
@@ -2738,6 +2747,9 @@ async def unassign_spool(
             "tray_id": tray_id,
         }
     )
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
 
     return {"status": "deleted"}
 
@@ -3597,6 +3609,9 @@ async def create_spool_from_slot(
             "spool_id": spool.id,
         }
     )
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
     # populate_existing because `spool` is the same identity-mapped instance
     # create_spool_from_tray built: it pre-initialises `supplier_links` to []
     # so the flush can't lazy-load it, and SQLAlchemy will not overwrite an

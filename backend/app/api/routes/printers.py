@@ -3559,6 +3559,9 @@ async def configure_ams_slot(
     logger.info("[configure_ams_slot] Requesting status update from printer")
     update_result = client.request_status_update()
     logger.info("[configure_ams_slot] Status update request result: %s", update_result)
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the "To do" list reads what this changed (#3615)
 
     return {
         "success": True,

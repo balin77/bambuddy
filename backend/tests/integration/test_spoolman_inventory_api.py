@@ -312,6 +312,24 @@ class TestSpoolmanInventoryCRUD:
 
     @pytest.mark.asyncio
     @pytest.mark.integration
+    async def test_creating_spools_wakes_the_scheduler(
+        self,
+        async_client: AsyncClient,
+        spoolman_settings,
+        mock_spoolman_client,
+    ):
+        """A new spool shows in the "To do" list without waiting out the scheduler interval (#3615)."""
+        from unittest.mock import patch
+
+        single = {"material": "PLA", "rgba": "FF0000FF", "label_weight": 1000, "weight_used": 0}
+        bulk = {"spool": {"material": "PETG", "label_weight": 1000, "weight_used": 0}, "quantity": 2}
+        with patch("backend.app.services.print_scheduler.PrintScheduler.wake") as wake:
+            assert (await async_client.post("/api/v1/spoolman/inventory/spools", json=single)).status_code == 200
+            assert (await async_client.post("/api/v1/spoolman/inventory/spools/bulk", json=bulk)).status_code == 200
+        assert wake.call_count == 2
+
+    @pytest.mark.asyncio
+    @pytest.mark.integration
     async def test_bulk_create_quantity_out_of_range_returns_422(
         self,
         async_client: AsyncClient,

@@ -1,6 +1,7 @@
 """Print scheduler service - processes the print queue."""
 
 import asyncio
+import contextlib
 import dataclasses
 import json
 import logging
@@ -1833,6 +1834,9 @@ class PrintScheduler:
     def __init__(self):
         self._running = False
         self._check_interval = 30  # seconds
+        # Set by a user action the "To do" list shows the result of (#3615): the loop
+        # then runs its next pass now instead of at the end of the interval.
+        self._wake_event = asyncio.Event()
         # After a pass that actually dispatched something, loop again almost
         # immediately instead of sleeping the full interval (#2555). A dispatch
         # changes printer state — a batch launch fans out over several passes as
@@ -2132,6 +2136,9 @@ class PrintScheduler:
 
         while self._running:
             dispatched = False
+            # Cleared before the pass, not before the wait: a wake that arrives
+            # while the pass runs (an edit it read before) still gets its own pass.
+            self._wake_event.clear()
             try:
                 self._sample_chamber_temps()
                 # No-op while any upload is in flight; on a quiet tick it releases
@@ -2146,7 +2153,18 @@ class PrintScheduler:
 
             # Re-check quickly after a productive pass so a draining batch does
             # not stall behind the idle interval; otherwise sleep normally (#2555).
-            await asyncio.sleep(self._fast_check_interval if dispatched else self._check_interval)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(
+                    self._wake_event.wait(), self._fast_check_interval if dispatched else self._check_interval
+                )
+
+    def wake(self) -> None:
+        """Ask the loop for a pass now, e.g. after an edit or a spool change the "To do" list shows (#3615).
+
+        Passes still run one after the other from the loop; several wakes
+        before it gets there make one pass.
+        """
+        self._wake_event.set()
 
     async def _close_stranded_printing_items(self) -> None:
         """Close a ``printing`` row the completion event never closed (#2829).
@@ -2337,6 +2355,8 @@ class PrintScheduler:
             self._hint_memo.pop((printer_id, "prepare"), None)
         if self._pass_holds is not None:
             self._forgotten_jobs.add(item_id)
+        # What was dropped is written again by the next pass: have it run soon.
+        self.wake()
 
     def _forget_rebuild_state(self, item_id: int) -> None:
         """Let the next pass carry or rebuild a job's hold again (#3615).
