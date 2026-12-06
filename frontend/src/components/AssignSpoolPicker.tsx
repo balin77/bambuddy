@@ -491,6 +491,7 @@ export function AssignSpoolPicker({
   };
 
   const isAssigning = assignMutation.isPending || assignSpoolmanMutation.isPending;
+  const pickerRef = useRef<HTMLDivElement>(null);
 
   // Inside a To do entry Escape ends the scan, as Back does, and then closes
   // the picker (the modal layout's dialog has its own Escape). The material
@@ -499,6 +500,13 @@ export function AssignSpoolPicker({
     if (layout !== 'inline' || mismatch || isAssigning || escapeDisabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // A dialog, question or slot menu opened over the picker (they all
+      // mark themselves) takes this Escape; the picker stays as it is.
+      const own = pickerRef.current;
+      const other = [...document.querySelectorAll('[data-todo-modal-open]')].some(
+        el => own && !el.hasAttribute('data-todo-picker') && !el.contains(own) && !own.contains(el),
+      );
+      if (other) return;
       if (scanning) stopScanning();
       else onCancel();
     };
@@ -575,7 +583,7 @@ export function AssignSpoolPicker({
       // Marked for as long as it is open: the entry it belongs to stays put
       // while the user searches and types, and Escape ends the scan, then
       // closes the picker; the To do panel around the entry stays open.
-      <div data-testid="todo-assign-picker" data-todo-modal-open="true" className="min-w-0 space-y-3">
+      <div ref={pickerRef} data-testid="todo-assign-picker" data-todo-modal-open="true" data-todo-picker className="min-w-0 space-y-3">
         <div className="space-y-1">
           <h4 className="text-[15px] font-semibold text-white">{t('queueTodo.assign.title', { slot: slotLabel ?? '' })}</h4>
           {filament && (

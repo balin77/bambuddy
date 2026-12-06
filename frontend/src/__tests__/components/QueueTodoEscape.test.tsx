@@ -117,6 +117,24 @@ describe('Escape in the To do panel', () => {
     expect(await screen.findByRole('button', { name: 'Scan a spool QR' })).toBeInTheDocument();
     expect(panel()).toBeInTheDocument();
   });
+
+  it('closes a slot menu opened over the picker and leaves the picker open', async () => {
+    serve([entry({ ams_picture: picture })]);
+    await openPanel();
+    fireEvent.click(await screen.findByRole('button', { name: /^A3 - / }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Assign Spool' }));
+    expect(await screen.findByTestId('todo-assign-picker')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^A1 - / }));
+    expect(await screen.findByRole('menuitem', { name: 'Assign Spool' })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('menuitem', { name: 'Assign Spool' })).toBeNull());
+    expect(screen.getByTestId('todo-assign-picker')).toBeInTheDocument();
+    expect(panel()).toBeInTheDocument();
+    // With nothing over it, Escape closes the picker.
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('todo-assign-picker')).toBeNull());
+    expect(panel()).toBeInTheDocument();
+  });
 });
 
 describe('the To do panel emptied under an open dialog', () => {
