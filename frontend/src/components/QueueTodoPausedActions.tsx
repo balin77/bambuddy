@@ -34,6 +34,8 @@ export function PausedActions({ printerId, printerName, overlayZIndex }: PausedA
   const [askedAt, setAskedAt] = useState(0);
   const confirmingStop = askedAt > 0;
   const setConfirmingStop = (open: boolean) => setAskedAt(open ? Date.now() : 0);
+  // The state is read again after the question is confirmed: the buttons wait for it, so a second stop cannot be asked meanwhile.
+  const [checking, setChecking] = useState(false);
   // The list is held while the question is open, so its entry stays even when the print resumed or moved on: the printer's own state is watched. Without printers:read it cannot be, and the question is as it was.
   const canReadStatus = hasPermission('printers:read');
   const { data: status, dataUpdatedAt } = useQuery({
@@ -69,7 +71,7 @@ export function PausedActions({ printerId, printerName, overlayZIndex }: PausedA
     onError: (error: Error) => showToast(error.message || t('printers.toast.failedToStopPrint'), 'error'),
   });
   if (!resumeGate.render && !stopGate.render) return null;
-  const busy = resume.isPending || stop.isPending;
+  const busy = resume.isPending || stop.isPending || checking;
   return (
     <div data-testid="todo-paused-actions" data-todo-modal-open={confirmingStop ? 'true' : undefined} className="flex flex-wrap gap-2 min-w-0">
       {resumeGate.render && (
@@ -105,11 +107,14 @@ export function PausedActions({ printerId, printerName, overlayZIndex }: PausedA
             setConfirmingStop(false);
             // Looked at again now: a print that is no longer paused is not stopped.
             if (canReadStatus) {
+              setChecking(true);
               try {
                 const fresh = await queryClient.fetchQuery({ queryKey: ['printerStatus', printerId], queryFn: () => api.getPrinterStatus(printerId), staleTime: 0 });
                 if (fresh.state !== 'PAUSE') return;
               } catch {
                 // Not readable now: the question was asked, stop as before.
+              } finally {
+                setChecking(false);
               }
             }
             stop.mutate();

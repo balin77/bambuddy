@@ -129,6 +129,27 @@ describe('Resume and Stop of a paused entry', () => {
     expect(stop).not.toHaveBeenCalled();
   });
 
+  it('sends one stop when the question is confirmed twice during the status read', async () => {
+    perms.granted = new Set(['printers:pause_resume', 'printers:stop', 'printers:read']);
+    const stop = vi.spyOn(api, 'stopPrint').mockResolvedValue({ success: true } as never);
+    const status = vi.spyOn(api, 'getPrinterStatus').mockResolvedValue({ state: 'PAUSE' } as never);
+    renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    const confirm = await screen.findByRole('button', { name: 'Stop Print' });
+    await waitFor(() => expect(status).toHaveBeenCalled());
+    let release: (v: unknown) => void = () => {};
+    status.mockImplementation(() => new Promise((resolve) => { release = resolve; }) as never);
+    fireEvent.click(confirm);
+    // The question is closed, but the read is still running: nothing can be pressed.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Stop Print' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(screen.queryByRole('button', { name: 'Stop Print' })).toBeNull();
+    release({ state: 'PAUSE' });
+    await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+  });
+
   it('stops a print that is still paused, with printers:read', async () => {
     perms.granted = new Set(['printers:pause_resume', 'printers:stop', 'printers:read']);
     const stop = vi.spyOn(api, 'stopPrint').mockResolvedValue({ success: true } as never);
