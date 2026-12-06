@@ -9012,6 +9012,7 @@ export default {
     },
     printPaused: {
       remaining: "nog {{time}}",
+      notPausedAnymore: "De print is niet meer gepauzeerd — er is niets gestopt.",
       anyFilament: "passend filament",
       runoutBoth: "Het filament in {{ranOut}} is op. Laad {{filament}} in {{expected}} en hervat daarna.",
       runoutExpected: "Laad {{filament}} in {{expected}} en hervat daarna.",

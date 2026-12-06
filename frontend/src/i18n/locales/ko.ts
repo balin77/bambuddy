@@ -8584,6 +8584,7 @@ export default {
     },
     printPaused: {
       remaining: "{{time}} 남음",
+      notPausedAnymore: "출력이 더 이상 일시정지 상태가 아닙니다 — 아무것도 중지되지 않았습니다.",
       anyFilament: "호환되는 필라멘트",
       runoutBoth: "{{ranOut}}의 필라멘트가 떨어졌습니다. {{expected}}에 {{filament}}을(를) 넣은 다음 재개하세요.",
       runoutExpected: "{{expected}}에 {{filament}}을(를) 넣은 다음 재개하세요.",

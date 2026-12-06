@@ -8961,6 +8961,7 @@ export default {
     },
     printPaused: {
       remaining: "noch {{time}}",
+      notPausedAnymore: "Der Druck ist nicht mehr pausiert — es wurde nichts gestoppt.",
       anyFilament: "passendes Filament",
       runoutBoth: "Filament in {{ranOut}} ist aufgebraucht. {{filament}} in {{expected}} einlegen, dann den Druck fortsetzen.",
       runoutExpected: "{{filament}} in {{expected}} einlegen, dann den Druck fortsetzen.",

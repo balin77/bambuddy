@@ -9043,6 +9043,7 @@ errors: {
     },
     printPaused: {
       remaining: "{{time}} kvar",
+      notPausedAnymore: "Utskriften är inte längre pausad — inget stoppades.",
       anyFilament: "passande filament",
       runoutBoth: "Filamentet i {{ranOut}} har tagit slut. Ladda {{filament}} i {{expected}} och återuppta sedan.",
       runoutExpected: "Ladda {{filament}} i {{expected}} och återuppta sedan.",

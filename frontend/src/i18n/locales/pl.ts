@@ -9018,6 +9018,7 @@ export default {
     },
     printPaused: {
       remaining: "zostało {{time}}",
+      notPausedAnymore: "Wydruk nie jest już wstrzymany — nic nie zostało zatrzymane.",
       anyFilament: "pasujący filament",
       runoutBoth: "W {{ranOut}} skończył się filament. Załaduj {{filament}} do {{expected}}, a następnie wznów wydruk.",
       runoutExpected: "Załaduj {{filament}} do {{expected}}, a następnie wznów wydruk.",

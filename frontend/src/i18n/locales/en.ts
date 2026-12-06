@@ -9014,6 +9014,7 @@ export default {
     },
     printPaused: {
       remaining: "{{time}} left",
+      notPausedAnymore: "The print is no longer paused — nothing was stopped.",
       anyFilament: "matching filament",
       runoutBoth: "Filament ran out in {{ranOut}}. Load {{filament}} into {{expected}}, then resume.",
       runoutExpected: "Load {{filament}} into {{expected}}, then resume.",

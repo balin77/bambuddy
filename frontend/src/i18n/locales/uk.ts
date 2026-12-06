@@ -9006,6 +9006,7 @@ export default {
     },
     printPaused: {
       remaining: "залишилось {{time}}",
+      notPausedAnymore: "Друк більше не призупинений — нічого не зупинено.",
       anyFilament: "підходящий філамент",
       runoutBoth: "Філамент закінчився в {{ranOut}}. Завантажте {{filament}} у {{expected}} і потім відновіть друк.",
       runoutExpected: "Завантажте {{filament}} у {{expected}} і потім відновіть друк.",

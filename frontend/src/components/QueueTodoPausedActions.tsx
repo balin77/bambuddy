@@ -110,7 +110,12 @@ export function PausedActions({ printerId, printerName, overlayZIndex }: PausedA
               setChecking(true);
               try {
                 const fresh = await queryClient.fetchQuery({ queryKey: ['printerStatus', printerId], queryFn: () => api.getPrinterStatus(printerId), staleTime: 0 });
-                if (fresh.state !== 'PAUSE') return;
+                if (fresh.state !== 'PAUSE') {
+                  // The entry is stale: the list drops it, and the caller is told why nothing was stopped.
+                  showToast(t('queueTodo.printPaused.notPausedAnymore'), 'info');
+                  refresh();
+                  return;
+                }
               } catch {
                 // Not readable now: the question was asked, stop as before.
               } finally {

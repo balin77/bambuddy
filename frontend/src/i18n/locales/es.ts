@@ -8969,6 +8969,7 @@ export default {
     },
     printPaused: {
       remaining: "quedan {{time}}",
+      notPausedAnymore: "La impresión ya no está en pausa — no se detuvo nada.",
       anyFilament: "filamento compatible",
       runoutBoth: "Se acabó el filamento en {{ranOut}}. Carga {{filament}} en {{expected}} y luego reanuda.",
       runoutExpected: "Carga {{filament}} en {{expected}} y luego reanuda.",

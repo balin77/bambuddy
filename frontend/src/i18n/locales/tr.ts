@@ -8888,6 +8888,7 @@ export default {
     },
     printPaused: {
       remaining: "{{time}} kaldı",
+      notPausedAnymore: "Baskı artık duraklatılmış değil — hiçbir şey durdurulmadı.",
       anyFilament: "uyumlu filament",
       runoutBoth: "{{ranOut}} içindeki filament bitti. {{expected}} içine {{filament}} yükleyin, ardından devam ettirin.",
       runoutExpected: "{{expected}} içine {{filament}} yükleyin, ardından devam ettirin.",

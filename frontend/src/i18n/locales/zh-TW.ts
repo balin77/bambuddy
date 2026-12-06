@@ -8944,6 +8944,7 @@ export default {
     },
     printPaused: {
       remaining: "剩餘 {{time}}",
+      notPausedAnymore: "列印已不再處於暫停狀態 — 未停止任何內容。",
       anyFilament: "相符的耗材",
       runoutBoth: "{{ranOut}} 的耗材已用完。請將 {{filament}} 裝入 {{expected}}，然後繼續列印。",
       runoutExpected: "請將 {{filament}} 裝入 {{expected}}，然後繼續列印。",

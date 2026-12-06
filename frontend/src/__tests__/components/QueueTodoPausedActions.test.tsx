@@ -129,6 +129,21 @@ describe('Resume and Stop of a paused entry', () => {
     expect(stop).not.toHaveBeenCalled();
   });
 
+  it('says so and refreshes the list when the print is no longer paused at confirm', async () => {
+    perms.granted = new Set(['printers:pause_resume', 'printers:stop', 'printers:read']);
+    vi.spyOn(api, 'stopPrint').mockResolvedValue({ success: true } as never);
+    const status = vi.spyOn(api, 'getPrinterStatus').mockResolvedValue({ state: 'PAUSE' } as never);
+    const invalidate = renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    const confirm = await screen.findByRole('button', { name: 'Stop Print' });
+    await waitFor(() => expect(status).toHaveBeenCalled());
+    status.mockResolvedValue({ state: 'RUNNING' } as never);
+    invalidate.mockClear();
+    fireEvent.click(confirm);
+    expect(await screen.findByText('The print is no longer paused — nothing was stopped.')).toBeInTheDocument();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['queue-todo'] });
+  });
+
   it('sends one stop when the question is confirmed twice during the status read', async () => {
     perms.granted = new Set(['printers:pause_resume', 'printers:stop', 'printers:read']);
     const stop = vi.spyOn(api, 'stopPrint').mockResolvedValue({ success: true } as never);

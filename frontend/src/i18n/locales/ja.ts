@@ -8960,6 +8960,7 @@ export default {
     },
     printPaused: {
       remaining: "残り{{time}}",
+      notPausedAnymore: "印刷は一時停止中ではなくなりました — 何も停止していません。",
       anyFilament: "対応するフィラメント",
       runoutBoth: "{{ranOut}}のフィラメントがなくなりました。{{expected}}に{{filament}}をセットしてから、再開してください。",
       runoutExpected: "{{expected}}に{{filament}}をセットしてから、再開してください。",
