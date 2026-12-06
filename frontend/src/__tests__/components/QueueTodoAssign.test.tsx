@@ -165,6 +165,32 @@ describe('the slots of an entry with a picture', () => {
     expect(screen.getByText('PLA Lava Red from the inventory. The job needs 505 g.')).toBeInTheDocument();
   });
 
+  it('two open pickers each have their own "show all spools" checkbox and label', async () => {
+    setup();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    rtlRender(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ToastProvider>
+            <PictureWithActions picture={picture} filaments={[]} />
+            <PictureWithActions picture={{ ...picture, printer_id: 8, printer_name: 'Shelf P1S left' }} filaments={[]} />
+          </ToastProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    for (const index of [0, 1]) {
+      const slotA3 = (await screen.findAllByRole('button', { name: /^A3 - / }))[index];
+      fireEvent.click(slotA3);
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Assign Spool' }));
+      await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(index + 1));
+    }
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes[0].id).not.toBe(boxes[1].id);
+    fireEvent.click(screen.getAllByText('Show all spools')[1]);
+    expect(boxes[1]).toBeChecked();
+    expect(boxes[0]).not.toBeChecked();
+  });
+
   it('closes the menu on a press outside it', async () => {
     setup();
     renderActions();

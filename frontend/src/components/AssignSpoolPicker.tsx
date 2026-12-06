@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useId, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Package, Search, QrCode, ArrowLeft } from 'lucide-react';
@@ -118,6 +118,8 @@ export function AssignSpoolPicker({
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  // Two pickers can be open at once (two printers' entries): each label belongs to its own checkbox.
+  const allSpoolsId = useId();
   const [disableFiltering, setDisableFiltering] = useState(false);
   const [selectedSpoolId, setSelectedSpoolId] = useState<number | null>(null);
   const [selectedSpoolmanSpoolId, setSelectedSpoolmanSpoolId] = useState<number | null>(null);
@@ -668,13 +670,13 @@ export function AssignSpoolPicker({
             )}
             <div className="flex items-center gap-2">
               <input
-                id="todo-assign-all"
+                id={allSpoolsId}
                 type="checkbox"
                 checked={disableFiltering}
                 onChange={() => setDisableFiltering((v) => !v)}
                 className="accent-bambu-green w-4 h-4"
               />
-              <label htmlFor="todo-assign-all" className="text-xs text-bambu-gray select-none cursor-pointer">
+              <label htmlFor={allSpoolsId} className="text-xs text-bambu-gray select-none cursor-pointer">
                 {t('inventory.showAllSpools')}
               </label>
             </div>
