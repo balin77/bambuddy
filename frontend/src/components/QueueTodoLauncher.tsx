@@ -60,6 +60,16 @@ export function QueueTodoLauncher({
     if (count === 0) setOpen(false);
   }, [count]);
 
+  // The panel covers the page (a sheet on a phone): the page does not scroll behind it.
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const trigger = triggerRef.current;
@@ -104,7 +114,7 @@ export function QueueTodoLauncher({
             role="dialog"
             aria-modal="true"
             aria-label={t('queueTodo.title')}
-            className={`fixed z-[61] inset-x-0 bottom-0 max-h-[85vh] rounded-t-2xl md:inset-x-auto md:w-[28rem] md:max-w-[calc(100vw-2rem)] md:max-h-[80vh] md:rounded-2xl bg-bambu-dark border border-bambu-dark-tertiary shadow-xl flex flex-col ${
+            className={`fixed z-[61] inset-x-0 bottom-0 max-h-[85dvh] rounded-t-2xl md:inset-x-auto md:w-[28rem] md:max-w-[calc(100vw-2rem)] md:max-h-[80dvh] md:rounded-2xl bg-bambu-dark border border-bambu-dark-tertiary shadow-xl flex flex-col ${
               compactHeader ? 'md:bottom-auto md:top-16 md:right-4' : sidebarExpanded ? 'md:bottom-4 md:left-[17rem]' : 'md:bottom-4 md:left-[5rem]'
             }`}
           >
@@ -120,7 +130,8 @@ export function QueueTodoLauncher({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="overflow-y-auto p-4 min-w-0">
+            {/* The sheet's foot clears a phone's home indicator; its scrolling stays inside it. */}
+            <div data-testid="queue-todo-scroll" className="overflow-y-auto overscroll-contain p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] md:pb-4 min-w-0">
               <QueueTodoList todo={shown} onNavigate={() => setOpen(false)} overlayZIndex="z-[70]" />
             </div>
           </div>

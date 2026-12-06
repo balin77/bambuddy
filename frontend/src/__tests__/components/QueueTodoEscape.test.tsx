@@ -136,3 +136,20 @@ describe('the To do panel emptied under an open dialog', () => {
     expect(screen.queryByRole('button', { name: /To do: / })).toBeNull();
   });
 });
+
+describe('the To do sheet on a phone', () => {
+  it('locks the page behind it, keeps its scrolling inside and clears the home indicator', async () => {
+    serve([entry({ kind: 'plate_changer_empty', plate_capacity: 12 })]);
+    await openPanel();
+    expect(document.body.style.overflow).toBe('hidden');
+    const dialog = panel()!;
+    expect(dialog.className).toContain('max-h-[85dvh]');
+    expect(dialog.className).not.toMatch(/max-h-\[\d+vh\]/);
+    const scroll = screen.getByTestId('queue-todo-scroll');
+    expect(scroll.className).toContain('overscroll-contain');
+    expect(scroll.className).toContain('env(safe-area-inset-bottom)');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(panel()).toBeNull());
+    expect(document.body.style.overflow).toBe('');
+  });
+});
