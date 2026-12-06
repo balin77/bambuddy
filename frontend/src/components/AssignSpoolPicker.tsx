@@ -580,10 +580,10 @@ export function AssignSpoolPicker({
     const assignError = (assignMutation.error ?? assignSpoolmanMutation.error) as Error | null;
     const buttonBase = 'min-h-[44px] sm:min-h-[36px] px-4 rounded-lg text-sm font-semibold disabled:opacity-50';
     return (
-      // Marked for as long as it is open: the entry it belongs to stays put
-      // while the user searches and types, and Escape ends the scan, then
-      // closes the picker; the To do panel around the entry stays open.
-      <div ref={pickerRef} data-testid="todo-assign-picker" data-todo-modal-open="true" data-todo-picker className="min-w-0 space-y-3">
+      // Marked as the picker for as long as it is open: Escape ends the scan,
+      // then closes the picker, and the To do panel around the entry stays
+      // open. It does not hold the list back (only dialogs over the panel do).
+      <div ref={pickerRef} data-testid="todo-assign-picker" data-todo-picker className="min-w-0 space-y-3">
         <div className="space-y-1">
           <h4 className="text-[15px] font-semibold text-white">{t('queueTodo.assign.title', { slot: slotLabel ?? '' })}</h4>
           {filament && (

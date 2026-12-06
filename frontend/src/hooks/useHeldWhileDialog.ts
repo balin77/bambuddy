@@ -2,9 +2,15 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 
 const MARKER = '[data-todo-modal-open]';
 
-// Whether something opened from an entry (a dialog, a question, a slot menu,
-// the spool picker) is up inside `root`.
+// Whether something opened from an entry (a dialog, a question, a slot menu)
+// is up inside `root`.
 export const dialogInside = (root: RefObject<Element | null>) => !!root.current?.querySelector(MARKER);
+
+// The inline spool picker is not a dialog: the rest of the list stays usable
+// next to it, so it must not hold the list (a held list would offer Stop or
+// Plate is clear for a printer that has moved on). It only takes Escape.
+export const takesEscapeInside = (root: RefObject<Element | null>) =>
+  !!root.current?.querySelector(`${MARKER}, [data-todo-picker]`);
 
 // The data a To do list shows. A refetch that changes or removes the entry
 // that owns an open dialog would unmount the dialog with it, half filled in:

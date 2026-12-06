@@ -116,13 +116,9 @@ describe('a refetch keeps what is open in an entry', () => {
     const { rerender } = renderList(printerTodo([entry('load_filament', { ams_picture: pictureOf(7, 'P1S right') })]));
     await openPicker();
     rerender(printerTodo([entry('plate_clear'), entry('load_filament', { ams_picture: pictureOf(7, 'P1S right') })]));
-    // The list stays as it was while the picker is open; the new entry comes with the picker's end.
-    expect(screen.queryByTestId('todo-entry-plate_clear')).toBeNull();
-    const picker = screen.getByTestId('todo-assign-picker');
-    expect(within(picker).getByRole('textbox')).toHaveValue('lava');
-    fireEvent.click(within(picker).getByRole('button', { name: 'Back' }));
+    // The new entry shows at once; the load entry keeps its key, so the picker stays.
     expect(await screen.findByTestId('todo-entry-plate_clear')).toBeInTheDocument();
-    expect(screen.queryByTestId('todo-assign-picker')).toBeNull();
+    expect(within(screen.getByTestId('todo-assign-picker')).getByRole('textbox')).toHaveValue('lava');
   });
 
   it('keeps the printer worked on when a refetch puts another printer first', async () => {

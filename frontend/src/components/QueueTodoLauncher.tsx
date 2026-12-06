@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ListChecks, X } from 'lucide-react';
 import { useQueueTodo } from '../hooks/useQueueTodo';
 import { useIsSidebarCompact } from '../hooks/useIsSidebarCompact';
-import { dialogInside, useHeldWhileDialog } from '../hooks/useHeldWhileDialog';
+import { takesEscapeInside, useHeldWhileDialog } from '../hooks/useHeldWhileDialog';
 import { useToast } from '../contexts/ToastContext';
 import { QueueTodoList } from './QueueTodoList';
 
@@ -63,7 +63,7 @@ export function QueueTodoLauncher({
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       // A dialog opened from an entry (new spool, slot set-up) takes the key itself.
-      if (e.key === 'Escape' && !dialogInside(panelRef)) setOpen(false);
+      if (e.key === 'Escape' && !takesEscapeInside(panelRef)) setOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => {

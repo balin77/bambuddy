@@ -133,29 +133,21 @@ describe('a refetch that removes or changes the entry that owns what is open', (
     expect(screen.getByTestId('todo-entry-power_on_failed')).toBeInTheDocument();
   });
 
-  it('keeps the picker and its search of an "Any model" entry whose first job leaves', async () => {
+  it('does not hold the list while the spool picker is open, which is no dialog', async () => {
     const { rerender } = renderList(anyModelTodo(14));
     fireEvent.click(await screen.findByRole('button', { name: /^A3 - / }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Assign Spool' }));
     const picker = await screen.findByTestId('todo-assign-picker');
     fireEvent.change(within(picker).getByRole('textbox'), { target: { value: 'lava' } });
-    // The entry's key follows its lowest job: with job 14 gone it would be another entry.
-    rerender({ ...anyModelTodo(15), groups: [{ ...anyModelTodo(15).groups[0], entries: [anyModelTodo(15).groups[0].entries[0]] }] });
-    expect(within(screen.getByTestId('todo-assign-picker')).getByRole('textbox')).toHaveValue('lava');
-  });
-
-  it('shows the latest once the picker has assigned a spool', async () => {
-    const { rerender } = renderList(anyModelTodo(14));
-    fireEvent.click(await screen.findByRole('button', { name: /^A3 - / }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Assign Spool' }));
-    await screen.findByTestId('todo-assign-picker');
-    rerender(anyModelTodo(15, [entry({ kind: 'sensor_interlock', detail: 'Enclosure Door' })]));
-    expect(screen.queryByTestId('todo-entry-sensor_interlock')).toBeNull();
-    fireEvent.click(within(await screen.findByTestId('todo-assign-spool')).getByRole('button'));
-    await waitFor(() => expect(screen.queryByTestId('todo-assign-picker')).toBeNull());
+    // The rest of the list stays usable next to the picker, so it must not show stale
+    // entries: a new one appears at once and the picker keeps its search.
+    rerender(anyModelTodo(14, [entry({ kind: 'sensor_interlock', detail: 'Enclosure Door' })]));
     expect(await screen.findByTestId('todo-entry-sensor_interlock')).toBeInTheDocument();
+    expect(within(screen.getByTestId('todo-assign-picker')).getByRole('textbox')).toHaveValue('lava');
+    // And one that went is gone at once, not offered for a printer that moved on.
+    rerender(anyModelTodo(14));
+    await waitFor(() => expect(screen.queryByTestId('todo-entry-sensor_interlock')).toBeNull());
   });
-
   it('stays mounted when it empties, so the Queue page keeps the question; the empty text follows the question', async () => {
     const { rerender } = renderList(printerTodo([refill()]), <p data-testid="empty-card">Nothing to do</p>);
     fireEvent.click(screen.getByRole('button', { name: 'Refilled / Emptied' }));
