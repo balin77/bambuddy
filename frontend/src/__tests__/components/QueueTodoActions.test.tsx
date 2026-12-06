@@ -298,3 +298,31 @@ describe('a sensor interlock', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });
+
+describe('Plate is clear and Refill', () => {
+  const plateClear: QueueTodoEntry = { ...base, kind: 'plate_clear' };
+  const changerEmpty: QueueTodoEntry = { ...base, kind: 'plate_changer_empty', plate_capacity: 12 };
+
+  it('are greyed out without printers:clear_plate', () => {
+    renderList([plateClear, changerEmpty]);
+    expect(screen.getByRole('button', { name: 'Plate is clear' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Refilled / Emptied' })).toBeDisabled();
+  });
+
+  it('are absent without printers:clear_plate when the hide option is on', () => {
+    perms.hide = true;
+    renderList([plateClear, changerEmpty]);
+    expect(screen.queryByRole('button', { name: 'Plate is clear' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Refilled / Emptied' })).toBeNull();
+    // The entries themselves stay.
+    expect(screen.getByTestId('todo-entry-plate_clear')).toBeInTheDocument();
+  });
+
+  it('are there with printers:clear_plate and the hide option on', () => {
+    perms.hide = true;
+    perms.granted = new Set(['printers:clear_plate']);
+    renderList([plateClear, changerEmpty]);
+    expect(screen.getByRole('button', { name: 'Plate is clear' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Refilled / Emptied' })).toBeEnabled();
+  });
+});

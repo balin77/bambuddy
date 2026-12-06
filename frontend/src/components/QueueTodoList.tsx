@@ -24,6 +24,7 @@ import { PlateClearedIcon } from './icons/PlateClearedIcon';
 import { ConfirmModal } from './ConfirmModal';
 import { QUEUE_TODO_KEY } from '../hooks/useQueueTodo';
 import { useStartQueueItem } from '../hooks/useStartQueueItem';
+import { usePermissionGate } from '../hooks/usePermissionGate';
 import { AmsPicture, AmsPictures } from './QueueTodoAmsPicture';
 import { PictureWithActions } from './QueueTodoSlotActions';
 import { AddSpoolActions, JobActions, PowerOnAgain } from './QueueTodoEntryActions';
@@ -338,7 +339,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   overlayZIndex?: string;
 }) {
   const { t } = useTranslation();
-  const { hasPermission, hasAnyPermission } = useAuth();
+  const { hasAnyPermission } = useAuth();
   const { pathname } = useLocation();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -368,7 +369,10 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
     onError: (error: Error) => showToast(error.message || t('printers.plateChanger.refillFailed'), 'error'),
   });
 
-  const canClearPlate = hasPermission('printers:clear_plate');
+  // Greyed out without the permission, left out when the caller's groups hide
+  // what they cannot use (#3639), as the other actions of an entry.
+  const clearGate = usePermissionGate()('printers:clear_plate');
+  const canClearPlate = clearGate.allowed;
   // Per-job `can_start` comes from the backend (ownership and review rule);
   // the permissions only pick the reason shown on a disabled button.
   const awaitingReview = !hasAnyPermission('queue:update_all', 'queue:start_unreviewed');
@@ -459,7 +463,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
 
   let action: React.ReactNode = null;
   if (entry.kind === 'plate_clear' && group.printer_id != null) {
-    action = canClearPlate ? (
+    action = !clearGate.render ? null : canClearPlate ? (
       <button
         type="button"
         onClick={() => clearPlate.mutate()}
@@ -481,7 +485,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
       </button>
     );
   } else if (entry.kind === 'plate_changer_empty' && group.printer_id != null) {
-    action = canClearPlate ? (
+    action = !clearGate.render ? null : canClearPlate ? (
       <button
         type="button"
         onClick={() => setShowRefillConfirm(true)}
