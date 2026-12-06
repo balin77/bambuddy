@@ -2322,6 +2322,7 @@ class PrintScheduler:
         """
         stale_printers = {hold.printer_id for hold in self._filament_holds.pop(item_id, ())}
         self._filament_priorities.pop(item_id, None)
+        self._forget_rebuild_state(item_id)
         for printer_id, entries in list(self._prepare.items()):
             kept = tuple(entry for entry in entries if entry.item_id != item_id)
             if len(kept) != len(entries):
@@ -2336,6 +2337,15 @@ class PrintScheduler:
             self._hint_memo.pop((printer_id, "prepare"), None)
         if self._pass_holds is not None:
             self._forgotten_jobs.add(item_id)
+
+    def _forget_rebuild_state(self, item_id: int) -> None:
+        """Let the next pass carry or rebuild a job's hold again (#3615).
+
+        A rebuild marked as tried, or a carry already checked, would otherwise
+        keep the hold from returning once ``forget_job`` dropped it.
+        """
+        self._rebuild_tried = {key for key in self._rebuild_tried if key[0] != item_id}
+        self._carry_checked.pop(item_id, None)
 
     def filament_priorities_snapshot(self) -> dict[int, tuple[str, int | None]]:
         """Copy of the priority states recorded by the last queue pass (#3587, #3615)."""
@@ -3406,6 +3416,7 @@ class PrintScheduler:
             for item_id in self._forgotten_jobs:
                 holds.pop(item_id, None)
                 priorities.pop(item_id, None)
+                self._forget_rebuild_state(item_id)
                 prepare = {
                     pid: kept
                     for pid, entries in prepare.items()
