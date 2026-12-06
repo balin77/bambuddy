@@ -34,3 +34,20 @@ i18n. Jeder Fund wurde gegen den Code geprüft, bevor er gefixt wurde.
 | Toasts unter Dialogen im Panel | falsch: keine Portale, Toasts liegen darüber | – |
 | Doppelte Prepare-Zeile für Modell-Auftrag auf mehreren Druckern | gewollt (Runde 1), nicht gefixt | – |
 | Modell-Auftrag mit allen Varianten im Papierkorb ohne eigenen Eintrag; Toasts verdecken auf kleinen Handys den Kopf; seltene Fälle ohne Rückmeldung | gering, nicht gefixt | – |
+
+## Runde 3
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| Gestagter Auftrag verliert „(no stock)“ ab dem zweiten Durchlauf (Folge des Neu-Lesens aus Runde 1) | echt, gefixt: Neu-Lesen markiert den Bestand wie der ursprüngliche Schreiber | `a90b1d4f1` |
+| Neu-Lesen ignoriert das gespeicherte AMS-Mapping des Auftrags | echt, gefixt | `6e2c2054d` |
+| Wecksignal bindet sich an eine einzige Event-Schleife | echt, gefixt (Event in `run()`) | `f88f8e2ff` |
+| Wecken nach Zuweisen/Slot einrichten kommt vor dem Tray-Bericht des Druckers | echt, gefixt (zweites Wecken nach 3 s) | `9a126a2fe` |
+| Edit job öffnet einen veralteten Auftrag (Speichern überschreibt eine neuere Änderung); neue Aufträge ohne Edit-Knopf bis 60 s | echt, gefixt: Edit/Move lesen den Auftrag frisch | `46decc6d5` |
+| Offener Picker kann einer Spule einen Slot zuweisen, der inzwischen vom laufenden Druck benutzt wird | echt, gefixt | `3c484be8b` |
+| „Stop print?“ auf veraltetem „Print paused“ stoppt einen inzwischen laufenden Druck | echt, gefixt: Frage schliesst sich, wenn der Drucker nicht mehr pausiert, Bestätigung prüft erneut | `b5b466741` |
+| Escape im Slot-Einrichtungsdialog schliesst auch den Picker darunter | echt, gefixt | `aadc48656` |
+| Zwei offene Picker teilen sich eine Checkbox-ID | echt, gefixt | `bea54237b` |
+| Picker eines Modell-Eintrags geht verloren, wenn sein erster Auftrag den Eintrag verlässt | bewusst: der Eintrag ist dann ein anderer; ein Schlüssel nach Position könnte den Picker dem falschen Eintrag geben | – |
+| Spoolman-Gewicht nicht in der Signatur; Bestandszählung ohne Variante; Startfrage nach geleerter Liste; Escape bei Tab und Panel gleichzeitig | gering oder gewollt, nicht gefixt | – |
+| Toasts unter Dialogen im Panel | falsch (dritte Meldung): Panel `fixed z-[61]` bildet einen Stapelkontext | – |
