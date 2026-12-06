@@ -596,11 +596,12 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
         {entry.kind === 'sensor_interlock' && entry.detail && (
           <div className="text-xs text-bambu-gray-light">{entry.detail}</div>
         )}
-        {entry.kind === 'load_filament' && entry.priority && (
+        {/* "Priority in N h" only with N: an unknown time is not "0 h". */}
+        {entry.kind === 'load_filament' && (entry.priority === 'has_priority' || (entry.priority && entry.priority_hours != null)) && (
           <div data-testid="todo-priority" className="text-xs text-bambu-gray-light">
             {entry.priority === 'has_priority'
               ? t('queue.waiting.hasPriority')
-              : t('queue.waiting.priorityIn', { hours: entry.priority_hours ?? 0 })}
+              : t('queue.waiting.priorityIn', { hours: entry.priority_hours })}
           </div>
         )}
         {entry.kind === 'load_filament' && (

@@ -429,6 +429,16 @@ describe('QueueTodoList farm entries (#3575, #3587, #3590)', () => {
     expect(screen.getByTestId('todo-priority')).toHaveTextContent('has priority');
   });
 
+  it('shows no "priority in 0 h" when the time is not known', () => {
+    render(
+      <QueueTodoList
+        todo={one(entry({ filaments: [{ type: 'PLA', color: '', color_name: '', no_stock: false }], priority: 'priority_in', priority_hours: null }))}
+      />,
+    );
+    expect(screen.queryByTestId('todo-priority')).toBeNull();
+    expect(screen.queryByText(/0 h/)).toBeNull();
+  });
+
   it('shows no priority line without one', () => {
     render(<QueueTodoList todo={one(entry({ filaments: [{ type: 'PLA', color: '', color_name: '', no_stock: false }] }))} />);
     expect(screen.queryByTestId('todo-priority')).toBeNull();
