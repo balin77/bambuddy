@@ -353,8 +353,14 @@ def item_source_trashed(item) -> bool:
     ``_start_print`` reads the archive first and the library file only when
     there is no archive, so a trashed library file matters only then. A
     cross-model job (#671) has no file of its own, its variants are looked at
-    by the scheduler's candidate list. ``item.library_file`` must be loaded.
+    by the scheduler's candidate list; the scheduler writes the variant it
+    picked onto the row, so its file is not the job's either. ``item.library_file``
+    must be loaded; ``item.variants`` is read only where it is (the scheduler
+    and the To do list load it), never lazily.
     """
+    variants = vars(item).get("variants") if hasattr(item, "__dict__") else None
+    if isinstance(variants, list) and variants:
+        return False
     return item.archive_id is None and item.library_file is not None and item.library_file.deleted_at is not None
 
 
