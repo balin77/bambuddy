@@ -3,7 +3,7 @@
  * the scanner), not the panel under it.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, waitFor, render as rtlRender } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within, render as rtlRender } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -133,6 +133,31 @@ describe('Escape in the To do panel', () => {
     // With nothing over it, Escape closes the picker.
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('todo-assign-picker')).toBeNull());
+    expect(panel()).toBeInTheDocument();
+  });
+});
+
+describe('two spool pickers open', () => {
+  it('closes only the one in use on Escape', async () => {
+    const todo: QueueTodo = {
+      count: 2,
+      groups: [7, 8].map((id) => ({
+        printer_id: id, printer_name: `P${id}`, target_model: null, prepare: [],
+        entries: [entry({ jobs: [{ id: id * 10, name: `Lamp ${id}`, can_start: true }], ams_picture: { ...picture, printer_id: id, printer_name: `P${id}` } })],
+      })),
+    };
+    serve([]);
+    server.use(http.get('/api/v1/queue/todo', () => HttpResponse.json(todo)));
+    await openPanel();
+    for (const index of [0, 1]) {
+      fireEvent.click((await screen.findAllByRole('button', { name: /^A3 - / }))[index]);
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Assign Spool' }));
+      await waitFor(() => expect(screen.getAllByTestId('todo-assign-picker')).toHaveLength(index + 1));
+    }
+    const second = screen.getAllByTestId('todo-assign-picker')[1];
+    within(second).getByRole('textbox').focus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.getAllByTestId('todo-assign-picker')).toHaveLength(1));
     expect(panel()).toBeInTheDocument();
   });
 });

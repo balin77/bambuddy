@@ -509,6 +509,12 @@ export function AssignSpoolPicker({
         el => own && !el.hasAttribute('data-todo-picker') && !el.contains(own) && !own.contains(el),
       );
       if (other) return;
+      // Several pickers open: the one being used takes Escape, the others stay.
+      const active = document.activeElement;
+      const usedElsewhere = [...document.querySelectorAll('[data-todo-picker]')].some(
+        el => el !== own && active && el.contains(active),
+      );
+      if (usedElsewhere) return;
       if (scanning) stopScanning();
       else onCancel();
     };
