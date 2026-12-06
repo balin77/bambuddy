@@ -128,11 +128,12 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
   // printers (a read the caller may not have) and its slot; the picker its slot.
   useEffect(() => {
     if (configuring === null) return;
-    if (printersFailed) {
+    // An error left in the cache from an earlier read does not count while the printers are there.
+    if (printersFailed && !printers) {
       setConfiguring(null);
       showToast(t('queueTodo.actionFailed'), 'error');
     } else if (!configureSlot) setConfiguring(null);
-  }, [configuring, configureSlot, printersFailed, showToast, t]);
+  }, [configuring, configureSlot, printersFailed, printers, showToast, t]);
   useEffect(() => {
     if (target !== null && !picking) setTarget(null);
   }, [target, picking]);

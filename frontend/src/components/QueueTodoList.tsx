@@ -404,7 +404,9 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   // kept: a refetch that puts another printer first would otherwise switch
   // the picture and throw away what is open in it.
   const [pickedPrinter, setPickedPrinter] = useState<number | null>(null);
-  const keepShown = (printerId: number) => setPickedPrinter((current) => current ?? printerId);
+  // Pinned on first use; a pinned printer that left the pictures gives way to the one shown now.
+  const keepShown = (printerId: number) =>
+    setPickedPrinter((current) => (current !== null && pictures.some((p) => p.printer_id === current) ? current : printerId));
   const shownPicture = pictures.find((p) => p.printer_id === pickedPrinter) ?? pictures[0] ?? null;
   const filaments = shownPicture?.filaments ?? entry.filaments;
   const listedPrinters = entry.kind === 'load_filament' && group.printer_id == null ? entry.printers : [];
@@ -785,7 +787,9 @@ export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZI
   // A group with nothing to show (a printer whose jobs wait on nothing) is
   // left out; the list is empty when no group has an entry or a prepare line.
   const groups = (todo?.groups ?? []).filter((g) => g.entries.length > 0 || prepareLines(g).length > 0);
-  if (!todo || groups.length === 0) return <>{empty ?? null}</>;
+  // A start question answered after the list emptied is still shown: left
+  // set and unseen, it would come up later, unasked, over other entries.
+  if (!todo || groups.length === 0) return <>{empty ?? null}{modals}</>;
   return (
     <div ref={rootRef} className="space-y-3 min-w-0" data-testid="queue-todo-list">
       {/* A start question takes Escape itself; the To do panel stays open under it. Out of the layout, so it adds no gap. */}

@@ -329,3 +329,58 @@ describe('Start of a staged job', () => {
     expect(screen.getByRole('button', { name: /Start Print/ })).toBeEnabled();
   });
 });
+
+describe('round 5', () => {
+  it('shows a start question answered after the list emptied, and not later over other entries', async () => {
+    let answer: (() => void) | undefined;
+    server.use(
+      http.post('/api/v1/queue/14/start', async () => {
+        await new Promise<void>((resolve) => { answer = resolve; });
+        return HttpResponse.json(
+          { detail: { code: 'insufficient_filament', message: 'short', deficit: [{ slot_id: 1, required_grams: 40, remaining_grams: 12 }] } },
+          { status: 409 },
+        );
+      }),
+    );
+    const { rerender } = renderList(printerTodo([entry({ kind: 'start_staged' })]), <div>Nothing to do</div>);
+    fireEvent.click(await screen.findByRole('button', { name: /Start Print/ }));
+    await waitFor(() => expect(answer).toBeDefined());
+    rerender(printerTodo([]));
+    expect(screen.getByText('Nothing to do')).toBeInTheDocument();
+    answer!();
+    // Answered now, where the user clicked: not kept back to come up later.
+    expect(await screen.findByText('Insufficient filament')).toBeInTheDocument();
+  });
+
+  it('opens the set-up dialog when the printers are there although an earlier read failed', async () => {
+    server.use(http.get('/api/v1/printers/', () => HttpResponse.json({ detail: 'down' }, { status: 500 })));
+    renderList(printerTodo([entry({ ams_picture: pictureOf(7) })]));
+    // Read before, then a refetch failed: the data is still there next to the error.
+    client.setQueryData(['printers'], [{ id: 7, name: 'Shelf X1C', model: 'X1C' }]);
+    await client.prefetchQuery({ queryKey: ['printers'], queryFn: () => Promise.reject(new Error('down')) });
+    expect(client.getQueryState(['printers'])?.status).toBe('error');
+    fireEvent.click(await screen.findByRole('button', { name: /^A3 - / }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Configure' }));
+    expect(await screen.findByTestId('configure-modal')).toBeInTheDocument();
+    expect(screen.queryByText('Action failed')).toBeNull();
+  });
+
+  it('pins the printer shown once the pinned one has left the pictures', async () => {
+    const named = (id: number, name: string): QueueTodoPicture => ({ ...pictureOf(id), printer_name: name });
+    const model = (pictures: QueueTodoPicture[]): QueueTodo => ({
+      count: 1,
+      groups: [{
+        printer_id: null, printer_name: 'X1C', target_model: 'X1C', prepare: [],
+        entries: [entry({ printers: pictures.map((p) => ({ id: p.printer_id, name: p.printer_name })), ams_pictures: pictures })],
+      }],
+    });
+    const shown = () => screen.getAllByTestId('todo-ams-printer').find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent;
+    const { rerender } = renderList(model([named(7, 'Alpha'), named(8, 'Beta')]));
+    fireEvent.pointerDown(screen.getAllByTestId('todo-ams-unit')[0]);
+    rerender(model([named(8, 'Beta'), named(9, 'Gamma')]));
+    expect(shown()).toMatch(/^Beta/);
+    fireEvent.pointerDown(screen.getAllByTestId('todo-ams-unit')[0]);
+    rerender(model([named(9, 'Gamma'), named(8, 'Beta')]));
+    expect(shown()).toMatch(/^Beta/);
+  });
+});
