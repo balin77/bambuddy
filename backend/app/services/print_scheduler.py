@@ -3379,7 +3379,15 @@ class PrintScheduler:
                 status = printer_manager.get_status(item.printer_id)
                 if status is None or not self._build_loaded_filaments(status):
                     return None
-                mapping = await self._compute_ams_mapping_for_printer(db, item.printer_id, item)
+                # The writer's mapping (``_unmatched_filament``): the job's own when it has one.
+                mapping: list | None = None
+                if item.ams_mapping:
+                    with contextlib.suppress(json.JSONDecodeError, TypeError):
+                        mapping = json.loads(item.ams_mapping)
+                    if not isinstance(mapping, list):
+                        mapping = None
+                if mapping is None:
+                    mapping = await self._compute_ams_mapping_for_printer(db, item.printer_id, item, quiet=True)
                 unmatched = await self._unmatched_requirements(db, item, item.printer_id, mapping)
             else:
                 # A released model job: no printer to ask, so what the plate asks for.

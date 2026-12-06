@@ -110,3 +110,47 @@ class TestInThePass:
             await _run(queue_db, scheduler, short=set(), launched=MagicMock())
         assert item_id not in scheduler.filament_holds_snapshot()
         scheduler._staged_hold_filaments.assert_awaited_once()
+
+
+class TestStagedHoldReadsLikeTheWriter:
+    """``_staged_hold_filaments`` maps the way ``_unmatched_filament`` does (#3615)."""
+
+    @staticmethod
+    def _scheduler(unmatched):
+        scheduler = PrintScheduler()
+        scheduler._build_loaded_filaments = MagicMock(return_value=[{"x": 1}])
+        scheduler._compute_ams_mapping_for_printer = AsyncMock(return_value=[-1])
+        scheduler._unmatched_requirements = AsyncMock(return_value=unmatched)
+        scheduler._no_stock_left = AsyncMock(return_value=False)
+        return scheduler
+
+    @staticmethod
+    def _item(ams_mapping):
+        from backend.app.services.print_scheduler import _UNMATCHED_HOLD_PREFIX
+
+        return MagicMock(
+            id=41,
+            printer_id=8,
+            target_model=None,
+            filament_short=False,
+            filament_overrides=None,
+            ams_mapping=ams_mapping,
+            waiting_reason=f"{_UNMATCHED_HOLD_PREFIX} PLA",
+        )
+
+    @pytest.mark.asyncio
+    async def test_the_stored_mapping_of_a_pinned_job_is_the_one_read(self):
+        scheduler = self._scheduler([{"type": "PLA", "color": "#FF0000", "color_name": "Red"}])
+        with patch("backend.app.services.print_scheduler.printer_manager.get_status", return_value=MagicMock()):
+            filaments = await scheduler._staged_hold_filaments(AsyncMock(), self._item("[-1, 3]"), "P")
+        assert [f.color_name for f in filaments] == ["Red"]
+        scheduler._compute_ams_mapping_for_printer.assert_not_awaited()
+        assert scheduler._unmatched_requirements.await_args.args[3] == [-1, 3]
+
+    @pytest.mark.asyncio
+    async def test_without_a_stored_mapping_it_is_computed_quietly(self):
+        scheduler = self._scheduler([])
+        with patch("backend.app.services.print_scheduler.printer_manager.get_status", return_value=MagicMock()):
+            await scheduler._staged_hold_filaments(AsyncMock(), self._item(None), "P")
+        assert scheduler._compute_ams_mapping_for_printer.await_args.kwargs == {"quiet": True}
+        assert scheduler._unmatched_requirements.await_args.args[3] == [-1]
