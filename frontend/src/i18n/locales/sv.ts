@@ -9088,6 +9088,7 @@ errors: {
       opened: "påbörjad",
       notEnough: "räcker inte till det här jobbet",
       spoolNumber: "Spole #{{id}}",
+      movesFrom: "Flyttas hit från {{printer}} {{slot}}",
       assign: "Tilldela",
       assignSpool: "Tilldela spole {{spool}}",
       none: "Ingen passande spole i lagret.",

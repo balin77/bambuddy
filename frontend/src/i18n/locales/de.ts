@@ -9006,6 +9006,7 @@ export default {
       opened: "angebrochen",
       notEnough: "reicht nicht für diesen Auftrag",
       spoolNumber: "Spule #{{id}}",
+      movesFrom: "Wird von {{printer}} {{slot}} hierher verschoben",
       assign: "Zuweisen",
       assignSpool: "Spule {{spool}} zuweisen",
       none: "Keine passende Spule im Lager.",

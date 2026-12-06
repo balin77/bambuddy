@@ -10,7 +10,7 @@ import { QrSpoolScanner } from './QrSpoolScanner';
 import { useToast } from '../contexts/ToastContext';
 import { findMaterialMismatch, normalizeValue, stripProfileQualifier, type MaterialMismatch } from '../utils/assignMismatch';
 import { exactSpoolIdQuery, filterSpoolsByQuery } from '../utils/inventorySearch';
-import { spoolFitsFilament } from '../utils/amsHelpers';
+import { formatAssignmentSlotLabel, spoolFitsFilament } from '../utils/amsHelpers';
 import { FilamentSwatch } from './FilamentSwatch';
 import { getSwatchStyle, resolveSpoolColorName } from '../utils/colors';
 import { parseSpoolQr, scannedSpoolId } from '../utils/qrAssignTarget';
@@ -533,9 +533,15 @@ export function AssignSpoolPicker({
     const filament = wanted ? [wanted.type, wanted.color_name].filter(Boolean).join(' ') : '';
     const grams = required === null ? '' : new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'gram', unitDisplay: 'short', maximumFractionDigits: 0 }).format(required);
     const gramsOf = (spool: InventorySpool) => new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'gram', unitDisplay: 'short', maximumFractionDigits: 0 }).format(remainingOf(spool));
+    // "Show all spools" lists spools that sit in another slot. The assign
+    // route only replaces this slot's row, so such a spool is moved here, as
+    // a scanned one is: the other slot would keep it otherwise, and one spool
+    // would stand in two slots.
+    const elsewhere = (spool: InventorySpool) =>
+      spoolmanEnabled ? undefined : assignments?.find((a) => a.spool_id === spool.id && !(a.printer_id === printerId && a.ams_id === amsId && a.tray_id === trayId));
     const assignOf = (spool: InventorySpool) => {
       if (spoolmanEnabled) requestSpoolmanAssign(spool.id, false, spool);
-      else requestAssign(spool, false);
+      else requestAssign(spool, !!elsewhere(spool));
     };
     // The toast of a failed assign sits under the To do panel: the entry says it too.
     const assignError = (assignMutation.error ?? assignSpoolmanMutation.error) as Error | null;
@@ -567,6 +573,7 @@ export function AssignSpoolPicker({
                   const primary = i === firstCovering;
                   const name = [spool.brand, spool.material, spool.subtype].filter(Boolean).join(' ');
                   const state = spool.weight_used > 0 ? t('queueTodo.assign.opened') : t('queueTodo.assign.fresh');
+                  const from = elsewhere(spool);
                   return (
                     <li
                       key={`${spoolmanEnabled ? 'spoolman' : 'spool'}-${spool.id}`}
@@ -591,7 +598,9 @@ export function AssignSpoolPicker({
                         <div className={`text-xs break-words ${enough ? 'text-bambu-gray-light' : 'text-amber-400'}`}>
                           {[
                             enough ? state : t('queueTodo.assign.notEnough'),
-                            spool.storage_location || null,
+                            from
+                              ? t('queueTodo.assign.movesFrom', { printer: from.printer_name ?? '', slot: formatAssignmentSlotLabel(from) })
+                              : spool.storage_location || null,
                             t('queueTodo.assign.spoolNumber', { id: spool.id }),
                           ].filter(Boolean).join(' · ')}
                         </div>

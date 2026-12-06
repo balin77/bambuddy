@@ -9047,6 +9047,7 @@ export default {
       opened: "розпочата",
       notEnough: "не вистачає для цього завдання",
       spoolNumber: "Котушка №{{id}}",
+      movesFrom: "Буде переміщена сюди з {{printer}} {{slot}}",
       assign: "Призначити",
       assignSpool: "Призначити котушку {{spool}}",
       none: "На складі немає відповідної котушки.",

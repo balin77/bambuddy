@@ -9057,6 +9057,7 @@ export default {
       opened: "aangebroken",
       notEnough: "niet genoeg voor deze taak",
       spoolNumber: "Spoel #{{id}}",
+      movesFrom: "Wordt hierheen verplaatst van {{printer}} {{slot}}",
       assign: "Toewijzen",
       assignSpool: "Spoel {{spool}} toewijzen",
       none: "Geen passende spoel in de voorraad.",

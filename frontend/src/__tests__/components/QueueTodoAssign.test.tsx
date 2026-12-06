@@ -414,6 +414,26 @@ describe('the spools of the inventory inside the entry', () => {
     expect(await screen.findByTestId('todo-slot-menu-hint')).toBeInTheDocument();
   });
 
+  it('moves a spool that sits in another slot, listed under "Show all spools", and says where from', async () => {
+    const sent = setup();
+    server.use(
+      http.get('/api/v1/inventory/assignments', () =>
+        HttpResponse.json([{ id: 3, spool_id: 187, printer_id: 9, printer_name: 'A1 Links', ams_id: 0, tray_id: 1, configured: true }]),
+      ),
+    );
+    renderActions();
+    await chooseAssign();
+    await screen.findAllByTestId('todo-assign-spool');
+    // Assigned elsewhere: not offered until every spool is asked for.
+    expect(screen.queryByText(/Spool #187/)).toBeNull();
+    fireEvent.click(screen.getByLabelText('Show all spools'));
+    const row = (await screen.findByText(/Spool #187/)).closest('li')!;
+    expect(row).toHaveTextContent('Moves here from A1 Links A2');
+    fireEvent.click(within(row).getByRole('button', { name: /Assign spool Polymaker PLA PolyTerra #187/ }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toEqual({ spool_id: 187, printer_id: 7, ams_id: 0, tray_id: 2, move: true });
+  });
+
   it('shows every spool when asked, and Back returns to the picture', async () => {
     await open();
     fireEvent.click(screen.getByLabelText('Show all spools'));

@@ -8991,6 +8991,7 @@ export default {
       opened: "iniziata",
       notEnough: "non basta per questo lavoro",
       spoolNumber: "Bobina n. {{id}}",
+      movesFrom: "Verrà spostata qui da {{printer}} {{slot}}",
       assign: "Assegna",
       assignSpool: "Assegna la bobina {{spool}}",
       none: "Nessuna bobina adatta nell'inventario.",

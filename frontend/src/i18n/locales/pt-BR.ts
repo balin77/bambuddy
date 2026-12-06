@@ -8991,6 +8991,7 @@ export default {
       opened: "começado",
       notEnough: "não basta para este trabalho",
       spoolNumber: "Carretel #{{id}}",
+      movesFrom: "Será movido para cá de {{printer}} {{slot}}",
       assign: "Atribuir",
       assignSpool: "Atribuir o carretel {{spool}}",
       none: "Nenhum carretel adequado no estoque.",

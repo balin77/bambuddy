@@ -8989,6 +8989,7 @@ export default {
       opened: "已開封",
       notEnough: "不足以完成此工作",
       spoolNumber: "料盤 #{{id}}",
+      movesFrom: "將從 {{printer}} {{slot}} 移到這裡",
       assign: "分配",
       assignSpool: "分配料盤 {{spool}}",
       none: "庫存中沒有符合的料盤。",

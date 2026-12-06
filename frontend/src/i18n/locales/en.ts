@@ -9059,6 +9059,7 @@ export default {
       opened: "opened",
       notEnough: "not enough for this job",
       spoolNumber: "Spool #{{id}}",
+      movesFrom: "Moves here from {{printer}} {{slot}}",
       assign: "Assign",
       assignSpool: "Assign spool {{spool}}",
       none: "No matching spool in the inventory.",

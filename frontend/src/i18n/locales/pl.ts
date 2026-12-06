@@ -9059,6 +9059,7 @@ export default {
       opened: "napoczęta",
       notEnough: "za mało na to zadanie",
       spoolNumber: "Szpula #{{id}}",
+      movesFrom: "Zostanie przeniesiona tutaj z {{printer}} {{slot}}",
       assign: "Przypisz",
       assignSpool: "Przypisz szpulę {{spool}}",
       none: "Brak pasującej szpuli w magazynie.",

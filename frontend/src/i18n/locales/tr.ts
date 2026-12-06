@@ -8933,6 +8933,7 @@ export default {
       opened: "açılmış",
       notEnough: "bu iş için yetmiyor",
       spoolNumber: "Makara #{{id}}",
+      movesFrom: "{{printer}} {{slot}} konumundan buraya taşınır",
       assign: "Ata",
       assignSpool: "{{spool}} makarasını ata",
       none: "Envanterde uygun makara yok.",

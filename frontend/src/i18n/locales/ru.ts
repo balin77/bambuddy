@@ -8611,6 +8611,7 @@ export default {
       opened: "начатая",
       notEnough: "не хватает для этого задания",
       spoolNumber: "Катушка №{{id}}",
+      movesFrom: "Будет перемещена сюда из {{printer}} {{slot}}",
       assign: "Назначить",
       assignSpool: "Назначить катушку {{spool}}",
       none: "На складе нет подходящей катушки.",

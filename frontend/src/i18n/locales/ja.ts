@@ -9005,6 +9005,7 @@ export default {
       opened: "開封済み",
       notEnough: "このジョブには足りません",
       spoolNumber: "スプール #{{id}}",
+      movesFrom: "{{printer}} {{slot}} からここへ移動します",
       assign: "割り当てる",
       assignSpool: "スプール {{spool}} を割り当てる",
       none: "在庫に該当するスプールがありません。",

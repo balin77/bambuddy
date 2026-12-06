@@ -8629,6 +8629,7 @@ export default {
       opened: "개봉됨",
       notEnough: "이 작업에는 부족함",
       spoolNumber: "스풀 #{{id}}",
+      movesFrom: "{{printer}} {{slot}}에서 여기로 이동합니다",
       assign: "할당",
       assignSpool: "스풀 {{spool}} 할당",
       none: "재고에 맞는 스풀이 없습니다.",
