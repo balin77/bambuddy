@@ -482,6 +482,20 @@ export function AssignSpoolPicker({
 
   const isAssigning = assignMutation.isPending || assignSpoolmanMutation.isPending;
 
+  // Inside a To do entry Escape ends the scan, as Back does (the modal layout's
+  // dialog has its own Escape). The material question, when up, takes it first.
+  useEffect(() => {
+    if (layout !== 'inline' || !scanning || mismatch || isAssigning) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setScanning(false);
+      setScanError(null);
+      scanInFlightRef.current = false;
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [layout, scanning, mismatch, isAssigning]);
+
   // What the slot holds now, for the context box: the spool assigned to it,
   // else what the printer reports there.
   const currentSpool: { id: number; spool?: InventorySpool } | null = (() => {
@@ -547,7 +561,9 @@ export function AssignSpoolPicker({
     const assignError = (assignMutation.error ?? assignSpoolmanMutation.error) as Error | null;
     const buttonBase = 'min-h-[44px] sm:min-h-[36px] px-4 rounded-lg text-sm font-semibold disabled:opacity-50';
     return (
-      <div data-testid="todo-assign-picker" className="min-w-0 space-y-3">
+      // The colour or material question and the scanner take Escape: the To do
+      // panel around the entry stays open (the scanner returns to the list).
+      <div data-testid="todo-assign-picker" data-todo-modal-open={mismatch || scanning ? 'true' : undefined} className="min-w-0 space-y-3">
         <div className="space-y-1">
           <h4 className="text-[15px] font-semibold text-white">{t('queueTodo.assign.title', { slot: slotLabel ?? '' })}</h4>
           {filament && (

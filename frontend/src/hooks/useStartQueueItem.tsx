@@ -107,5 +107,6 @@ export function useStartQueueItem(overlayZIndex?: string) {
     </>
   );
 
-  return { startMutation, modals };
+  // Whether a question is up: a panel around it leaves Escape to it.
+  return { startMutation, modals, modalOpen: short !== null || missing !== null };
 }

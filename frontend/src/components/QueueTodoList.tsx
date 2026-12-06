@@ -550,7 +550,8 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   }
 
   return (
-    <li data-testid={`todo-entry-${entry.kind}`} className="flex items-start gap-3 py-2">
+    // The refill question takes Escape itself; the To do panel stays open under it.
+    <li data-testid={`todo-entry-${entry.kind}`} data-todo-modal-open={showRefillConfirm ? 'true' : undefined} className="flex items-start gap-3 py-2">
       <Icon className="w-5 h-5 mt-0.5 flex-shrink-0 text-yellow-500" />
       <div className="flex-1 min-w-0 space-y-1">
         <div className="text-sm text-white break-words">
@@ -753,14 +754,15 @@ interface QueueTodoListProps {
 // Everything the queue waits on, grouped by printer. Renders nothing when empty (#3615).
 export function QueueTodoList({ todo, onNavigate, onOpenQueue, overlayZIndex }: QueueTodoListProps) {
   const { t } = useTranslation();
-  const { startMutation, modals } = useStartQueueItem(overlayZIndex);
+  const { startMutation, modals, modalOpen } = useStartQueueItem(overlayZIndex);
   // A group with nothing to show (a printer whose jobs wait on nothing) is
   // left out; the list is empty when no group has an entry or a prepare line.
   const groups = (todo?.groups ?? []).filter((g) => g.entries.length > 0 || prepareLines(g).length > 0);
   if (!todo || groups.length === 0) return null;
   return (
     <div className="space-y-3 min-w-0" data-testid="queue-todo-list">
-      {modals}
+      {/* A start question takes Escape itself; the To do panel stays open under it. */}
+      <div data-todo-modal-open={modalOpen ? 'true' : undefined}>{modals}</div>
       {groups.map((group) => (
         <section
           key={group.printer_id ?? `model-${group.target_model}`}
