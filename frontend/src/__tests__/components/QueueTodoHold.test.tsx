@@ -253,6 +253,22 @@ describe('a dialog that cannot open', () => {
     expect(document.querySelector('[data-todo-modal-open]')).not.toBeNull();
   });
 
+  it('leaves the spool picker open when Escape closes the set-up dialog over it', async () => {
+    server.use(
+      http.get('/api/v1/printers/', () => HttpResponse.json([{ id: 7, name: 'Shelf X1C', model: 'X1C' }])),
+      http.get('/api/v1/printers/7/status', () => HttpResponse.json({ state: 'IDLE' })),
+    );
+    renderList(printerTodo([entry({ ams_picture: pictureOf(7) })]));
+    fireEvent.click(await screen.findByRole('button', { name: /^A3 - / }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Assign Spool' }));
+    await screen.findByTestId('todo-assign-picker');
+    fireEvent.click(screen.getByRole('button', { name: /^A1 - / }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Configure' }));
+    await screen.findByTestId('configure-modal');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.getByTestId('todo-assign-picker')).toBeInTheDocument();
+  });
+
   it('opens no refill question for a printer without a capacity, and none later', () => {
     const { rerender } = renderList(printerTodo([refill({ plate_capacity: null })]));
     fireEvent.click(screen.getByRole('button', { name: 'Refilled / Emptied' }));

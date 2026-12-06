@@ -179,7 +179,7 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
               }}
               onCancel={() => setTarget(null)}
               // The new-spool form takes Escape first.
-              escapeDisabled={creating}
+              escapeDisabled={creating || configureOpen}
             />
           )}
           {creating && (
