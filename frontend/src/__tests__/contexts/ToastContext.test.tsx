@@ -224,3 +224,31 @@ describe('ToastContext auto-dismiss timing by type', () => {
     expect(showAndAdvance('info', 3000)).toBe(false);
   });
 });
+
+describe('ToastContext raised viewport', () => {
+  function RaiseProbe() {
+    const { showToast, setViewportRaised } = useToast();
+    return (
+      <>
+        <button data-testid="show" onClick={() => showToast('Assigned')} />
+        <button data-testid="raise" onClick={() => setViewportRaised(true)} />
+        <button data-testid="lower" onClick={() => setViewportRaised(false)} />
+      </>
+    );
+  }
+
+  it('moves the toasts to the top of a phone while a bottom sheet is open, and back', () => {
+    const { container, getByTestId } = render(
+      <ToastProvider>
+        <RaiseProbe />
+      </ToastProvider>,
+    );
+    const viewport = () => container.querySelector('[data-testid="toast-viewport"]') as HTMLElement;
+    expect(viewport().className).not.toContain('max-md:top-');
+    act(() => getByTestId('raise').click());
+    expect(viewport().className).toContain('max-md:bottom-auto');
+    expect(viewport().className).toContain('max-md:top-[calc(1rem_+_env(safe-area-inset-top))]');
+    act(() => getByTestId('lower').click());
+    expect(viewport().className).not.toContain('max-md:top-');
+  });
+});

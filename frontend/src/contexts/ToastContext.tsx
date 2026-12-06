@@ -61,6 +61,9 @@ interface ToastContextType {
   showPersistentToast: ShowPersistentToast;
   dismissToast: (id: string) => void;
   setViewportSuppressed: (suppressed: boolean) => void;
+  /** A bottom sheet covers the foot of a phone's screen (the To do panel):
+   *  toasts go to the top there, so they cover none of its buttons. */
+  setViewportRaised: (raised: boolean) => void;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
@@ -139,6 +142,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [viewportSuppressed, setViewportSuppressed] = useState(false);
+  const [viewportRaised, setViewportRaised] = useState(false);
   const [isDispatchCollapsed, setIsDispatchCollapsed] = useState(false);
   const timeoutRefs = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   // Tracks whether the provider is still mounted. A toast can be triggered by
@@ -321,7 +325,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [toasts]);
 
   return (
-    <ToastContext.Provider value={{ showToast, showPersistentToast, dismissToast, setViewportSuppressed }}>
+    <ToastContext.Provider value={{ showToast, showPersistentToast, dismissToast, setViewportSuppressed, setViewportRaised }}>
       {children}
 
       {/* Toast Container — to the left of the bug-report bubble (bottom-4 right-4 w-12).
@@ -330,12 +334,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           Position is set via safe-area-aware calc() rather than bottom-4/right-20 so an
           installed PWA on a notched phone clears the home indicator / landscape notch
           (#2612): the 5rem right offset keeps clearance for the bug bubble. Above the
-          To do panel (z-[61]), so what its actions report is not hidden under it. */}
+          To do panel (z-[61]), so what its actions report is not hidden under it.
+          While the panel is a bottom sheet (a phone), the toasts sit at the top
+          instead, off its Assign / Back buttons. */}
       <div
         data-testid="toast-viewport"
-        className={`fixed z-[62] flex flex-col items-end gap-2 ${viewportSuppressed ? 'hidden' : ''}`}
+        className={`fixed z-[62] flex flex-col items-end gap-2 bottom-[calc(1rem_+_env(safe-area-inset-bottom))] ${
+          viewportRaised ? 'max-md:bottom-auto max-md:top-[calc(1rem_+_env(safe-area-inset-top))]' : ''
+        } ${viewportSuppressed ? 'hidden' : ''}`}
         style={{
-          bottom: 'calc(1rem + env(safe-area-inset-bottom))',
           right: 'calc(5rem + env(safe-area-inset-right))',
         }}
       >

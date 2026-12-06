@@ -43,8 +43,8 @@ export interface AssignSpoolWanted {
 interface AssignSpoolPickerProps {
   /** `modal`: the dialog's body and footer. `inline`: a list with one tap per spool, inside a To do entry. */
   layout: 'modal' | 'inline';
-  /** An assignment went through; `notice` says so, as the toast does. */
-  onDone: (notice?: string) => void;
+  /** An assignment went through (a toast says so). */
+  onDone: () => void;
   /** Cancel (modal) / Back (inline). */
   onCancel: () => void;
   /** The scanner replaced the list (the modal's title follows it). */
@@ -246,15 +246,17 @@ export function AssignSpoolPicker({
         : 'inventory.assignSuccess';
       showToast(t(toastKey), 'success');
       setMismatch(null);
-      onDone(t(toastKey));
+      onDone();
     },
     onError: (error: Error) => {
       const message = `${t('inventory.assignFailed')}: ${error.message}`;
-      // Inside a To do entry a scan says why in the scanner, as a Spoolman one
-      // does: the toast sits under the To do panel, and the scanner doesn't
-      // send a label again while it stays in view.
-      if (scanInFlightRef.current && layout === 'inline') setScanError(message);
-      else showToast(message, 'error');
+      // Inside a To do entry the failure stays next to the action: a scan says
+      // why in the scanner, as a Spoolman one does (the scanner doesn't send a
+      // label again while it stays in view), a pick below the list. No toast
+      // repeats it.
+      if (layout === 'inline') {
+        if (scanInFlightRef.current) setScanError(message);
+      } else showToast(message, 'error');
       scanInFlightRef.current = false; // a scan can try again
     },
   });
@@ -278,16 +280,17 @@ export function AssignSpoolPicker({
       nudgePrinterRepublish();
       showToast(t('inventory.assignSuccess'), 'success');
       setMismatch(null);
-      onDone(t('inventory.assignSuccess'));
+      onDone();
     },
     onError: (error: Error) => {
       const message = `${t('inventory.assignFailed')}: ${error.message}`;
       // A scan says why in the scanner: a toast sits under this dialog's
       // backdrop, the SpoolBuddy kiosk shows none, and the scanner doesn't send
       // a label again while it stays in view. (A built-in assign's error shows
-      // below the dialog's buttons.)
+      // below the dialog's buttons.) Inside a To do entry a pick's failure
+      // shows below the list, so no toast repeats it.
       if (scanInFlightRef.current) setScanError(message);
-      else showToast(message, 'error');
+      else if (layout !== 'inline') showToast(message, 'error');
       scanInFlightRef.current = false; // a scan can try again
     },
   });
@@ -557,7 +560,7 @@ export function AssignSpoolPicker({
       if (spoolmanEnabled) requestSpoolmanAssign(spool.id, false, spool);
       else requestAssign(spool, !!elsewhere(spool));
     };
-    // The toast of a failed assign sits under the To do panel: the entry says it too.
+    // A failed assign is said here, next to the list, and not as a toast.
     const assignError = (assignMutation.error ?? assignSpoolmanMutation.error) as Error | null;
     const buttonBase = 'min-h-[44px] sm:min-h-[36px] px-4 rounded-lg text-sm font-semibold disabled:opacity-50';
     return (

@@ -532,7 +532,7 @@ describe('Spoolman mode: scan, errors and Spoolman going down', () => {
     expect(sent.some((s) => s.path === 'assign')).toBe(false);
   });
 
-  it('shows the error toast and keeps the picker open when Spoolman refuses the assign', async () => {
+  it('says why next to the list, once, and keeps the picker open when Spoolman refuses the assign', async () => {
     const sent = setup({ spoolman: 'on', spoolmanSpools: [smSpool(41)] });
     server.use(
       http.post('/api/v1/spoolman/inventory/slot-assignments', async ({ request }) => {
@@ -545,9 +545,9 @@ describe('Spoolman mode: scan, errors and Spoolman going down', () => {
     const rows = await screen.findAllByTestId('todo-assign-spool');
     fireEvent.click(within(rows[0]).getByRole('button', { name: /Assign spool/ }));
     await waitFor(() => expect(sent).toHaveLength(1));
-    // The toast, and the entry itself: the toast sits under the To do panel.
+    // Said in the entry, next to the action; no toast repeats it.
     expect(await screen.findByTestId('todo-assign-error')).toHaveTextContent('Failed to assign spool: Spoolman server is not reachable');
-    expect(screen.getByTestId('toast-viewport')).toHaveTextContent('Failed to assign spool: Spoolman server is not reachable');
+    expect(screen.getByTestId('toast-viewport')).not.toHaveTextContent('Failed to assign spool');
     expect(screen.getByTestId('todo-assign-picker')).toBeInTheDocument();
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['queue-todo'] });
   });

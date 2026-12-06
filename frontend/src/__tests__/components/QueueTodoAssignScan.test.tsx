@@ -149,16 +149,17 @@ afterEach(() => {
 });
 
 describe('scanning a label into the slot of a To do entry', () => {
-  it('assigns the scanned spool to the slot of the entry and says so in the entry', async () => {
+  it('assigns the scanned spool to the slot of the entry and says so once, in a toast above the panel', async () => {
     const sent = setup();
     await openPicker();
     await startScan();
     scanLabel(`http://farm.local/inventory?spool=${RED}`);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toEqual({ path: 'assign', body: { spool_id: RED, printer_id: 7, ams_id: 0, tray_id: 2, move: true } });
-    // The picker closes; the entry, not only the toast under the panel, says what happened.
+    // The picker closes; the toast, above the To do panel, says what happened, and the entry does not repeat it.
     await waitFor(() => expect(screen.queryByTestId('todo-assign-picker')).toBeNull());
-    expect(screen.getByTestId('todo-assign-done')).toHaveTextContent('Assigned. Slot will configure when you insert the spool.');
+    expect(screen.getByTestId('toast-viewport')).toHaveTextContent('Assigned. Slot will configure when you insert the spool.');
+    expect(screen.getAllByText('Assigned. Slot will configure when you insert the spool.')).toHaveLength(1);
   });
 
   it('says in the scanner why a scanned spool could not be assigned, and keeps the picker open', async () => {

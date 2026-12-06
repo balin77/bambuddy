@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ListChecks, X } from 'lucide-react';
 import { useQueueTodo } from '../hooks/useQueueTodo';
 import { useIsSidebarCompact } from '../hooks/useIsSidebarCompact';
+import { useToast } from '../contexts/ToastContext';
 import { QueueTodoList } from './QueueTodoList';
 
 // Nav button with the count of open "to do" entries and the panel listing
@@ -25,6 +26,14 @@ export function QueueTodoLauncher({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const count = data?.count ?? 0;
+  const { setViewportRaised } = useToast();
+
+  // On a phone the panel is a bottom sheet: what its actions report shows at the top.
+  useEffect(() => {
+    if (!open) return;
+    setViewportRaised(true);
+    return () => setViewportRaised(false);
+  }, [open, setViewportRaised]);
 
   // An emptied list closes the panel, so it cannot reopen by itself later.
   useEffect(() => {

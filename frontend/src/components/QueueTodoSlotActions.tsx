@@ -48,8 +48,6 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
   const [target, setTarget] = useState<SlotKey | null>(null);
   const [creating, setCreating] = useState(false);
   const [configuring, setConfiguring] = useState<SlotKey | null>(null);
-  // What the last assign did, said in the entry: its toast sits under the To do panel.
-  const [notice, setNotice] = useState<string | null>(null);
 
   // Same reading as the printer card: Spoolman on and reachable assigns from
   // Spoolman; on and down, nothing is assigned (the built-in table is the
@@ -85,10 +83,7 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
     const menu: SlotMenuActions = {};
     if (mayAssign && (slot.incoming || !slot.rfid)) {
       menu.assign = {
-        onSelect: () => {
-          setNotice(null);
-          setTarget(key);
-        },
+        onSelect: () => setTarget(key),
         disabled: !canAssign,
         disabledReason: t('queueTodo.assign.noPermissionAssign'),
       };
@@ -129,16 +124,11 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
   return (
     <>
       <AmsPicture picture={picture} filaments={filaments} slotMenu={slotMenu} menuZIndex={overlayZIndex} />
-      {(hint || notice || picking || creating || configureOpen) && (
+      {(hint || picking || creating || configureOpen) && (
         <div data-testid="todo-slot-actions" data-todo-modal-open={creating || configuring ? 'true' : undefined} className="min-w-0 space-y-3">
           {hint && (
             <p data-testid="todo-slot-menu-hint" className="text-xs text-bambu-gray-light break-words">
               {hint}
-            </p>
-          )}
-          {notice && !picking && (
-            <p data-testid="todo-assign-done" role="status" className="text-sm text-bambu-green break-words">
-              {notice}
             </p>
           )}
           {picking && incoming && (picking.slot.state === 'out' || (picking.slot.type && picking.slot.rfid)) && (
@@ -166,8 +156,8 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
               onNewSpool={createGate.render && !spoolmanOn ? () => setCreating(true) : undefined}
               newSpoolDisabled={!createGate.allowed}
               newSpoolDisabledTitle={t('queueTodo.assign.noPermissionCreate')}
-              onDone={(done) => {
-                setNotice(done ?? null);
+              // What the assign did is said by its toast, above the To do panel.
+              onDone={() => {
                 setTarget(null);
                 queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
               }}
