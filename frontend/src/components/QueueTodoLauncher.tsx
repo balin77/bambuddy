@@ -4,11 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ListChecks, X } from 'lucide-react';
 import { useQueueTodo } from '../hooks/useQueueTodo';
 import { useIsSidebarCompact } from '../hooks/useIsSidebarCompact';
+import { dialogInside, useHeldWhileDialog } from '../hooks/useHeldWhileDialog';
 import { useToast } from '../contexts/ToastContext';
 import { QueueTodoList } from './QueueTodoList';
-
-// Whether something opened from an entry (a dialog, a question, a slot menu) is up.
-const dialogInPanel = () => !!document.querySelector('[data-todo-modal-open]');
 
 // Nav button with the count of open "to do" entries and the panel listing
 // them (#3615). Full-width bottom sheet on phones; from 768 px a floating
@@ -28,23 +26,12 @@ export function QueueTodoLauncher({
   const compactHeader = useIsSidebarCompact();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  // The list shown. A refetch that empties it while a dialog opened from an
-  // entry is up (Edit job, a new spool, a question) is held back until that
-  // dialog closes: the empty list would unmount the panel and the dialog
-  // with it, half filled in.
-  const [shown, setShown] = useState(data);
-  const holdBack = open && (data?.count ?? 0) === 0 && (shown?.count ?? 0) > 0 && dialogInPanel();
-  if (data !== shown && !holdBack) setShown(data);
-  const waiting = data !== shown;
-  useEffect(() => {
-    if (!waiting) return;
-    // Take the newer list once the dialog is gone.
-    const observer = new MutationObserver(() => {
-      if (!dialogInPanel()) setShown(data);
-    });
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-todo-modal-open'] });
-    return () => observer.disconnect();
-  }, [waiting, data]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // The list shown. A refetch that changes or empties it while a dialog opened
+  // from an entry is up (Edit job, a new spool, a question, the spool picker)
+  // is held back until that dialog closes: an empty list would unmount the
+  // panel and the dialog with it, half filled in.
+  const shown = useHeldWhileDialog(data, panelRef, open);
   const count = shown?.count ?? 0;
   const { setViewportRaised } = useToast();
 
@@ -76,7 +63,7 @@ export function QueueTodoLauncher({
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       // A dialog opened from an entry (new spool, slot set-up) takes the key itself.
-      if (e.key === 'Escape' && !dialogInPanel()) setOpen(false);
+      if (e.key === 'Escape' && !dialogInside(panelRef)) setOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -111,6 +98,7 @@ export function QueueTodoLauncher({
         <>
           <div className="fixed inset-0 z-[60] bg-black/50" onClick={() => setOpen(false)} />
           <div
+            ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label={t('queueTodo.title')}

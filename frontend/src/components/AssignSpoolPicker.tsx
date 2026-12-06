@@ -49,6 +49,8 @@ interface AssignSpoolPickerProps {
   onCancel: () => void;
   /** The scanner replaced the list (the modal's title follows it). */
   onScanningChange?: (scanning: boolean) => void;
+  /** Inline only: another dialog is up over the picker and takes Escape. */
+  escapeDisabled?: boolean;
   wanted?: AssignSpoolWanted;
   /** Inline only: opens the new-spool form; the button is absent without it. */
   onNewSpool?: () => void;
@@ -101,6 +103,7 @@ export function AssignSpoolPicker({
   onDone,
   onCancel,
   onScanningChange,
+  escapeDisabled,
   wanted,
   onNewSpool,
   newSpoolDisabled,
@@ -477,27 +480,32 @@ export function AssignSpoolPicker({
     requestAssign(spool, true);
   };
 
+  // A failed scan's error is said in the scanner: it does not come back as
+  // the list's own error after Back.
   const stopScanning = () => {
     setScanning(false);
     setScanError(null);
     scanInFlightRef.current = false;
+    assignMutation.reset();
+    assignSpoolmanMutation.reset();
   };
 
   const isAssigning = assignMutation.isPending || assignSpoolmanMutation.isPending;
 
-  // Inside a To do entry Escape ends the scan, as Back does (the modal layout's
-  // dialog has its own Escape). The material question, when up, takes it first.
+  // Inside a To do entry Escape ends the scan, as Back does, and then closes
+  // the picker (the modal layout's dialog has its own Escape). The material
+  // question, when up, takes it first, and so does a dialog over the picker.
   useEffect(() => {
-    if (layout !== 'inline' || !scanning || mismatch || isAssigning) return;
+    if (layout !== 'inline' || mismatch || isAssigning || escapeDisabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      setScanning(false);
-      setScanError(null);
-      scanInFlightRef.current = false;
+      if (scanning) stopScanning();
+      else onCancel();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [layout, scanning, mismatch, isAssigning]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout, scanning, mismatch, isAssigning, escapeDisabled, onCancel]);
 
   // What the slot holds now, for the context box: the spool assigned to it,
   // else what the printer reports there.
@@ -564,9 +572,10 @@ export function AssignSpoolPicker({
     const assignError = (assignMutation.error ?? assignSpoolmanMutation.error) as Error | null;
     const buttonBase = 'min-h-[44px] sm:min-h-[36px] px-4 rounded-lg text-sm font-semibold disabled:opacity-50';
     return (
-      // The colour or material question and the scanner take Escape: the To do
-      // panel around the entry stays open (the scanner returns to the list).
-      <div data-testid="todo-assign-picker" data-todo-modal-open={mismatch || scanning ? 'true' : undefined} className="min-w-0 space-y-3">
+      // Marked for as long as it is open: the entry it belongs to stays put
+      // while the user searches and types, and Escape ends the scan, then
+      // closes the picker; the To do panel around the entry stays open.
+      <div data-testid="todo-assign-picker" data-todo-modal-open="true" className="min-w-0 space-y-3">
         <div className="space-y-1">
           <h4 className="text-[15px] font-semibold text-white">{t('queueTodo.assign.title', { slot: slotLabel ?? '' })}</h4>
           {filament && (

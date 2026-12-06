@@ -174,6 +174,18 @@ describe('scanning a label into the slot of a To do entry', () => {
     expect(screen.queryByTestId('todo-assign-done')).toBeNull();
   });
 
+  it('does not show a failed scan again as the list\'s error after Back', async () => {
+    const sent = setup({ assignStatus: 400 });
+    const picker = await openPicker();
+    await startScan();
+    scanLabel(`http://farm.local/inventory?spool=${RED}`);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    await within(picker).findByText('Failed to assign spool: Cannot assign an archived spool');
+    fireEvent.click(within(picker).getByRole('button', { name: 'Back' }));
+    await screen.findAllByTestId('todo-assign-spool');
+    expect(screen.queryByTestId('todo-assign-error')).toBeNull();
+  });
+
   it('asks before assigning a scanned spool of another colour, and assigns it once confirmed', async () => {
     const sent = setup();
     await openPicker();

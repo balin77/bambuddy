@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -18,13 +18,13 @@ import type {
   QueueTodoPrepare,
   QueueTodoSlotHint,
 } from '../api/client';
-import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { PlateClearedIcon } from './icons/PlateClearedIcon';
 import { ConfirmModal } from './ConfirmModal';
 import { QUEUE_TODO_KEY } from '../hooks/useQueueTodo';
 import { useStartQueueItem } from '../hooks/useStartQueueItem';
 import { usePermissionGate } from '../hooks/usePermissionGate';
+import { useHeldWhileDialog } from '../hooks/useHeldWhileDialog';
 import { AmsPicture, AmsPictures } from './QueueTodoAmsPicture';
 import { PictureWithActions } from './QueueTodoSlotActions';
 import { AddSpoolActions, JobActions, PowerOnAgain } from './QueueTodoEntryActions';
@@ -341,7 +341,6 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   overlayZIndex?: string;
 }) {
   const { t } = useTranslation();
-  const { hasAnyPermission } = useAuth();
   const { pathname } = useLocation();
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -361,6 +360,11 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
 
   // Same call, permission and confirmation as the refill control on the printer card (#3575).
   const [showRefillConfirm, setShowRefillConfirm] = useState(false);
+  // The question needs the capacity; without it nothing opens, and nothing is left set to open later.
+  const refillOpen = showRefillConfirm && entry.plate_capacity != null;
+  useEffect(() => {
+    if (showRefillConfirm && entry.plate_capacity == null) setShowRefillConfirm(false);
+  }, [showRefillConfirm, entry.plate_capacity]);
   const refillPlates = useMutation({
     mutationFn: () => api.refillPlates(group.printer_id as number),
     onSuccess: (updated) => {
@@ -377,7 +381,9 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   const canClearPlate = clearGate.allowed;
   // Per-job `can_start` comes from the backend (ownership and review rule);
   // the permissions only pick the reason shown on a disabled button.
-  const awaitingReview = !hasAnyPermission('queue:update_all', 'queue:start_unreviewed');
+  // Who may not start waiting jobs (#1620) sees the button greyed out, or not at all when their groups hide what they cannot use (#3639).
+  const startGate = usePermissionGate()(['queue:update_all', 'queue:start_unreviewed']);
+  const awaitingReview = !startGate.allowed;
   const startBlockedReason = awaitingReview
     ? t('queue.permissions.awaitingReview')
     : t('queue.permissions.noStartPrint');
@@ -512,7 +518,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   } else if (entry.kind === 'start_staged') {
     action = (
       <div className="flex flex-wrap gap-2 min-w-0">
-        {jobs.map((job) => {
+        {jobs.filter((job) => job.can_start || startGate.render).map((job) => {
           const label = jobs.length > 1 ? `${t('queue.actions.startPrint')}: ${job.name}` : t('queue.actions.startPrint');
           return (
             <button
@@ -558,7 +564,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
 
   return (
     // The refill question takes Escape itself; the To do panel stays open under it.
-    <li data-testid={`todo-entry-${entry.kind}`} data-todo-modal-open={showRefillConfirm ? 'true' : undefined} className="flex items-start gap-3 py-2">
+    <li data-testid={`todo-entry-${entry.kind}`} data-todo-modal-open={refillOpen ? 'true' : undefined} className="flex items-start gap-3 py-2">
       <Icon className="w-5 h-5 mt-0.5 flex-shrink-0 text-yellow-500" />
       <div className="flex-1 min-w-0 space-y-1">
         <div className="text-sm text-white break-words">
@@ -688,7 +694,14 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
         {/* A missing filament (not a short spool): add a spool, or change the job (#3726). */}
         {entry.kind === 'load_filament' && filaments.some((f) => !f.short) && (
           <>
-            <AddSpoolActions filaments={filaments} main={!hasPicture} overlayZIndex={overlayZIndex} />
+            {/* The form's filament is the shown printer's: using it pins the picture, as the slots do. */}
+            <div
+              className="contents"
+              onPointerDownCapture={() => shownPicture && keepShown(shownPicture.printer_id)}
+              onFocusCapture={() => shownPicture && keepShown(shownPicture.printer_id)}
+            >
+              <AddSpoolActions filaments={filaments} main={!hasPicture} overlayZIndex={overlayZIndex} />
+            </div>
             <JobActions jobs={jobs} canMove={group.printer_id != null} overlayZIndex={overlayZIndex} />
           </>
         )}
@@ -714,7 +727,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
               : printAnywayUnbound(true)}
         {(group.printer_id != null || pictures.length > 0 || modelPrinters.length > 0) && printAnywayUnbound(false)}
       </div>
-      {showRefillConfirm && entry.plate_capacity != null && (
+      {refillOpen && (
         <ConfirmModal
           title={t('printers.plateChanger.refillConfirmTitle')}
           message={t('printers.plateChanger.refillConfirmMessage', { capacity: entry.plate_capacity })}
@@ -757,20 +770,26 @@ interface QueueTodoListProps {
   onOpenQueue?: () => void;
   // Lifts the filament confirmations above a surrounding panel.
   overlayZIndex?: string;
+  // Shown instead of the list when it has nothing. The list then stays mounted, so what is
+  // open in an entry is kept when a refetch empties it; without it the list renders nothing.
+  empty?: React.ReactNode;
 }
 
 // Everything the queue waits on, grouped by printer. Renders nothing when empty (#3615).
-export function QueueTodoList({ todo, onNavigate, onOpenQueue, overlayZIndex }: QueueTodoListProps) {
+export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZIndex, empty }: QueueTodoListProps) {
   const { t } = useTranslation();
+  const rootRef = useRef<HTMLDivElement>(null);
+  // While something opened from an entry is up in this list, a refetch does not change what it shows.
+  const todo = useHeldWhileDialog(latest, rootRef);
   const { startMutation, modals, modalOpen } = useStartQueueItem(overlayZIndex);
   // A group with nothing to show (a printer whose jobs wait on nothing) is
   // left out; the list is empty when no group has an entry or a prepare line.
   const groups = (todo?.groups ?? []).filter((g) => g.entries.length > 0 || prepareLines(g).length > 0);
-  if (!todo || groups.length === 0) return null;
+  if (!todo || groups.length === 0) return <>{empty ?? null}</>;
   return (
-    <div className="space-y-3 min-w-0" data-testid="queue-todo-list">
-      {/* A start question takes Escape itself; the To do panel stays open under it. */}
-      <div data-todo-modal-open={modalOpen ? 'true' : undefined}>{modals}</div>
+    <div ref={rootRef} className="space-y-3 min-w-0" data-testid="queue-todo-list">
+      {/* A start question takes Escape itself; the To do panel stays open under it. Out of the layout, so it adds no gap. */}
+      <div className="contents" data-todo-modal-open={modalOpen ? 'true' : undefined}>{modals}</div>
       {groups.map((group) => (
         <section
           key={group.printer_id ?? `model-${group.target_model}`}

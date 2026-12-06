@@ -3001,13 +3001,18 @@ export function QueuePage() {
         // #3615: everything the queue waits on, grouped by printer.
         queueTodoLoading ? (
           <div className="text-center py-12 text-bambu-gray">{t('common.loading')}</div>
-        ) : queueTodo && queueTodo.groups.some((group) => group.entries.length > 0 || (group.prepare ?? []).length > 0) ? (
-          <QueueTodoList todo={queueTodo} onOpenQueue={() => setActiveTab('queue')} />
         ) : (
-          <Card className="p-12 text-center border-dashed" data-testid="queue-todo-empty">
-            <ListChecks className="w-16 h-16 text-bambu-gray mx-auto mb-4 opacity-50" />
-            <p className="text-bambu-gray max-w-md mx-auto">{t('queueTodo.empty')}</p>
-          </Card>
+          // The list stays mounted when it empties: what is open in an entry is kept until it is closed.
+          <QueueTodoList
+            todo={queueTodo}
+            onOpenQueue={() => setActiveTab('queue')}
+            empty={
+              <Card className="p-12 text-center border-dashed" data-testid="queue-todo-empty">
+                <ListChecks className="w-16 h-16 text-bambu-gray mx-auto mb-4 opacity-50" />
+                <p className="text-bambu-gray max-w-md mx-auto">{t('queueTodo.empty')}</p>
+              </Card>
+            }
+          />
         )
       ) : isLoading || (activeTab === 'history' && historyLoading) ? (
         <div className="text-center py-12 text-bambu-gray">{t('common.loading')}</div>

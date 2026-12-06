@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client';
 import type { QueueTodoFilament, QueueTodoPicture, QueueTodoPictureSlot } from '../api/client';
+import { useToast } from '../contexts/ToastContext';
 import { QUEUE_TODO_KEY } from '../hooks/useQueueTodo';
 import { usePermissionGate } from '../hooks/usePermissionGate';
 import { useUiSettings } from '../hooks/useUiSettings';
@@ -39,6 +40,7 @@ interface PictureWithActionsProps {
 export function PictureWithActions({ picture, filaments, overlayZIndex }: PictureWithActionsProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const gate = usePermissionGate();
   const assignGate = gate('inventory:update');
   const createGate = gate('inventory:create');
@@ -62,7 +64,7 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
   const spoolmanDown = !!(spoolman?.enabled && !spoolman?.connected);
 
   const { data: settings } = useUiSettings({ enabled: creating });
-  const { data: printers } = useQuery({ queryKey: ['printers'], queryFn: api.getPrinters, enabled: configuring !== null });
+  const { data: printers, isError: printersFailed } = useQuery({ queryKey: ['printers'], queryFn: api.getPrinters, enabled: configuring !== null });
   const { data: status } = useQuery({
     queryKey: ['printerStatus', picture.printer_id],
     queryFn: () => api.getPrinterStatus(picture.printer_id),
@@ -121,11 +123,25 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
       : null;
   const configureOpen = !!(configureSlot && printers);
 
+  // What cannot open is not left set: it would pop up later, unasked, when
+  // its slot is back or the printers load. The set-up dialog needs the
+  // printers (a read the caller may not have) and its slot; the picker its slot.
+  useEffect(() => {
+    if (configuring === null) return;
+    if (printersFailed) {
+      setConfiguring(null);
+      showToast(t('queueTodo.actionFailed'), 'error');
+    } else if (!configureSlot) setConfiguring(null);
+  }, [configuring, configureSlot, printersFailed, showToast, t]);
+  useEffect(() => {
+    if (target !== null && !picking) setTarget(null);
+  }, [target, picking]);
+
   return (
     <>
       <AmsPicture picture={picture} filaments={filaments} slotMenu={slotMenu} menuZIndex={overlayZIndex} />
       {(hint || picking || creating || configureOpen) && (
-        <div data-testid="todo-slot-actions" data-todo-modal-open={creating || configuring ? 'true' : undefined} className="min-w-0 space-y-3">
+        <div data-testid="todo-slot-actions" data-todo-modal-open={creating || configureOpen ? 'true' : undefined} className="min-w-0 space-y-3">
           {hint && (
             <p data-testid="todo-slot-menu-hint" className="text-xs text-bambu-gray-light break-words">
               {hint}
@@ -162,6 +178,8 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
                 queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
               }}
               onCancel={() => setTarget(null)}
+              // The new-spool form takes Escape first.
+              escapeDisabled={creating}
             />
           )}
           {creating && (

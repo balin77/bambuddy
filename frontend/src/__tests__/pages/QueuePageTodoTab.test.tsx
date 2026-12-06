@@ -132,6 +132,20 @@ describe('QueuePage To do tab', () => {
     expect(screen.queryByTestId('queue-todo-list')).toBeNull();
   });
 
+  it('says so when the only lines are prepare lines that name no filament', async () => {
+    const nameless: QueueTodo = {
+      count: 0,
+      groups: [{
+        printer_id: 1, printer_name: 'Alpha', target_model: null, entries: [],
+        prepare: [{ job: { id: 11, name: 'Pending Job' }, filaments: [{ type: '', color: '', color_name: '', no_stock: false }], ams_picture: null, slot_hint: null }],
+      }],
+    };
+    server.use(http.get('*/api/v1/queue/todo', () => HttpResponse.json(nameless)));
+    render(<QueuePage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'To do' }));
+    expect(await screen.findByTestId('queue-todo-empty')).toBeInTheDocument();
+  });
+
   it('opens from /queue?tab=todo', async () => {
     window.history.replaceState({}, '', '/queue?tab=todo');
     render(<QueuePage />);
