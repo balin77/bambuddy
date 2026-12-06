@@ -63,3 +63,17 @@ i18n. Jeder Fund wurde gegen den Code geprüft, bevor er gefixt wurde.
 | Abgebrochener Stop (Druck läuft wieder) ohne Rückmeldung | echt, gefixt (Hinweis-Toast, neuer Schlüssel in 16 Sprachen) | `d35ddf85a` |
 | Slot-Einrichtung bei inzwischen gesperrtem Slot | wie auf der Druckerkarte, nicht gefixt | – |
 | Escape schliesst mehrere offene Picker; Slot-Menü hält die Liste; Configure nach früherem Ladefehler; Edit ohne Meldung, wenn der Auftrag weg ist; Bestandszählung ohne Variante; häufigeres Neu-Lesen während eines Drucks | gering, nicht gefixt | – |
+
+## Runde 5 (letzte erlaubte Runde)
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| Startfrage, die nach dem Leeren der Liste beantwortet wird, bleibt unsichtbar und erscheint später über anderen Einträgen für den alten Auftrag (Folge des `empty`-Props aus Runde 1) | echt, gefixt | `f4c3c42ff` |
+| „no stock“ wurde nach der Bildzählung (ohne Variante) gelöscht, der Scheduler setzt es pro Variante (Folge von `fa5a6f164`) | echt, gefixt: gelöscht wird nur nach der Zählung des Schedulers | `10c0fa64f` |
+| Slot-Einrichtung schliesst wegen eines alten Fehlers im Drucker-Cache sofort | echt, gefixt | `f4c3c42ff` |
+| Gepinnter Drucker eines Modell-Eintrags fällt weg, der gezeigte wird nicht neu gepinnt | echt, gefixt | `f4c3c42ff` |
+| Ein Escape schliesst alle offenen Picker | echt, gering, gefixt (nur der Picker mit dem Fokus schliesst) | `5bf2222d7` |
+| Picker im To-do-Tab schliesst mit dem Panel; „Show all spools“ verschiebt eine Spule aus dem Slot eines druckenden Druckers | gering, nicht gefixt | – |
+
+Runde 5 hat noch echte Funde ergeben; ihre Fixes sind mit Tests belegt, aber
+nach dem Limit von 5 Runden nicht erneut reviewt worden.
