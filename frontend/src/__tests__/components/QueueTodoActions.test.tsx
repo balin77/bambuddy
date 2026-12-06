@@ -234,6 +234,16 @@ describe('Edit job and Move to another printer', () => {
 });
 
 describe('Add spool', () => {
+  it('refreshes the list once the spool is created', async () => {
+    perms.granted = new Set(['inventory:create']);
+    const invalidate = renderList([noStock]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add spool' }));
+    await screen.findByTestId('spool-form-modal');
+    invalidate.mockClear();
+    (formProps.mock.lastCall![0].onSpoolsCreated as (s: unknown[]) => void)([{ id: 1 }]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['queue-todo'] });
+  });
+
   it('opens the new-spool form started with the filament', async () => {
     perms.granted = new Set(['inventory:create']);
     renderList([noStock]);

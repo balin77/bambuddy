@@ -541,6 +541,8 @@ export function useWebSocket() {
         // A Spoolman spool's tag is spool data too, and the slot cards find a
         // spool by its tag (#3402).
         debouncedInvalidate('linked-spools');
+        // The To do list counts the spools in stock and offers them per slot (#3726).
+        debouncedInvalidate('queue-todo');
         break;
 
       case 'spool_assignment_changed':

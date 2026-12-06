@@ -155,5 +155,7 @@ describe('dialogs opened from an entry', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add new spool' }));
     await screen.findByTestId('spool-form-modal');
     expect(formProps.mock.lastCall![0]).toMatchObject({ mode: 'create', overlayZIndex: 'z-[70]' });
+    // A created spool is stock: the To do list is read again.
+    expect(formProps.mock.lastCall![0].onSpoolsCreated).toEqual(expect.any(Function));
   });
 });

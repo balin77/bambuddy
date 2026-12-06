@@ -608,7 +608,7 @@ describe('useWebSocket hook', () => {
 
       // 3 s debounce, then one key every 500 ms.
       await act(async () => {
-        vi.advanceTimersByTime(6000);
+        vi.advanceTimersByTime(8000);
       });
 
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['inventory-spools'] });
@@ -623,6 +623,8 @@ describe('useWebSocket hook', () => {
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['spool-assignments'] });
       // A Spoolman spool linked to a tag elsewhere: the slot cards find it by tag (#3402).
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['linked-spools'] });
+      // The To do list counts spools in stock and offers them per slot (#3726).
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['queue-todo'] });
 
       vi.useRealTimers();
       vi.unstubAllGlobals();

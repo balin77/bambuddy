@@ -181,6 +181,8 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
               onClose={() => setCreating(false)}
               currencySymbol={getCurrencySymbol(settings?.currency || 'USD')}
               overlayZIndex={overlayZIndex ?? 'z-50'}
+              // The new spool is stock: the picture's counts and the picker follow at once.
+              onSpoolsCreated={() => queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY })}
             />
           )}
           {configureSlot && printers && (

@@ -38,6 +38,9 @@ export function useStartQueueItem(overlayZIndex?: string) {
       setMissing(null);
     },
     onError: (error: unknown, variables) => {
+      // A refused start says something changed under the list (the job was
+      // started, edited or removed elsewhere): the To do list reads it again.
+      queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
       if (error instanceof ApiError && error.status === 409 && error.code === 'insufficient_filament') {
         setShort({ itemId: variables.id, printerId: variables.printerId, deficit: (error.detail?.deficit ?? []) as Deficit[] });
         return;

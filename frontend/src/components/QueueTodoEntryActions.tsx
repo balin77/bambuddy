@@ -137,6 +137,7 @@ const rgbaOf = (color: string) => (/^#[0-9a-f]{6}$/i.test(color) ? `${color.slic
 export function AddSpoolActions({ filaments, main, overlayZIndex }: { filaments: QueueTodoFilament[]; main: boolean; overlayZIndex?: string }) {
   const { t } = useTranslation();
   const createGate = usePermissionGate()('inventory:create');
+  const queryClient = useQueryClient();
   const [adding, setAdding] = useState<QueueTodoFilament | null>(null);
   const { data: spoolman } = useQuery({
     queryKey: ['spoolman-status'],
@@ -171,6 +172,8 @@ export function AddSpoolActions({ filaments, main, overlayZIndex }: { filaments:
           onClose={() => setAdding(null)}
           currencySymbol={getCurrencySymbol(settings?.currency || 'USD')}
           overlayZIndex={overlayZIndex ?? 'z-50'}
+          // The new spool is stock: the entry's "no stock" and counts follow at once.
+          onSpoolsCreated={() => queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY })}
           initialValues={{ material: adding.type, color_name: adding.color_name, ...(rgbaOf(adding.color) ? { rgba: rgbaOf(adding.color) } : {}) }}
         />
       )}
