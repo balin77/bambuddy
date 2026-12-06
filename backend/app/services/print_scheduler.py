@@ -1678,6 +1678,24 @@ def _translucent_rgba(color: str | None) -> str:
     return hex_color[:8].upper() if len(hex_color) >= 8 and hex_color[6:8].lower() != "ff" else ""
 
 
+def _holder_is_only_slot(raw: dict, two_nozzles: bool, holder_nozzle: int | None) -> bool:
+    """Whether an external holder is the only slot of its nozzle, so an empty one is where a filament goes (#3726).
+
+    A printer with no AMS tray at all: always. A two-nozzle printer decides
+    per nozzle (an H2D with an AMS on one nozzle only): the holder of the
+    nozzle no AMS feeds is a slot of its own. An AMS whose nozzle the printer
+    does not report counts for every nozzle.
+    """
+    fed = [u for u in raw.get("ams") or [] if isinstance(u, dict) and u.get("tray")]
+    if not fed:
+        return True
+    if not two_nozzles or holder_nozzle not in (0, 1):
+        return False
+    extruder_of = raw.get("ams_extruder_map") or {}
+    nozzles = [extruder_of.get(str(int(u.get("id", 0)))) for u in fed]
+    return all(n in (0, 1) and n != holder_nozzle for n in nozzles)
+
+
 def _picture_slots(status) -> tuple[PictureSlot, ...]:
     """Every slot the printer reports, for the To do list's AMS picture (#3726).
 
@@ -1699,7 +1717,6 @@ def _picture_slots(status) -> tuple[PictureSlot, ...]:
     def has_rfid(tray: dict) -> bool:
         return any(str(tray.get(key) or "").strip("0") for key in ("tray_uuid", "tag_uid"))
 
-    has_ams_trays = any(isinstance(unit, dict) and unit.get("tray") for unit in raw.get("ams") or [])
     out: list[PictureSlot] = []
     for unit in raw.get("ams") or []:
         if not isinstance(unit, dict):
@@ -1749,8 +1766,9 @@ def _picture_slots(status) -> tuple[PictureSlot, ...]:
                 tray_info_idx=str(vt.get("tray_info_idx") or ""),
                 rgba=_translucent_rgba(vt.get("tray_color")) if loaded else "",
                 tray_sub_brands=str(vt.get("tray_sub_brands") or ""),
-                # Confirmed empty only where the holder is the printer's only slot.
-                empty=not loaded and not has_ams_trays,
+                # Confirmed empty only where the holder is its nozzle's only slot.
+                empty=not loaded
+                and _holder_is_only_slot(raw, two_nozzles, external_hotend(vt_id) if vt_id in (254, 255) else None),
                 rfid=loaded and has_rfid(vt),
                 remain=remain_of(vt) if loaded else None,
             )
@@ -2527,31 +2545,34 @@ class PrintScheduler:
                         "empty": True,
                     }
                 )
-        # A printer with no AMS at all (an A1 mini) has the external holder as
-        # its only slot: empty, it is where a filament goes. Next to an AMS the
-        # holder is never confirmed empty, so never offered as free (#3726).
-        if not any(unit.get("tray") for unit in units):
-            is_dual_nozzle = has_second_nozzle(status)
-            for idx, vt in enumerate(raw.get("vt_tray") or []):
-                if not isinstance(vt, dict) or vt.get("tray_type"):
-                    continue
-                vt_id = int(vt.get("id", 254))
-                slots.append(
-                    {
-                        "type": "",
-                        "color": "",
-                        "tray_info_idx": "",
-                        "tray_sub_brands": "",
-                        "ams_id": -1,
-                        "tray_id": idx,
-                        "is_ht": False,
-                        "is_external": True,
-                        "global_tray_id": vt_id,
-                        "extruder_id": (255 - vt_id) if is_dual_nozzle else None,
-                        "ams_type": None,
-                        "empty": True,
-                    }
-                )
+        # An external holder with no AMS slot on its nozzle (an A1 mini, or the
+        # other nozzle of an H2D with an AMS on one only) is that nozzle's only
+        # slot: empty, it is where a filament goes. Next to an AMS the holder is
+        # never confirmed empty, so never offered as free (#3726).
+        is_dual_nozzle = has_second_nozzle(status)
+        for idx, vt in enumerate(raw.get("vt_tray") or []):
+            if not isinstance(vt, dict) or vt.get("tray_type"):
+                continue
+            vt_id = int(vt.get("id", 254))
+            nozzle = (255 - vt_id) if is_dual_nozzle else None
+            if not _holder_is_only_slot(raw, is_dual_nozzle, nozzle):
+                continue
+            slots.append(
+                {
+                    "type": "",
+                    "color": "",
+                    "tray_info_idx": "",
+                    "tray_sub_brands": "",
+                    "ams_id": -1,
+                    "tray_id": idx,
+                    "is_ht": False,
+                    "is_external": True,
+                    "global_tray_id": vt_id,
+                    "extruder_id": nozzle,
+                    "ams_type": None,
+                    "empty": True,
+                }
+            )
         return slots
 
     @staticmethod
