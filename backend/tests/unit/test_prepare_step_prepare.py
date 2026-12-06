@@ -409,6 +409,27 @@ class TestHeldJobs:
         assert entry.hint.unknown_job_ids == (2,)
 
 
+class TestModelJobHeldOnSeveralPrinters:
+    """A model job held on two printers shows its Load entry on one only (#3640, #3726)."""
+
+    @pytest.mark.asyncio
+    async def test_its_filaments_are_not_hidden_from_the_prepare_line_of_a_printer_it_does_not_show_on(self):
+        ams = _loaded_ams(RED, BLUE, WHITE, GREEN)
+        scheduler = _scheduler_with({2: RED_PINK, 3: RED_PINK})
+        pink_petg = TodoFilament("PETG", "#FF69B4", "Pink")
+        holds = {2: [FilamentHold(2, pid, "P1S", (pink_petg,)) for pid in (1, 2)]}
+        model_job = _job(2, printer_id=None, target_model="P1S", scheduled_time=None, manual_start=False)
+        entries = await _prepare(
+            scheduler,
+            {1: _status(ams), 2: _status(ams)},
+            [model_job, _next_job(3, printer_id=2)],
+            holds,
+            shared={"could_go": {2: {1, 2}, 3: {2}}},
+        )
+        (entry,) = entries[2]
+        assert (entry.item_id, [f.type for f in entry.filaments]) == (3, ["PETG"])
+
+
 class TestHeldJobOffers:
     """The slots a held job's Load entry offers are not suggested again by a Prepare line (#3640)."""
 

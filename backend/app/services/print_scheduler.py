@@ -2967,6 +2967,15 @@ class PrintScheduler:
                     held_by_printer.setdefault(hold.printer_id, set()).add(item_id)
                     known_filaments = held_filaments.setdefault(hold.printer_id, {}).get(item_id, ())
                     held_filaments[hold.printer_id][item_id] = tuple(unique_filaments(known_filaments, hold.filaments))
+        # A model job held on several printers shows its Load entry on one of
+        # them only (``fold_held_jobs``). On the others it is no held job here:
+        # counting it would hide its filaments from their Prepare lines while
+        # no Load entry lists them either.
+        on_several = {
+            item_id
+            for item_id, item_holds in holds.items()
+            if len({hold.printer_id for hold in item_holds if hold.printer_id is not None}) > 1
+        }
         printing = {
             pid for pid, status in printer_manager.get_all_statuses().items() if status.state in _ACTIVE_PRINT_STATES
         }
@@ -3010,6 +3019,7 @@ class PrintScheduler:
                 )
                 if not next_jobs.candidates:
                     continue
+                next_jobs = NextJobs(tuple(j for j in next_jobs.held if j.id not in on_several), next_jobs.candidates)
                 # Jobs beyond the cap are ignored: a long queue is not mapped in full.
                 # Held jobs beyond the same bound are not considered for reservations.
                 next_jobs = NextJobs(next_jobs.held[:_PREPARE_CANDIDATES], next_jobs.candidates[:_PREPARE_CANDIDATES])
