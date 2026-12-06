@@ -65,9 +65,11 @@ function serve(entries: QueueTodoEntry[]) {
   );
 }
 
+let client: QueryClient;
 async function openPanel() {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   rtlRender(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <MemoryRouter><ToastProvider><QueueTodoLauncher /></ToastProvider></MemoryRouter>
     </QueryClientProvider>,
   );
@@ -114,5 +116,23 @@ describe('Escape in the To do panel', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(await screen.findByRole('button', { name: 'Scan a spool QR' })).toBeInTheDocument();
     expect(panel()).toBeInTheDocument();
+  });
+});
+
+describe('the To do panel emptied under an open dialog', () => {
+  it('stays, with the dialog, until the dialog closes', async () => {
+    serve([entry({ kind: 'plate_changer_empty', plate_capacity: 12 })]);
+    await openPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Refilled / Emptied' }));
+    expect(screen.getByText(/The count goes back to 12/)).toBeInTheDocument();
+    // Elsewhere the changer was refilled: the next list is empty.
+    server.use(http.get('/api/v1/queue/todo', () => HttpResponse.json({ count: 0, groups: [] })));
+    await client.invalidateQueries({ queryKey: ['queue-todo'] });
+    await waitFor(() => expect(client.getQueryData<QueueTodo>(['queue-todo'])?.count).toBe(0));
+    expect(panel()).toBeInTheDocument();
+    expect(screen.getByText(/The count goes back to 12/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(panel()).toBeNull());
+    expect(screen.queryByRole('button', { name: /To do: / })).toBeNull();
   });
 });
