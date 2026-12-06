@@ -559,6 +559,14 @@ const IDENTICAL_TO_EN_ALLOWED = {
   pl: new Set(PL_COGNATES),
 };
 
+const EXTRA_PLURAL_RE = /^(.*)_(zero|two|few|many)$/;
+
+// A plural form of a key whose _other form en has (en itself needs only _one/_other).
+function isExtraPluralForm(key, enKeys) {
+  const match = EXTRA_PLURAL_RE.exec(key);
+  return !!match && enKeys.has(`${match[1]}_other`);
+}
+
 // Pure comparison logic, exported so tests can verify each failure mode
 // without going through file IO or the TypeScript parser.
 // Input:  locales = { code: Map<leafKey, leafString> }  (must contain 'en')
@@ -577,7 +585,9 @@ export function compareLocales(locales) {
     if (code === 'en') continue;
     const keys = new Set(map.keys());
     const missing = [...enKeys].filter((k) => !keys.has(k)).sort();
-    const extra = [...keys].filter((k) => !enKeys.has(k)).sort();
+    // CLDR plural forms en has no use for (ru/pl/uk "few"/"many") are not
+    // extra: i18next picks them for a count, next to the _one/_other en has.
+    const extra = [...keys].filter((k) => !enKeys.has(k) && !isExtraPluralForm(k, enKeys)).sort();
     add(`${code}: missing keys vs en`, missing);
     add(`${code}: extra keys vs en`, extra);
   }

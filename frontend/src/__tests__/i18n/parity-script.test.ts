@@ -47,6 +47,22 @@ describe('compareLocales (parity-script self-test)', () => {
     expect(hasReport(result.reports, 'zh-CN: extra keys vs en', 'a.stray')).toBe(true);
   });
 
+  it('accepts the few/many plural forms of a key en has an _other form of', () => {
+    const result = compareLocales({
+      en: toMap({ 'n_one': '{{count}} job', 'n_other': '{{count}} jobs' }),
+      ru: toMap({ 'n_one': '{{count}} задание', 'n_few': '{{count}} задания', 'n_many': '{{count}} заданий', 'n_other': '{{count}} задания' }),
+    });
+    expect(result.failed).toBe(false);
+  });
+
+  it('still flags a few/many form of a key en has no plural of', () => {
+    const result = compareLocales({
+      en: toMap({ 'a.b': 'x' }),
+      ru: toMap({ 'a.b': 'y', 'a.b_few': 'z' }),
+    });
+    expect(hasReport(result.reports, 'ru: extra keys vs en', 'a.b_few')).toBe(true);
+  });
+
   it('flags placeholder mismatch (missing placeholder in translation)', () => {
     const result = compareLocales({
       en: toMap({ greeting: 'Hello {{name}}!' }),
