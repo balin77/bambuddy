@@ -159,4 +159,34 @@ describe('Print anyway per printer in the To do list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Print Anyway: P1S right' }));
     await waitFor(() => expect(calls).toEqual(['?printer_id=2']));
   });
+
+  // A job with printer alternatives (#671) cannot be bound to a printer: the
+  // backend marks it short only, but names no printer for it.
+  const alternatives: Job = { id: 31, name: 'Vase', can_start: true, short_only: true, short_only_printer_ids: [] };
+
+  it('starts a job that cannot be bound without a printer, in an "Any <model>" entry with pictures', async () => {
+    const calls = recordStarts(31);
+    render(<QueueTodoList todo={modelEntry([alternatives], [left])} />);
+    fireEvent.click(screen.getByTestId('todo-print-anyway'));
+    await waitFor(() => expect(calls).toEqual(['']));
+  });
+
+  it('starts a job that cannot be bound without a printer, in an entry listing several printers', async () => {
+    const calls = recordStarts(31);
+    render(<QueueTodoList todo={modelEntry([alternatives], [left, right], false)} />);
+    expect(screen.getAllByTestId('todo-print-anyway')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('todo-print-anyway'));
+    await waitFor(() => expect(calls).toEqual(['']));
+  });
+
+  it("starts a job that cannot be bound without a printer, in a printer's own entry", async () => {
+    const calls = recordStarts(31);
+    const todo = modelEntry([alternatives], [left]);
+    todo.groups[0] = { ...todo.groups[0], printer_id: 1, printer_name: 'P1S left', target_model: null };
+    todo.groups[0].entries[0] = { ...todo.groups[0].entries[0], printers: [], ams_pictures: undefined, ams_picture: pictureOf(1, 'P1S left') };
+    render(<QueueTodoList todo={todo} />);
+    expect(screen.getAllByTestId('todo-print-anyway')).toHaveLength(1);
+    fireEvent.click(screen.getByTestId('todo-print-anyway'));
+    await waitFor(() => expect(calls).toEqual(['']));
+  });
 });

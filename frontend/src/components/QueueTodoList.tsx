@@ -402,23 +402,17 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
     : listedPrinters;
 
   // "Print anyway" (#3659) is offered per printer: for the jobs that are held
-  // on that printer only because spools are short, and that the caller may
-  // start. A job without a printer (`printerId` null) is judged over all of
-  // them, and a job of a printer's own group stays on its printer. The start
-  // asks the same "Insufficient filament" question as the queue row.
-  const printAnyway = (printerId: number | null, printerName?: string) => {
-    const offered = jobs.filter((j) => j.can_start && (
-      printerId == null
-        ? !!j.short_only
-        : (j.short_only_printer_ids ?? []).includes(printerId) || (printerId === group.printer_id && !!j.short_only)
-    ));
+  // on that printer only because spools are short (`short_only_printer_ids`),
+  // and that the caller may start; such a job is started on that printer (an
+  // "Any <model>" job is bound to it, a pinned job accepts its own). A job
+  // that waits only for short spools but cannot be bound to a printer (one
+  // with printer alternatives, #671), or a job of an entry that names no
+  // printer, is started without one. The start asks the same "Insufficient
+  // filament" question as the queue row.
+  const anywayButtons = (key: string, offered: typeof jobs, startOn: number | undefined, printerName?: string) => {
     if (entry.kind !== 'load_filament' || offered.length === 0) return null;
-    // A job is started on the printer the button is for: an "Any <model>" job
-    // is bound to it (also in a printer's own entry, which can hold model jobs
-    // next to pinned ones); a pinned job accepts its own printer.
-    const startOn = printerId ?? undefined;
     return (
-      <div key={printerId ?? 'any'} className="flex flex-wrap gap-2 min-w-0">
+      <div key={key} className="flex flex-wrap gap-2 min-w-0">
         {offered.map((job) => {
           const what = [offered.length > 1 ? job.name : '', printerName ?? ''].filter(Boolean).join(' \u00b7 ');
           const label = what
@@ -443,6 +437,20 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
       </div>
     );
   };
+  const printAnyway = (printerId: number, printerName?: string) =>
+    anywayButtons(
+      `printer-${printerId}`,
+      jobs.filter((j) => j.can_start && (j.short_only_printer_ids ?? []).includes(printerId)),
+      printerId,
+      printerName,
+    );
+  // `all`: every job short only, for an entry that names no printer.
+  const printAnywayUnbound = (all: boolean) =>
+    anywayButtons(
+      'unbound',
+      jobs.filter((j) => j.can_start && !!j.short_only && (all || (j.short_only_printer_ids ?? []).length === 0)),
+      undefined,
+    );
   // A load entry of several held jobs lists each with what it misses.
   const jobsWithFilaments = entry.kind === 'load_filament' && jobs.length > 1 && jobs.some((j) => (j.filaments ?? []).length > 0);
   const jobLabel = jobs.length > 2
@@ -686,14 +694,16 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
         {/* A job that waits only for a short spool has no Start (#3659). A
             printer's own entry has one button per job; an "Any <model>" entry
             has them under the picture of the printer shown, or, without
-            pictures, one per listed printer, named when there are several. */}
+            pictures, one per listed printer, named when there are several.
+            A job that cannot be bound to a printer has one of its own. */}
         {group.printer_id != null
           ? printAnyway(group.printer_id)
           : pictures.length > 0
             ? null
             : modelPrinters.length > 0
               ? modelPrinters.map((p) => printAnyway(p.id, modelPrinters.length > 1 ? p.name : undefined))
-              : printAnyway(null)}
+              : printAnywayUnbound(true)}
+        {(group.printer_id != null || pictures.length > 0 || modelPrinters.length > 0) && printAnywayUnbound(false)}
       </div>
       {showRefillConfirm && entry.plate_capacity != null && (
         <ConfirmModal

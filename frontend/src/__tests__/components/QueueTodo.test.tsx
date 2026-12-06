@@ -256,7 +256,8 @@ describe('QueueTodoList', () => {
         target_model: null,
         entries: [{
           kind: 'load_filament',
-          jobs,
+          // A pinned job held only by short spools names its printer, as the backend sends it.
+          jobs: jobs.map((j) => ({ ...j, short_only_printer_ids: j.short_only ? [2] : [] })),
           filaments: [{ type: 'PLA', color: '#CC0000', color_name: 'Lava Red', no_stock: false, short: true, required_grams: 40, short_trays: [{ ams_id: 0, tray_id: 1, remaining_grams: 12 }] }],
           printers: [],
           detail: null,
