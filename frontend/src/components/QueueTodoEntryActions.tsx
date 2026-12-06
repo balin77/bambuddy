@@ -79,11 +79,25 @@ export function JobActions({ jobs, canMove, overlayZIndex }: JobActionsProps) {
   const mayEdit = editGate.allowed;
   const [editing, setEditing] = useState<PrintQueueItem | null>(null);
   // Owner and file of a job are not in the To do list: read from the queue.
-  const { data: queue } = useQuery({
-    queryKey: ['queue', 'todo-jobs'],
+  // The layout's own poll (every 5 s) keeps this key fresh; a job added or
+  // edited elsewhere is not missing here for the app's default minute.
+  const pendingQuery = {
+    queryKey: ['queue', 'pending'],
     queryFn: () => api.getQueue(undefined, 'pending'),
-    enabled: mayEdit,
-  });
+    staleTime: 5 * 1000,
+  };
+  const { data: queue } = useQuery({ ...pendingQuery, enabled: mayEdit });
+  // Edit opens the job as it is on the server now: saving writes the dialog's values back, so an outdated copy would undo a newer edit.
+  const openEdit = async (id: number) => {
+    let fresh: PrintQueueItem[] | undefined;
+    try {
+      fresh = await queryClient.fetchQuery({ ...pendingQuery, staleTime: 0 });
+    } catch {
+      fresh = queue;
+    }
+    const item = fresh?.find((q) => q.id === id);
+    if (item && canModify('queue', 'update', item.created_by_id)) setEditing(item);
+  };
   // Without the permission the buttons are drawn greyed out from the entry's own jobs.
   const items: { id: number; name: string; item: PrintQueueItem | null }[] = mayEdit
     ? jobs
@@ -108,7 +122,7 @@ export function JobActions({ jobs, canMove, overlayZIndex }: JobActionsProps) {
             <button
               key={`${entry.id}-${kind}`}
               type="button"
-              onClick={() => entry.item && setEditing(entry.item)}
+              onClick={() => entry.item && openEdit(entry.id)}
               disabled={!mayEdit}
               title={!mayEdit ? t('queueTodo.actions.noPermissionEdit') : undefined}
               className={buttonClass}

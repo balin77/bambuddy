@@ -357,6 +357,42 @@ describe('What is open when its source goes away', () => {
     expect(screen.queryByTestId('spool-form-modal')).toBeNull();
   });
 
+  it('shows Edit for a job added elsewhere after the list was read (the key the layout polls)', async () => {
+    perms.granted = new Set(['queue:update_all']);
+    const other = { ...queueItem, id: 78 } as PrintQueueItem;
+    vi.spyOn(api, 'getQueue').mockResolvedValue([queueItem]);
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    rtlRender(wrap(<JobActions jobs={[job, { id: 78, name: 'Other' }]} canMove />));
+    await screen.findByRole('button', { name: 'Edit job' });
+    expect(screen.getAllByRole('button', { name: /^Edit job/ })).toHaveLength(1);
+    // The layout's poll refreshes ['queue', 'pending']: the list follows at once, not after the default minute.
+    client.setQueryData(['queue', 'pending'], [queueItem, other]);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /^Edit job: / })).toHaveLength(2));
+  });
+
+  it('opens Edit with the job as it is on the server now, not as it was read before', async () => {
+    perms.granted = new Set(['queue:update_all']);
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    rtlRender(wrap(<JobActions jobs={[job]} canMove />));
+    const edit = await screen.findByRole('button', { name: 'Edit job' });
+    const newer = { ...queueItem, notes: 'edited elsewhere' } as PrintQueueItem;
+    vi.spyOn(api, 'getQueue').mockResolvedValue([newer]);
+    fireEvent.click(edit);
+    await screen.findByTestId('print-modal');
+    expect(printModalProps.mock.lastCall![0].queueItem).toMatchObject({ notes: 'edited elsewhere' });
+  });
+
+  it('opens nothing when the job is gone on the server by the time Edit is pressed', async () => {
+    perms.granted = new Set(['queue:update_all']);
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    rtlRender(wrap(<JobActions jobs={[job]} canMove />));
+    const edit = await screen.findByRole('button', { name: 'Edit job' });
+    vi.spyOn(api, 'getQueue').mockResolvedValue([]);
+    fireEvent.click(edit);
+    await waitFor(() => expect(api.getQueue).toHaveBeenCalled());
+    expect(screen.queryByTestId('print-modal')).toBeNull();
+  });
+
   it('does not open the edit dialog again when the job comes back', async () => {
     perms.granted = new Set(['queue:update_all']);
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -364,10 +400,10 @@ describe('What is open when its source goes away', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Edit job' }));
     await screen.findByTestId('print-modal');
     vi.spyOn(api, 'getQueue').mockResolvedValue([]);
-    await client.invalidateQueries({ queryKey: ['queue', 'todo-jobs'] });
+    await client.invalidateQueries({ queryKey: ['queue', 'pending'] });
     await waitFor(() => expect(screen.queryByTestId('print-modal')).toBeNull());
     vi.spyOn(api, 'getQueue').mockResolvedValue([queueItem]);
-    await client.invalidateQueries({ queryKey: ['queue', 'todo-jobs'] });
+    await client.invalidateQueries({ queryKey: ['queue', 'pending'] });
     await screen.findByRole('button', { name: 'Edit job' });
     expect(screen.queryByTestId('print-modal')).toBeNull();
   });
