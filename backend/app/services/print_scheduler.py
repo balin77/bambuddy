@@ -1854,6 +1854,8 @@ class PrintScheduler:
         # swapped in when the pass ends; None outside a pass.
         self._filament_holds: dict[int, list[FilamentHold]] = {}
         self._pass_holds: dict[int, list[FilamentHold]] | None = None
+        # Jobs a route changed while a pass ran: what that pass noted about them is stale (``forget_job``).
+        self._forgotten_jobs: set[int] = set()
         # Where each job in the loaded-filament-first wait stands, swapped the same way (#3587, #3615).
         self._filament_priorities: dict[int, tuple[str, int | None]] = {}
         self._pass_priorities: dict[int, tuple[str, int | None]] | None = None
@@ -2292,6 +2294,32 @@ class PrintScheduler:
     def filament_holds_snapshot(self) -> dict[int, list[FilamentHold]]:
         """Copy of the filament holds recorded by the last queue pass (#3615)."""
         return {item_id: list(holds) for item_id, holds in self._filament_holds.items()}
+
+    def forget_job(self, item_id: int) -> None:
+        """Drop what the last pass noted for a job that was edited, started or removed (#3615).
+
+        The "To do" list reads these records between passes, so an edit would
+        otherwise show the old colour, or a job moved to another printer would
+        still be held on the old one, for up to a pass. The next pass writes
+        what is true now. A pass already running read the job before the
+        change: whatever it records for it is dropped when it ends.
+        """
+        stale_printers = {hold.printer_id for hold in self._filament_holds.pop(item_id, ())}
+        self._filament_priorities.pop(item_id, None)
+        for printer_id, entries in list(self._prepare.items()):
+            kept = tuple(entry for entry in entries if entry.item_id != item_id)
+            if len(kept) != len(entries):
+                stale_printers.add(printer_id)
+                if kept:
+                    self._prepare[printer_id] = kept
+                else:
+                    del self._prepare[printer_id]
+        # A kept hint or prepare memo knows the job only by its signature.
+        for printer_id in stale_printers:
+            self._hint_memo.pop(printer_id, None)
+            self._hint_memo.pop((printer_id, "prepare"), None)
+        if self._pass_holds is not None:
+            self._forgotten_jobs.add(item_id)
 
     def filament_priorities_snapshot(self) -> dict[int, tuple[str, int | None]]:
         """Copy of the priority states recorded by the last queue pass (#3587, #3615)."""
@@ -3307,6 +3335,15 @@ class PrintScheduler:
                 slot_hints = {**self._slot_hints, **slot_hints}
                 prepare = {**self._prepare, **prepare}
                 power_failed |= self._power_failed_pinned
+            for item_id in self._forgotten_jobs:
+                holds.pop(item_id, None)
+                priorities.pop(item_id, None)
+                prepare = {
+                    pid: kept
+                    for pid, entries in prepare.items()
+                    if (kept := tuple(e for e in entries if e.item_id != item_id))
+                }
+            self._forgotten_jobs.clear()
             self._filament_holds = holds
             self._filament_priorities = priorities
             self._slot_hints = slot_hints

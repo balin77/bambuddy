@@ -1490,6 +1490,12 @@ def build_todo(
     # of nothing else: no printer-state entry, hold, line or picture.
     trashed_jobs = [job for job in jobs if job.source_trashed]
     jobs = [job for job in jobs if not job.source_trashed]
+    # The holds come from the scheduler's last pass: one recorded on another
+    # printer than the one a pinned job is bound to now (it was moved) is stale.
+    holds = {
+        job.id: [h for h in holds.get(job.id, []) if job.pinned_id is None or h.printer_id in (None, job.pinned_id)]
+        for job in jobs
+    }
 
     def group_for(printer_id: int | None, model_key: str | None, model_label: str | None, index: int) -> _Group:
         key = ("p", printer_id) if printer_id is not None else ("m", model_key)

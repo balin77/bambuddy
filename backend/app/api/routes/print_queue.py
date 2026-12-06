@@ -2216,6 +2216,7 @@ async def bulk_update_queue_items(
         require_clear_plate_permission(actor)
 
     updated_count = 0
+    updated_ids: list[int] = []
     skipped_count = 0
     validates_billing_fields = "cost_center_id" in update_data or "estimated_cost" in update_data
 
@@ -2296,8 +2297,10 @@ async def bulk_update_queue_items(
         for field, value in item_update_data.items():
             setattr(item, field, value)
         updated_count += 1
+        updated_ids.append(item.id)
 
     await db.commit()
+    _forget_todo_records(updated_ids)
 
     logger.info("Bulk updated %s queue items, skipped %s", updated_count, skipped_count)
     return PrintQueueBulkUpdateResponse(
@@ -2856,6 +2859,7 @@ async def cancel_batch(
 
     for _cancelled_id in cancelled_ids:
         _scheduler.notify_dispatch_cancelled(_cancelled_id)
+    _forget_todo_records(cancelled_ids)
 
     return {"message": f"Batch cancelled, {cancelled_count} pending items cancelled"}
 
@@ -3181,6 +3185,7 @@ async def update_queue_item(
         setattr(item, field, value)
 
     await db.commit()
+    _forget_todo_records([item_id])
     await db.refresh(item, ["archive", "printer", "library_file", "created_by", "batch"])
 
     logger.info("Updated queue item %s", item_id)
@@ -3265,6 +3270,18 @@ def _notify_dispatch_cancelled(item_ids: list[int]) -> None:
         _scheduler.notify_dispatch_cancelled(item_id)
 
 
+def _forget_todo_records(item_ids: Iterable[int]) -> None:
+    """Drop what the scheduler noted for these jobs once their change is committed (#3615).
+
+    The "To do" list reads the scheduler's last pass: after an edit, a move,
+    a start or a removal it would show the old state until the next pass.
+    """
+    from backend.app.services.print_scheduler import scheduler as _scheduler
+
+    for item_id in item_ids:
+        _scheduler.forget_job(item_id)
+
+
 @router.delete("/{item_id}")
 async def delete_queue_item(
     item_id: int,
@@ -3307,6 +3324,7 @@ async def delete_queue_item(
     if not keep_as_cancelled:
         await _refresh_batches_after_delete(db, [batch_id])
     _notify_dispatch_cancelled([item_id])
+    _forget_todo_records([item_id])
 
     if keep_as_cancelled:
         logger.info("Kept queue item %s as cancelled — last source for its batch order plate", item_id)
@@ -3481,6 +3499,7 @@ async def cancel_queue_item(
     from backend.app.services.print_scheduler import scheduler as _scheduler
 
     _scheduler.notify_dispatch_cancelled(item_id)
+    _forget_todo_records([item_id])
 
     logger.info("Cancelled queue item %s", item_id)
     return {"message": "Queue item cancelled"}
@@ -3824,6 +3843,7 @@ async def start_queue_item(
     if user is not None and item.created_by_id is None:
         item.created_by_id = user.id
     await db.commit()
+    _forget_todo_records([item_id])
     await db.refresh(item, ["archive", "printer", "library_file", "created_by", "batch"])
 
     logger.info(
