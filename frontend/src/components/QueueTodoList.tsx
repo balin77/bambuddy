@@ -387,8 +387,12 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   const hasPicture = picture !== null || pictures.length > 0;
   // The printer of an "Any <model>" entry whose picture is shown: the first
   // one until another is picked. Its picture brings the filaments it misses,
-  // which can differ from the entry's (#3726).
+  // which can differ from the entry's (#3726). Once the user works in the
+  // picture (a slot menu, the picker, the scanner), the printer shown is
+  // kept: a refetch that puts another printer first would otherwise switch
+  // the picture and throw away what is open in it.
   const [pickedPrinter, setPickedPrinter] = useState<number | null>(null);
+  const keepShown = (printerId: number) => setPickedPrinter((current) => current ?? printerId);
   const shownPicture = pictures.find((p) => p.printer_id === pickedPrinter) ?? pictures[0] ?? null;
   const filaments = shownPicture?.filaments ?? entry.filaments;
   const listedPrinters = entry.kind === 'load_filament' && group.printer_id == null ? entry.printers : [];
@@ -633,7 +637,9 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
             // The title already names the one printer there is.
             nameSingle={!(modelPrinters.length === 1 && modelPrinters[0].id === pictures[0].printer_id)}
             renderPicture={(p, shown) => (
-              <PictureWithActions picture={p} filaments={shown} overlayZIndex={overlayZIndex} />
+              <div onPointerDownCapture={() => keepShown(p.printer_id)} onFocusCapture={() => keepShown(p.printer_id)}>
+                <PictureWithActions picture={p} filaments={shown} overlayZIndex={overlayZIndex} />
+              </div>
             )}
             // For the printer shown: none on a printer that lacks a filament.
             renderActions={(p) => printAnyway(p.printer_id)}
@@ -707,6 +713,23 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   );
 }
 
+// A key per entry of a group that stays with the entry across refetches:
+// entries are sorted by kind, so one that appears or goes above (a plate to
+// clear when a print ends, a paused print resumed) must not hand its
+// position, and with it the open picker, scanner or dialog, to another entry.
+// A printer's group has one entry of a kind; an "Any <model>" group can have
+// several load entries, told apart by their jobs.
+function entryKeys(group: QueueTodoGroup): string[] {
+  const seen = new Map<string, number>();
+  return group.entries.map((entry) => {
+    const firstJob = group.printer_id == null && entry.jobs.length > 0 ? Math.min(...entry.jobs.map((j) => j.id)) : null;
+    const base = firstJob == null ? entry.kind : `${entry.kind}-job${firstJob}`;
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return n === 0 ? base : `${base}-${n}`;
+  });
+}
+
 interface QueueTodoListProps {
   todo: QueueTodo | undefined;
   // Closes a surrounding panel when a link is followed.
@@ -740,11 +763,11 @@ export function QueueTodoList({ todo, onNavigate, onOpenQueue, overlayZIndex }: 
           </h3>
           {group.entries.length > 0 && (
             <ul className="divide-y divide-bambu-dark-tertiary">
-              {group.entries.map((entry, i) => (
+              {entryKeys(group).map((key, i) => (
                 <EntryRow
-                  key={`${entry.kind}-${i}`}
+                  key={key}
                   group={group}
-                  entry={entry}
+                  entry={group.entries[i]}
                   onNavigate={onNavigate}
                   onOpenQueue={onOpenQueue}
                   onStart={(id, printerId) => startMutation.mutate({ id, printerId })}
