@@ -22,6 +22,7 @@ KIND_PLATE_CLEAR = "plate_clear"
 KIND_PLATE_CHANGER_EMPTY = "plate_changer_empty"
 KIND_SENSOR_INTERLOCK = "sensor_interlock"
 KIND_POWER_ON_FAILED = "power_on_failed"
+KIND_SOURCE_TRASHED = "source_trashed"
 KIND_LOAD_FILAMENT = "load_filament"
 KIND_START_STAGED = "start_staged"
 
@@ -39,6 +40,7 @@ _KIND_ORDER = (
     KIND_PLATE_CHANGER_EMPTY,
     KIND_SENSOR_INTERLOCK,
     KIND_POWER_ON_FAILED,
+    KIND_SOURCE_TRASHED,
     KIND_LOAD_FILAMENT,
     KIND_START_STAGED,
 )
@@ -340,6 +342,20 @@ class TodoJob:
     # Whether Start can bind a model job to one of its printers. Not a job with
     # printer alternatives (#671): its printer is chosen with its file.
     pinnable: bool = True
+    # The job's own library file is in the trash: the scheduler holds it (it
+    # would fail at dispatch) and it takes part in no other entry or picture.
+    source_trashed: bool = False
+
+
+def item_source_trashed(item) -> bool:
+    """Whether the file a queue item prints is in the library trash.
+
+    ``_start_print`` reads the archive first and the library file only when
+    there is no archive, so a trashed library file matters only then. A
+    cross-model job (#671) has no file of its own, its variants are looked at
+    by the scheduler's candidate list. ``item.library_file`` must be loaded.
+    """
+    return item.archive_id is None and item.library_file is not None and item.library_file.deleted_at is not None
 
 
 CAUSE_RUNOUT_AMS = "runout_ams"
@@ -1470,6 +1486,10 @@ def build_todo(
     slot_hints = slot_hints or {}
     groups: dict[tuple, _Group] = {}
     index_of = {job.id: i for i, job in enumerate(jobs)}
+    # A job whose source file is in the trash is listed on its own and is part
+    # of nothing else: no printer-state entry, hold, line or picture.
+    trashed_jobs = [job for job in jobs if job.source_trashed]
+    jobs = [job for job in jobs if not job.source_trashed]
 
     def group_for(printer_id: int | None, model_key: str | None, model_label: str | None, index: int) -> _Group:
         key = ("p", printer_id) if printer_id is not None else ("m", model_key)
@@ -1546,6 +1566,13 @@ def build_todo(
         )
         for job in waiting:
             add(group, KIND_PRINT_PAUSED, (), job)
+
+    # Jobs that cannot go anywhere before their file is restored, in the group
+    # a load entry of theirs would stand in.
+    for job in trashed_jobs:
+        if job.pinned_id is not None and job.pinned_id not in printers:
+            continue
+        add(group_for(job.pinned_id, job.model_key, job.model_label, index_of[job.id]), KIND_SOURCE_TRASHED, (), job)
 
     # Printer-state entries, one per printer, listing the jobs that could go there.
     printer_kinds: list[tuple[str, int, str | None]] = []

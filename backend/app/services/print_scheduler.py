@@ -91,6 +91,7 @@ from backend.app.services.queue_todo import (
     PrepareEntry,
     SlotHint,
     TodoFilament,
+    item_source_trashed,
     merge_todo_filaments,
     priority_state,
     settled_hint,
@@ -671,6 +672,9 @@ def _candidates_for(item: PrintQueueItem) -> list[_ModelCandidate]:
         for v in ordered
     ]
 
+
+# Why a job whose library file was trashed waits; the To do list shows it as its own entry.
+_SOURCE_TRASHED_REASON = "Source file is in the library trash — restore it or remove the job"
 
 # Why a job for any printer of a model waits when every free one's last print
 # failed. The queue page matches it to offer Resume for the model.
@@ -3811,6 +3815,17 @@ class PrintScheduler:
                 return creator_scopes[user_id]
 
             for item in items:
+                # A job whose file is in the library trash could only fail at
+                # dispatch. Held before anything looks for a printer or a
+                # filament, so it records no hold, no unknown filament and no
+                # prepare line; the "To do" list lists it on its own. The
+                # reason is written once (hold_item skips an unchanged one), so
+                # the notification is sent once, and it clears itself on restore.
+                if item_source_trashed(item):
+                    await hold_item(item, _SOURCE_TRASHED_REASON)
+                    skip_reasons["source_trashed"] = skip_reasons.get("source_trashed", 0) + 1
+                    continue
+
                 # Check scheduled time first (scheduled_time is stored in UTC from ISO string)
                 if item.scheduled_time:
                     sched = item.scheduled_time
@@ -4750,12 +4765,14 @@ class PrintScheduler:
             # result alone.
             if self._pass_slot_hints is not None and self._pass_prepare is not None:
                 shared: dict[str, Any] = {}
+                # A job held for its trashed file takes no part in either step.
+                todo_items = [it for it in items if not item_source_trashed(it)]
                 hint_memo: dict[Any, tuple[tuple, Any]] = {}
                 prepare_memo: dict[Any, tuple[tuple, Any]] = {}
                 if self._pass_holds:
                     try:
                         async with db.begin_nested():
-                            hints, hint_memo = await self._compute_slot_hints(db, items, self._pass_holds, shared)
+                            hints, hint_memo = await self._compute_slot_hints(db, todo_items, self._pass_holds, shared)
                         # Only after the savepoint went through: a step that was
                         # rolled back must not leave a memo behind.
                         self._pass_slot_hints.update(hints)
@@ -4768,7 +4785,7 @@ class PrintScheduler:
                 try:
                     async with db.begin_nested():
                         prepare, prepare_memo = await self._compute_prepare(
-                            db, items, self._pass_holds or {}, shared, self._pass_slot_hints
+                            db, todo_items, self._pass_holds or {}, shared, self._pass_slot_hints
                         )
                     self._pass_prepare.update(prepare)
                 except Exception as e:

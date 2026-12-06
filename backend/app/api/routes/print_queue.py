@@ -92,6 +92,7 @@ from backend.app.services.queue_todo import (
     TodoFilament,
     TodoJob,
     build_todo,
+    item_source_trashed,
     paused_info_from_status,
     todo_filament_from_requirement,
 )
@@ -713,6 +714,8 @@ def _enrich_response(item: PrintQueueItem) -> PrintQueueItemResponse:
                         response.filament_used_grams = plate_meta.filament_used_grams
                     if plate_meta.bed_type:
                         response.bed_type = plate_meta.bed_type
+    if item_source_trashed(item):
+        response.library_file_trashed = True
     if item.library_file:
         response.library_file_name = _library_display_name(item.library_file)
         response.library_file_thumbnail = item.library_file.thumbnail_path
@@ -1187,7 +1190,7 @@ async def queue_todo(
                 PrintArchive.id, PrintArchive.deleted_at, PrintArchive.print_name, PrintArchive.filename
             ),
             selectinload(PrintQueueItem.library_file).load_only(
-                LibraryFile.id, LibraryFile.filename, LibraryFile.file_metadata
+                LibraryFile.id, LibraryFile.filename, LibraryFile.file_metadata, LibraryFile.deleted_at
             ),
             selectinload(PrintQueueItem.variants).selectinload(PrintQueueVariant.library_file),
         )
@@ -1259,6 +1262,7 @@ async def queue_todo(
                 bool(item.manual_start),
                 can_start,
                 pinnable=not item.variants,
+                source_trashed=item_source_trashed(item),
             )
         )
 

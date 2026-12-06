@@ -279,6 +279,9 @@ class PrintQueueItemResponse(BaseModel):
     # endpoints (#1348 follow-up). Frontends can render a "source deleted"
     # badge based on this flag.
     archive_deleted: bool = False
+    # True when the job prints a library file that is in the trash: the
+    # scheduler holds it until the file is restored or the job removed.
+    library_file_trashed: bool = False
     library_file_name: str | None = None  # Name of library file (if library_file_id is set)
     library_file_thumbnail: str | None = None  # Thumbnail of library file
     printer_name: str | None = None
@@ -794,6 +797,7 @@ class QueueTodoEntry(BaseModel):
         "start_staged",
         "sensor_interlock",
         "power_on_failed",
+        "source_trashed",
     ]
     jobs: list[QueueTodoJob]
     filaments: list[QueueTodoFilament] = []
