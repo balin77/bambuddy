@@ -121,7 +121,7 @@ async function chooseAssign(label = 'A3') {
 }
 
 beforeEach(() => {
-  perms.granted = new Set(['inventory:update', 'inventory:create', 'printers:filament']);
+  perms.granted = new Set(['inventory:update', 'printers:filament']);
   perms.hide = false;
 });
 
@@ -501,33 +501,19 @@ describe('the spools of the inventory inside the entry', () => {
     expect(screen.getByTestId('todo-slot-menu-hint')).toBeInTheDocument();
   });
 
-  it('offers scanning a spool QR (same slot) and a new spool with inventory:create', async () => {
+  it('offers scanning a spool QR (same slot) and a new spool with inventory:update', async () => {
     await open();
     expect(screen.getByRole('button', { name: 'Scan a spool QR' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add new spool' })).toBeInTheDocument();
   });
 
-  it('greys the new spool out without inventory:create but keeps scanning', async () => {
-    perms.granted = new Set(['inventory:update']);
+  it('offers neither assigning nor a new spool with inventory:create alone (the server needs inventory:update)', async () => {
+    perms.granted = new Set(['inventory:create', 'printers:filament']);
     setup();
     renderActions();
-    await chooseAssign();
-    await screen.findByTestId('todo-assign-picker');
-    const add = screen.getByRole('button', { name: 'Add new spool' });
-    expect(add).toBeDisabled();
-    expect(add).toHaveAttribute('title', 'You do not have permission to add spools');
-    expect(screen.getByRole('button', { name: 'Scan a spool QR' })).toBeInTheDocument();
-  });
-
-  it('leaves the new spool out without inventory:create when the hide option is on', async () => {
-    perms.granted = new Set(['inventory:update']);
-    perms.hide = true;
-    setup();
-    renderActions();
-    await chooseAssign();
-    await screen.findByTestId('todo-assign-picker');
+    await openSlotMenu();
+    expect(screen.getByRole('menuitem', { name: 'Assign Spool' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Add new spool' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Scan a spool QR' })).toBeEnabled();
   });
 
   it('scanning shows the scanner in the entry and Back returns to the list', async () => {

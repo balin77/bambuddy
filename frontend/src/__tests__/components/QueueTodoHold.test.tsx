@@ -297,7 +297,7 @@ describe('Add spool in an "Any model" entry', () => {
   });
 
   it('pins the printer shown when it is used, so a refetch does not switch it', async () => {
-    perms.granted = new Set(['inventory:create']);
+    perms.granted = new Set(['inventory:update']);
     const { rerender } = renderList(todoOf([pic(1, 'A1 Links'), pic(2, 'A1 rechts')]));
     fireEvent.pointerDown(await screen.findByRole('button', { name: 'Add spool' }));
     rerender(todoOf([pic(2, 'A1 rechts'), pic(1, 'A1 Links')]));

@@ -13,7 +13,7 @@ import { ToastProvider } from '../../contexts/ToastContext';
 import { server } from '../mocks/server';
 import type { QueueTodoPicture, QueueTodoPictureSlot } from '../../api/client';
 
-const granted = new Set(['inventory:update', 'inventory:create', 'printers:filament', 'queue:read_all']);
+const granted = new Set(['inventory:update', 'printers:filament', 'queue:read_all']);
 
 vi.mock('../../contexts/AuthContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../contexts/AuthContext')>();

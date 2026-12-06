@@ -43,7 +43,6 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
   const { showToast } = useToast();
   const gate = usePermissionGate();
   const assignGate = gate('inventory:update');
-  const createGate = gate('inventory:create');
   const configureGate = gate('printers:filament');
   const canAssign = assignGate.allowed;
   // Slots are kept by key: the list refetches and hands over new objects.
@@ -170,9 +169,8 @@ export function PictureWithActions({ picture, filaments, overlayZIndex }: Pictur
               }}
               wanted={wanted}
               spoolmanEnabled={spoolmanOn}
-              onNewSpool={createGate.render && !spoolmanOn ? () => setCreating(true) : undefined}
-              newSpoolDisabled={!createGate.allowed}
-              newSpoolDisabledTitle={t('queueTodo.assign.noPermissionCreate')}
+              // The server lets inventory:update create a spool (not inventory:create), as it does assigning one.
+              onNewSpool={!spoolmanOn ? () => setCreating(true) : undefined}
               // What the assign did is said by its toast, above the To do panel.
               onDone={() => {
                 setTarget(null);

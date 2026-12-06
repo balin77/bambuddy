@@ -1,6 +1,6 @@
 /**
  * The dialogs an entry opens (#3726): set up the slot (printers:filament) and
- * a new spool (inventory:create), above the To do panel.
+ * a new spool (inventory:update), above the To do panel.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor, fireEvent, render as rtlRender } from '@testing-library/react';
@@ -11,7 +11,7 @@ import { ToastProvider } from '../../contexts/ToastContext';
 import { server } from '../mocks/server';
 import type { QueueTodoPicture } from '../../api/client';
 
-const granted = new Set(['inventory:update', 'inventory:create', 'printers:filament', 'queue:read_all']);
+const granted = new Set(['inventory:update', 'printers:filament', 'queue:read_all']);
 
 vi.mock('../../contexts/AuthContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../contexts/AuthContext')>();

@@ -155,7 +155,8 @@ const rgbaOf = (color: string) => (/^#[0-9a-f]{6}$/i.test(color) ? `${color.slic
 // inventory only: with Spoolman the spools are made there.
 export function AddSpoolActions({ filaments, main, overlayZIndex }: { filaments: QueueTodoFilament[]; main: boolean; overlayZIndex?: string }) {
   const { t } = useTranslation();
-  const createGate = usePermissionGate()('inventory:create');
+  // The server creates a spool with inventory:update, not inventory:create.
+  const createGate = usePermissionGate()('inventory:update');
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState<QueueTodoFilament | null>(null);
   const { data: spoolman } = useQuery({

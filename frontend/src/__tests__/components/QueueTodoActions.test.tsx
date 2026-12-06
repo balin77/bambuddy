@@ -244,7 +244,7 @@ describe('Edit job and Move to another printer', () => {
 
 describe('Add spool', () => {
   it('refreshes the list once the spool is created', async () => {
-    perms.granted = new Set(['inventory:create']);
+    perms.granted = new Set(['inventory:update']);
     const invalidate = renderList([noStock]);
     fireEvent.click(await screen.findByRole('button', { name: 'Add spool' }));
     await screen.findByTestId('spool-form-modal');
@@ -254,7 +254,7 @@ describe('Add spool', () => {
   });
 
   it('opens the new-spool form started with the filament', async () => {
-    perms.granted = new Set(['inventory:create']);
+    perms.granted = new Set(['inventory:update']);
     renderList([noStock]);
     fireEvent.click(await screen.findByRole('button', { name: 'Add spool' }));
     await screen.findByTestId('spool-form-modal');
@@ -265,7 +265,7 @@ describe('Add spool', () => {
     });
   });
 
-  it('is greyed out without inventory:create, with the reason', async () => {
+  it('is greyed out without inventory:update, with the reason', async () => {
     vi.spyOn(api, 'getSpoolmanStatus').mockResolvedValue({ enabled: false, connected: false } as never);
     renderList([noStock]);
     const add = await screen.findByRole('button', { name: 'Add spool' });
@@ -273,7 +273,14 @@ describe('Add spool', () => {
     expect(add).toHaveAttribute('title', 'You do not have permission to add spools');
   });
 
-  it('is absent without inventory:create when the hide option is on', async () => {
+  it('is greyed out with inventory:create alone: the server needs inventory:update', async () => {
+    perms.granted = new Set(['inventory:create']);
+    vi.spyOn(api, 'getSpoolmanStatus').mockResolvedValue({ enabled: false, connected: false } as never);
+    renderList([noStock]);
+    expect(await screen.findByRole('button', { name: 'Add spool' })).toBeDisabled();
+  });
+
+  it('is absent without inventory:update when the hide option is on', async () => {
     perms.hide = true;
     vi.spyOn(api, 'getSpoolmanStatus').mockResolvedValue({ enabled: false, connected: false } as never);
     renderList([noStock]);
@@ -282,7 +289,7 @@ describe('Add spool', () => {
   });
 
   it('is absent with Spoolman', async () => {
-    perms.granted = new Set(['inventory:create']);
+    perms.granted = new Set(['inventory:update']);
     vi.spyOn(api, 'getSpoolmanStatus').mockResolvedValue({ enabled: true, connected: true } as never);
     renderList([noStock]);
     await waitFor(() => expect(api.getSpoolmanStatus).toHaveBeenCalled());
@@ -291,7 +298,7 @@ describe('Add spool', () => {
 
   it('is absent on an entry whose filament is in stock', async () => {
     // (missing from the printer, but there is a spool to load)
-    perms.granted = new Set(['inventory:create']);
+    perms.granted = new Set(['inventory:update']);
     renderList([inStock]);
     await waitFor(() => expect(screen.getByTestId('todo-entry-load_filament')).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Add spool' })).toBeNull();
@@ -300,7 +307,7 @@ describe('Add spool', () => {
 
 describe('a sensor interlock', () => {
   it('stays a hint with the link, whatever is granted', () => {
-    perms.granted = new Set(['smart_plugs:read', 'smart_plugs:control', 'queue:update_all', 'inventory:create']);
+    perms.granted = new Set(['smart_plugs:read', 'smart_plugs:control', 'queue:update_all', 'inventory:update']);
     renderList([interlock]);
     expect(screen.getByText('Enclosure Door')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open printer' })).toBeInTheDocument();
@@ -344,7 +351,7 @@ describe('What is open when its source goes away', () => {
   );
 
   it('does not open the new-spool form again when the missing filament comes back', async () => {
-    perms.granted = new Set(['inventory:create']);
+    perms.granted = new Set(['inventory:update']);
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const filaments = noStock.filaments;
     const view = rtlRender(wrap(<AddSpoolActions filaments={filaments} main />));
