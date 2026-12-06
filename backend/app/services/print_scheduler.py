@@ -2699,7 +2699,9 @@ class PrintScheduler:
         stored mapping and creator) are mapped once.
         """
         status, slots, running = inputs
-        needed = set(running)
+        # The running print's trays and their backup peers (AMS filament backup
+        # switches to one of them): a Load entry must not take either out (#3640).
+        needed = self._prepare_reserved(status, slots, running)
         degraded = False
         unknown_job_ids: list[int] = []
         planned: dict[tuple, tuple[set[int], bool]] = {}
