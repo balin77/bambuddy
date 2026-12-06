@@ -5664,8 +5664,10 @@ class PrintScheduler:
                                for filament lacks, by printer id, as notification
                                filaments (#3641). Filled where ``holds_out`` is: a
                                printer passed over for filament that the reason
-                               leaves out (a colour mismatch behind a "Busy") is not
-                               in it.
+                               leaves out (a colour mismatch on a printer that is
+                               printing, behind a "Busy") is not in it. An idle
+                               printer that lacks a forced colour is named next to
+                               a "Busy" printer that has it, and is in it.
             wake_fits_out: A set the caller owns. Each switched-off printer whose last known
                            filament fits the job, and that a plug can power on, is added (#3725):
                            the wake step would take it, so it is not waiting for filament.
@@ -5700,6 +5702,8 @@ class PrintScheduler:
         missing_todo: dict[int, list[TodoFilament]] = {}
         # Printers that are only short on filament (#3587): in the list as well.
         short_ids: set[int] = set()
+        # Connected printers that are not printing, checked for the job's filament.
+        idle_ids: set[int] = set()
         candidates: list[tuple[int, int]] = []  # (printer_id, color_match_count)
         names_by_id = {p.id: p.name for p in printers}
         # The first eligible printer that is short on filament, kept in case
@@ -5809,6 +5813,8 @@ class PrintScheduler:
                         continue
                 printers_busy.append(printer.name)
                 continue
+
+            idle_ids.add(printer.id)
 
             # Validate filament compatibility if required types are specified
             if required_filament_types:
@@ -5939,45 +5945,53 @@ class PrintScheduler:
                 names_and_missing = [f"{name} (needs {', '.join(missing)})" for name, missing in entries]
                 return f"Waiting for filament: {'; '.join(names_and_missing)}"
 
+            # A printer that has the forced colour but is busy, offline (Bambuddy
+            # switches it on by itself, #2876), out after a refused upload or
+            # without a plate resolves by itself: the job starts there once it is
+            # free. Named below as such.
+            self_resolving = bool(printers_busy or printers_offline or printers_refused or printers_plate_empty)
+
             # Filament/color mismatch is most actionable - show first
-            if force_overrides and not pref_overrides:
-                # All mismatches are force-color failures — use descriptive message only;
-                # but only if there are no busy printers that DO have the matching color.
-                # If a printer has the right color but is busy, surface "Busy" instead so
-                # the user knows the job will start automatically once that printer is free.
-                # Same for a printer that is merely offline: Bambuddy switches that one on
-                # by itself, so the job is not actually waiting on anybody to change a
-                # spool (#2876 — offline printers reach this list now that a switched-off
-                # printer's own filament is read).
-                if not printers_busy and not printers_offline and not printers_refused and not printers_plate_empty:
-                    if colour_missing:
-                        all_missing = sorted({c for _, cols in colour_missing for c in cols})
-                        marked_todo: set[TodoFilament] = set()
-                        all_missing = await self._mark_out_of_stock(
-                            db, all_missing, entry_overrides, out_of_stock, marked_todo
+            if force_overrides and not pref_overrides and not self_resolving:
+                # All mismatches are force-color failures and no printer resolves
+                # by itself: use the descriptive message only.
+                if colour_missing:
+                    all_missing = sorted({c for _, cols in colour_missing for c in cols})
+                    marked_todo: set[TodoFilament] = set()
+                    all_missing = await self._mark_out_of_stock(
+                        db, all_missing, entry_overrides, out_of_stock, marked_todo
+                    )
+                    flag_no_stock({n for n, _ in colour_missing}, marked_todo)
+                    if out_of_stock_filaments is not None:
+                        out_of_stock_filaments.extend(
+                            f
+                            for f in _stock_notification_filaments(sorted(marked_todo, key=str))
+                            if f not in out_of_stock_filaments
                         )
-                        flag_no_stock({n for n, _ in colour_missing}, marked_todo)
-                        if out_of_stock_filaments is not None:
-                            out_of_stock_filaments.extend(
-                                f
-                                for f in _stock_notification_filaments(sorted(marked_todo, key=str))
-                                if f not in out_of_stock_filaments
-                            )
-                        if holds_out is not None:
-                            holds_out.update(missing_todo)
-                        publish_notice(missing_todo)
-                        no_match = f"No matching material/color. Waiting on {', '.join(all_missing)}"
-                        if short_only:
-                            no_match += f" | {_waiting_clause(short_only)}"
-                        return None, no_match
-                    reasons.append(_waiting_clause(short_only))
-                elif short_only:
-                    reasons.append(_waiting_clause(short_only))
-                # else: fall through — the self-resolving entries are appended below
+                    if holds_out is not None:
+                        holds_out.update(missing_todo)
+                    publish_notice(missing_todo)
+                    no_match = f"No matching material/color. Waiting on {', '.join(all_missing)}"
+                    if short_only:
+                        no_match += f" | {_waiting_clause(short_only)}"
+                    return None, no_match
+                reasons.append(_waiting_clause(short_only))
             else:
-                if force_overrides:
+                named = printers_missing_filament
+                named_ids: set[int] = set(missing_todo)
+                if force_overrides and not pref_overrides:
+                    # A forced-colour job with a printer that resolves by itself:
+                    # the idle printers that lack the colour are still named, next
+                    # to the "Busy" below, and are filament waits for the "To do"
+                    # list. Leaving them out hid the idle printer the colour could
+                    # be loaded on behind a busy one that has it. A colour mismatch
+                    # on a printer that is printing or off stays out, as before.
+                    idle_names = {names_by_id[pid] for pid in idle_ids}
+                    named = [(n, m) for n, m in printers_missing_filament if n in idle_names]
+                    named_ids = {pid for pid in missing_todo if pid in idle_ids}
+                if force_overrides and named:
                     marked_list: list[tuple[str, list[str]]] = []
-                    for name, missing in printers_missing_filament:
+                    for name, missing in named:
                         marked_todo = set()
                         marked_list.append(
                             (
@@ -5992,11 +6006,12 @@ class PrintScheduler:
                                 for f in _stock_notification_filaments(sorted(marked_todo, key=str))
                                 if f not in out_of_stock_filaments
                             )
-                    printers_missing_filament = marked_list
-                reasons.append(_waiting_clause(printers_missing_filament))
+                    named = marked_list
+                if named:
+                    reasons.append(_waiting_clause(named))
                 if holds_out is not None:
-                    holds_out.update(missing_todo)
-                publish_notice(missing_todo)
+                    holds_out.update({pid: todo for pid, todo in missing_todo.items() if pid in named_ids})
+                publish_notice(named_ids)
         if holds_out is not None and short_ids:
             # A printer that is only short is a filament wait too, whichever
             # clause words it above (#3587, #3615).
