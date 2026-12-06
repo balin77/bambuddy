@@ -35,6 +35,7 @@ from backend.app.models.printer import Printer
 from backend.app.models.scheduled_drying import ScheduledDrying
 from backend.app.models.settings import Settings
 from backend.app.models.smart_plug import SmartPlug
+from backend.app.models.spool import Spool
 from backend.app.models.spool_assignment import SpoolAssignment
 from backend.app.models.spoolman_slot_assignment import SpoolmanSlotAssignment
 from backend.app.schemas.settings import (
@@ -2091,6 +2092,7 @@ class PrintScheduler:
         # same job and printer (another variant, a previous-print retry, the
         # low-filament move). Cleared with the requirement memo.
         self._unmatched_memo: dict[tuple, list[str]] = {}
+        self._assignment_memo: dict[int, list] = {}
         # Inventory stock for this pass (#3590), read lazily by `_stock_entries`;
         # a one-tuple so "not read yet" and "unknown" (None) differ.
         self._stock_memo: tuple[list[StockEntry] | None] | None = None
@@ -3378,6 +3380,42 @@ class PrintScheduler:
             filaments = [todo_filament_from_requirement(r) for r in unmatched]
         return filaments
 
+    async def _assignment_signature(self, db: AsyncSession, item: PrintQueueItem) -> list | None:
+        """The spools assigned to a short job's printer, with their weights (#3615).
+
+        A shortfall is computed from them, not from the trays the printer
+        reports: a spool assigned or a weight corrected changes it while the
+        slots stay the same. One read per printer and pass; None for a job that
+        is not short.
+        """
+        if not item.filament_short or not item.printer_id:
+            return None
+        if (cached := self._assignment_memo.get(item.printer_id)) is not None:
+            return cached
+        try:
+            internal = await db.execute(
+                select(SpoolAssignment.ams_id, SpoolAssignment.tray_id, Spool.id, Spool.label_weight, Spool.weight_used)
+                .join(Spool, SpoolAssignment.spool_id == Spool.id)
+                .where(SpoolAssignment.printer_id == item.printer_id)
+            )
+            external = await db.execute(
+                select(
+                    SpoolmanSlotAssignment.ams_id,
+                    SpoolmanSlotAssignment.tray_id,
+                    SpoolmanSlotAssignment.spoolman_spool_id,
+                ).where(SpoolmanSlotAssignment.printer_id == item.printer_id)
+            )
+            signature = [
+                sorted([list(row) for row in internal.all()], key=str),
+                sorted([list(row) for row in external.all()], key=str),
+            ]
+        except Exception as e:
+            # The slots alone decide, as before.
+            logger.debug("Queue item %s: spool assignments not read: %s", item.id, e)
+            return None
+        self._assignment_memo[item.printer_id] = signature
+        return signature
+
     async def _recheck_carried_hold(
         self, db: AsyncSession, item: PrintQueueItem, printer_name: str
     ) -> list[TodoFilament] | None:
@@ -3397,7 +3435,13 @@ class PrintScheduler:
             if (inputs := self._slot_hint_inputs(item.printer_id)) is None:
                 return None
             signature = json.dumps(
-                [item.waiting_reason, item.filament_short, item.filament_overrides, inputs[1]],
+                [
+                    item.waiting_reason,
+                    item.filament_short,
+                    item.filament_overrides,
+                    inputs[1],
+                    await self._assignment_signature(db, item),
+                ],
                 sort_keys=True,
                 default=str,
             )
@@ -3477,6 +3521,7 @@ class PrintScheduler:
         # Scoped to one pass: a file re-sliced between ticks must be re-read.
         self._filament_req_memo.clear()
         self._unmatched_memo.clear()
+        self._assignment_memo.clear()
         self._stock_memo = None
         self._unmatched_todo_memo.clear()
         self._unmatched_req_memo.clear()
