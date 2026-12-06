@@ -54,6 +54,7 @@ import type {
 } from './types';
 import { DEFAULT_PRINT_OPTIONS, DEFAULT_SCHEDULE_OPTIONS } from './types';
 import { NumberInput } from '../NumberInput';
+import { SlotPickerLayerContext, slotPickerLayerFor } from './slotPickerLayer';
 import { hasGcodeSnippets, useUiSettings } from '../../hooks/useUiSettings';
 
 /** Same filament: type ignoring case, colour as RRGGBB ignoring `#`, case and alpha. */
@@ -2441,6 +2442,8 @@ export function PrintModal({
   }, [assignmentMode, targetModel, printers, selectedPrinters, DUAL_NOZZLE_MODELS]);
 
   return (
+    // The slot lists open above this dialog, wherever it is stacked (#3726).
+    <SlotPickerLayerContext.Provider value={slotPickerLayerFor(overlayZIndex)}>
     <div
       className={`fixed inset-0 bg-black/70 flex items-center justify-center ${overlayZIndex} p-4`}
       onClick={isSubmitting ? undefined : onClose}
@@ -3022,6 +3025,7 @@ export function PrintModal({
         />
       )}
     </div>
+    </SlotPickerLayerContext.Provider>
   );
 }
 

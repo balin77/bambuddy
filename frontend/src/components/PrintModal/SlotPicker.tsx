@@ -1,7 +1,8 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check } from 'lucide-react';
 import { FilamentSwatch } from '../FilamentSwatch';
+import { SlotPickerLayerContext } from './slotPickerLayer';
 
 /**
  * One-line filament picker that can show a colour, which a `<select>` cannot.
@@ -93,6 +94,7 @@ export function SlotPicker({
   className = '',
   exactMatchLabel,
 }: SlotPickerProps) {
+  const layer = useContext(SlotPickerLayerContext);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [coords, setCoords] = useState<{ top: number; left: number; minWidth: number; maxWidth: number } | null>(null);
@@ -323,8 +325,9 @@ export function SlotPicker({
             id={listId}
             role="listbox"
             aria-label={ariaLabel}
-            className="fixed z-[60] max-h-60 overflow-y-auto rounded-lg border border-bambu-dark-tertiary bg-bambu-dark-secondary p-1 shadow-xl"
+            className="fixed max-h-60 overflow-y-auto rounded-lg border border-bambu-dark-tertiary bg-bambu-dark-secondary p-1 shadow-xl"
             style={{
+              zIndex: layer,
               top: coords?.top ?? -9999,
               left: coords?.left ?? -9999,
               width: 'max-content',
