@@ -51,3 +51,15 @@ i18n. Jeder Fund wurde gegen den Code geprüft, bevor er gefixt wurde.
 | Picker eines Modell-Eintrags geht verloren, wenn sein erster Auftrag den Eintrag verlässt | bewusst: der Eintrag ist dann ein anderer; ein Schlüssel nach Position könnte den Picker dem falschen Eintrag geben | – |
 | Spoolman-Gewicht nicht in der Signatur; Bestandszählung ohne Variante; Startfrage nach geleerter Liste; Escape bei Tab und Panel gleichzeitig | gering oder gewollt, nicht gefixt | – |
 | Toasts unter Dialogen im Panel | falsch (dritte Meldung): Panel `fixed z-[61]` bildet einen Stapelkontext | – |
+
+## Runde 4
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| Modell-übergreifender Auftrag (#671) wird wegen einer einzigen Alternative im Papierkorb nie mehr gedruckt (Folge des Papierkorb-Halts aus F5) | echt, ernst, gefixt | `17cef39a1` |
+| Farb-Rückfrage im Picker verschwindet bei einem Nachladen unbeantwortet | echt, gefixt | `69d4ad279` |
+| Add spool / New spool prüfen `inventory:create`, der Server verlangt `inventory:update` (schon auf `farm`) | echt, gefixt | `2fae25818` |
+| „Stop“ lässt sich während der Statusprüfung ein zweites Mal bestätigen | echt, gefixt | `f373bb8da` |
+| Abgebrochener Stop (Druck läuft wieder) ohne Rückmeldung | echt, gefixt (Hinweis-Toast, neuer Schlüssel in 16 Sprachen) | `d35ddf85a` |
+| Slot-Einrichtung bei inzwischen gesperrtem Slot | wie auf der Druckerkarte, nicht gefixt | – |
+| Escape schliesst mehrere offene Picker; Slot-Menü hält die Liste; Configure nach früherem Ladefehler; Edit ohne Meldung, wenn der Auftrag weg ist; Bestandszählung ohne Variante; häufigeres Neu-Lesen während eines Drucks | gering, nicht gefixt | – |
