@@ -49,6 +49,10 @@ export function useStartQueueItem(overlayZIndex?: string) {
         setMissing({ itemId: variables.id, printerId: variables.printerId, missing: (error.detail?.missing ?? []) as string[] });
         return;
       }
+      // A refused answer to a question ends it: the question would offer the
+      // same start again, and the toast says what went wrong.
+      setShort(null);
+      setMissing(null);
       // The translated failure, plus the backend's own reason when it sent
       // a plain-string detail with a 4xx (not a structured or server error).
       const base = t('queue.toast.startFailed');

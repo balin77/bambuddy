@@ -68,4 +68,38 @@ describe('useStartQueueItem', () => {
     await waitFor(() => expect(screen.queryByText('Insufficient filament')).toBeNull());
     expect(calls).toEqual(['', '?skip_filament_check=true']);
   });
+
+  it.each([
+    ['not found', 404, 'Queue item not found'],
+    ['already being dispatched', 409, 'Item is being dispatched'],
+  ])('closes the shortage question when its answer is refused (%s), the toast says why', async (_name, status, detail) => {
+    server.use(
+      http.post('/api/v1/queue/14/start', ({ request }) =>
+        new URL(request.url).searchParams.get('skip_filament_check')
+          ? HttpResponse.json({ detail }, { status })
+          : shortage(),
+      ),
+    );
+    renderStarter();
+    fireEvent.click(screen.getByRole('button', { name: 'start' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print Anyway' }));
+    expect(await screen.findByText(/Failed to start print/)).toBeInTheDocument();
+    // Left open it would offer the same start again.
+    expect(screen.queryByText('Insufficient filament')).toBeNull();
+  });
+
+  it('closes the missing-filament question when its answer is refused', async () => {
+    server.use(
+      http.post('/api/v1/queue/14/start', ({ request }) =>
+        new URL(request.url).searchParams.get('skip_filament_check')
+          ? HttpResponse.json({ detail: 'Item is not pending' }, { status: 400 })
+          : HttpResponse.json({ detail: { code: 'unmatched_filament', message: 'x', missing: ['PETG Black'] } }, { status: 409 }),
+      ),
+    );
+    renderStarter();
+    fireEvent.click(screen.getByRole('button', { name: 'start' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print Anyway' }));
+    expect(await screen.findByText(/Failed to start print/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Print Anyway' })).toBeNull();
+  });
 });
