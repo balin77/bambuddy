@@ -160,3 +160,16 @@ def test_the_response_schema_carries_the_printers():
 
     jobs = [j for g in parsed["groups"] for e in g["entries"] for j in e["jobs"]]
     assert [j["short_only_printer_ids"] for j in jobs] == [[1]]
+
+
+def test_a_printer_the_entry_does_not_list_is_offered_print_anyway_too():
+    # The entry lists printer 1 (it lacks the colour); printer 2 only has a short
+    # spool and is reached through the job's other printers (a picture only).
+    holds = {1: [FilamentHold(1, 1, "P1S", (MISSING,)), FilamentHold(1, 2, "P1S", (SHORT,))]}
+
+    entries = _load_entries([_job()], holds)
+
+    (entry,) = entries
+    assert [p["id"] for p in entry["printers"]] == [1]
+    (job,) = entry["jobs"]
+    assert (job["short_only_printer_ids"], job["can_start"]) == ([2], True)

@@ -1645,6 +1645,15 @@ def build_todo(
         entry["_filaments"] = fils
         entry["_by_printer"] = by_printer
         entry["_others"] = others
+        # The job's other printers get a picture only, but "Print anyway" is
+        # offered wherever it is short alone, so they count too.
+        for job, _fils in bundle.jobs:
+            more_short = sorted(pid for pid in _short_only_printers(job, holds.get(job.id, [])) if pid in others)
+            if not more_short:
+                continue
+            listed_job = next(j for j in entry["jobs"] if j["id"] == job.id)
+            listed_job["short_only_printer_ids"] = sorted({*listed_job["short_only_printer_ids"], *more_short})
+            listed_job["can_start"] = job.can_start
         # In queue order: the next job's filaments first.
         known = {_identity(f) for f in fils}
         waiting = [f for f in unique_filaments(*(f for _j, f in bundle.more)) if _identity(f) not in known]
