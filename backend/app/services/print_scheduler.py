@@ -1837,6 +1837,7 @@ class PrintScheduler:
         self._check_interval = 30  # seconds
         # Set by a user action the "To do" list shows the result of (#3615): the loop
         # then runs its next pass now instead of at the end of the interval.
+        # Replaced at the start of ``run()``: an Event binds to the loop that first waits on it.
         self._wake_event = asyncio.Event()
         # After a pass that actually dispatched something, loop again almost
         # immediately instead of sleeping the full interval (#2555). A dispatch
@@ -2132,6 +2133,7 @@ class PrintScheduler:
     async def run(self):
         """Main loop - check queue every interval."""
         self._running = True
+        self._wake_event = asyncio.Event()
         logger.info("Print scheduler started")
 
         await self._clear_stale_dispatch_claims(at_startup=True)

@@ -90,3 +90,17 @@ def test_forget_job_wakes_the_scheduler():
     assert not scheduler._wake_event.is_set()
     scheduler.forget_job(41)
     assert scheduler._wake_event.is_set()
+
+
+def test_the_loop_runs_in_a_second_event_loop_of_the_same_process():
+    """The wake event is made by ``run()``: one made earlier is bound to the first loop that waited on it."""
+    scheduler = PrintScheduler()
+    scheduler._check_interval = 0.01
+
+    async def run_once():
+        passes: list[float] = []
+        await _run_loop(scheduler, passes, 0.05, wake_after=None)
+        return passes
+
+    assert asyncio.run(run_once())
+    assert asyncio.run(run_once()), "the second loop's run() died on the first loop's event"
