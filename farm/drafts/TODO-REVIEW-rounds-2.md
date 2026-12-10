@@ -190,3 +190,20 @@ Statt der Flickregel für „Offline“ (Runden 6 und 7) merkt sich jeder feste 
 Wunsch des Nutzers während der Runde: Überschrift einer „Any“-Gruppe nennt den Drucker, wenn alle Einträge nur nach ihm fragen (`3ee3be4e1`).
 
 Tests nach der Runde: Backend-Auswahl 3027 bestanden, To-do-Frontend 20 Dateien, 309 Tests bestanden.
+
+## Runde 9
+
+Nach `6b46212f9` und den Überschrift-Commits. Reviewer AG–AJ.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)/(d) Gemerkte Meldungen eines Auftrags, der während eines Drucks nie „Busy“ zeigt (Datei im Papierkorb), blieben stehen und unterdrückten die nächste Platte, auch die eines anderen Auftrags (Regression aus `5fcdeff9d`) | echt, ernst, gefixt: druckt der Drucker, sind die Meldungen seiner Aufträge erledigt; Bearbeiten oder Verschieben fragt neu | `ec85e7cde` |
+| (d) Nach Neustart in der Plattenwartezeit und kurzem Verbindungsabbruch die Platte noch einmal gemeldet | gering, gefixt: unveränderte Forderung zählt als gemeldet | `ec85e7cde` |
+| (a)/(b) Start-Prüfung eines festen Auftrags nahm die gespeicherte Zuordnung, wie sie ist; der Druck selbst verwirft eine unpassende und füllt Lücken | echt, ernst, gefixt: dieselbe Zuordnung wie beim Versand | `ec85e7cde` |
+| (b) „Print anyway“ für eine knappe Spule übersprang die Frage nach fehlendem Filament | echt, ernst, gefixt: fehlendes Filament wird zuerst gefragt | `ec85e7cde` |
+| (b) Prüfung auch für vorgemerkte Aufträge (manual_start) | gering, gefixt: nur nicht vorgemerkte | `ec85e7cde` |
+| (c) Überschrift „Any <Modell>“ nannte den Drucker, obwohl er eine eigene Gruppe hat oder ein Auftrag einen anderen Drucker anbietet | echt, gefixt; Name ist ein Link zur Druckerkarte | `b31c7d6a9` |
+| (c) Überschrift wechselt zwischen Modell und Drucker, wenn ein zweiter Drucker hinzukommt | gering, gewollt | – |
+| (b) Zeitfenster zwischen Prüfung und Schreiben beim Start | gering, wie bisher (Prüfung des Versandanspruchs direkt vor dem Schreiben) | – |
+
+Tests nach der Runde: Backend-Auswahl 3061 bestanden, 1 Fehler aus dem Zwischenstand (Startroute ohne Rücksetzen des Druckers) danach gefixt; alle Start-Tests 912 bestanden. To-do-Frontend 21 Dateien, 310 Tests bestanden.
