@@ -322,8 +322,10 @@ export function PrintModal({
     if (isCrossModel) {
       return 'model';
     }
-    // Initialize from queue item if editing with target_model
-    if (mode === 'edit-queue-item' && queueItem?.target_model) {
+    // Initialize from queue item if editing with target_model. A model job
+    // bound to one printer by "Print anyway" keeps both fields until it goes
+    // out: it is edited as a job on that printer, or saving would unbind it.
+    if (mode === 'edit-queue-item' && queueItem?.target_model && queueItem.printer_id == null) {
       return 'model';
     }
     return resumedSettings?.assignmentMode ?? 'printer';

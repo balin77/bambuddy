@@ -3147,10 +3147,12 @@ async def update_queue_item(
                     "This job has printer alternatives — remove them before assigning a printer or model",
                 )
 
-    # Cannot specify both printer_id and target_model
+    # Cannot specify both printer_id and target_model. A model job bound to a
+    # printer by "Print anyway" has both until it goes out: an edit that
+    # touches neither keeps that binding.
     new_printer_id = update_data.get("printer_id", item.printer_id)
     new_target_model = update_data.get("target_model", item.target_model)
-    if new_printer_id and new_target_model:
+    if new_printer_id and new_target_model and ("printer_id" in update_data or "target_model" in update_data):
         raise HTTPException(400, "Cannot specify both printer_id and target_model")
 
     # Validate new printer_id if being changed (and not None)
