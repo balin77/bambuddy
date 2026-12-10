@@ -519,6 +519,42 @@ def _asks_nothing_new(waiting_reason: str) -> bool:
     return all(p.startswith("Busy:") or p.endswith(_REFUSED_UPLOAD_TAIL) for p in parts)
 
 
+_NEEDS = re.compile(r"\(needs (.*)\)$")
+
+
+def _what_wait_asks(waiting_reason: str) -> str:
+    """A model job's reason without the printers that change from pass to pass.
+
+    What the user has to do is the same whichever of two printers lacking the
+    same colour stands idle in a pass, so it is told once (#3641): the busy
+    printers, the printer names in front of a filament they need and the
+    priority suffix are left out.
+    """
+    body = _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY)
+    asks: list[str] = []
+    for part in (p.strip() for p in body.split(" | ")):
+        if part.startswith("Busy:"):
+            continue
+        if part.startswith(_FILAMENT_WAIT_PREFIX):
+            entries = part[len(_FILAMENT_WAIT_PREFIX) :].split("; ")
+            needs = sorted({m.group(1) if (m := _NEEDS.search(e)) else e for e in entries})
+            part = _FILAMENT_WAIT_PREFIX + "; ".join(needs)
+        asks.append(part)
+    return " | ".join(asks)
+
+
+def _without_busy_short(waiting_reason: str) -> str:
+    """The reason as it reads without the short spool of a busy printer.
+
+    A pinned job's reason names a short spool next to "Busy" while its printer
+    prints (`hold_busy_short`); without that part it is busy only. Any other
+    reason comes back as it is.
+    """
+    parts = [p.strip() for p in waiting_reason.split(" | ")]
+    rest = [p for p in parts if not p.startswith(_FILAMENT_WAIT_PREFIX)]
+    return " | ".join(rest) if rest and len(rest) < len(parts) else waiting_reason
+
+
 # How long a printer whose upload was put back stays out of dispatch (#3210).
 # The first window matches the FTP client's own handshake cool-off, so the
 # retry lands after the client would talk to the printer again anyway. Each
@@ -3790,6 +3826,8 @@ class PrintScheduler:
             # is taken and nothing is broken. Only the cases that would read wrong
             # as a plain "Busy" are recorded here; the rest fall back to it.
             item_hold_reasons: dict[int, str] = {}
+            # The reason told this pass for each printer (`hold_item`).
+            told_for_printer: dict[int, str] = {}
 
             # Names and models for the printers this pass may have to write a
             # waiting reason about, read once rather than per skip per tick. The
@@ -3844,12 +3882,21 @@ class PrintScheduler:
                 if item.waiting_reason == reason:
                     return
                 # Busy-only and empty are the same thing here: neither is the
-                # queue asking the user for anything.
-                was_asking = bool(item.waiting_reason) and not self._is_busy_only(item.waiting_reason)
+                # queue asking the user for anything. Nor is a busy printer's
+                # short spool (`hold_busy_short`): that spool is told on its own.
+                was_asking = bool(item.waiting_reason) and not self._is_busy_only(
+                    _without_busy_short(item.waiting_reason)
+                )
                 item.waiting_reason = reason
                 await db.commit()
                 if not notify or not reason or was_asking or self._is_busy_only(reason):
                     return
+                # Jobs behind the first on a printer take its reason: one plate
+                # to confirm, or one printer to switch on, is told once.
+                if item.printer_id is not None:
+                    if told_for_printer.get(item.printer_id) == reason:
+                        return
+                    told_for_printer[item.printer_id] = reason
                 try:
                     job_name = await self._get_job_name(db, item)
                     entry = pinned_printers.get(item.printer_id) if item.printer_id else None
@@ -4798,9 +4845,9 @@ class PrintScheduler:
                             and not _asks_nothing_new(waiting_reason)
                             # The same wait coming back after a printer was busy
                             # for a while is not news (#3641): told once.
-                            and self._waiting_notified.get(item.id) != waiting_reason
+                            and self._waiting_notified.get(item.id) != _what_wait_asks(waiting_reason)
                         ):
-                            self._waiting_notified[item.id] = waiting_reason
+                            self._waiting_notified[item.id] = _what_wait_asks(waiting_reason)
                             job_name = await self._get_job_name(db, item)
                             await notification_service.on_queue_job_waiting(
                                 job_name=job_name,
