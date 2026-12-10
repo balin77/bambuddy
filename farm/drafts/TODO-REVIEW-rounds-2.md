@@ -148,3 +148,24 @@ Nach `b1e473bdd`. Reviewer U–X.
 | (d) Zwei Modell-Aufträge mit gleichem Wortlaut erreichen im selben Durchlauf Priorität: nur eine Prioritätsmeldung | gering, nicht gefixt (Spulen je einzeln gemeldet) | – |
 
 Tests nach der Runde: Backend-Auswahl 3016 bestanden, Frontend 129 Dateien, 2116 Tests bestanden.
+
+## Runde 7
+
+Nach `f2c2494cd`. Reviewer Y, Z, AA, AB.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Fester Auftrag ohne gespeicherte Slot-Zuordnung auf belegtem oder gesperrtem Drucker: die knappe, geladene Spule erschien zusätzlich als „nicht geladen“; „Print anyway“ verschwand, falsches „Out of Stock“ möglich (Regression aus `e0bef1886`) | echt, ernst, gefixt: die Zuordnung, die der Auftrag dort bekäme, wird berechnet (wie für die knappen Spulen) | `5e5bbf425` |
+| (b) „Print anyway“ für festen Auftrag ohne gespeicherte Zuordnung während der Plattenwartezeit: 200 „Released“ ohne Rückfrage, nichts übersprungen, nach „Plate is clear“ wieder gehalten | echt, ernst (kaputte Aktion), gefixt: die Start-Route fragt wie der Scheduler | `9f3783e2d` |
+| (d) Plattenwartezeit mit kurzem Verbindungsabbruch: Plattenmeldung bei jeder Wiederverbindung (Regression aus `0e13c785d`) | echt, ernst (Flut), gefixt: Rückkehr zur Forderung vor „Offline“ ist nicht neu | `5e5bbf425` |
+| (d) „Filament Out of Stock“ je Kopie eines Auftrags | echt, ernst (Flut), gefixt: einmal pro Drucker, Modell und Mangel je Durchlauf | `5e5bbf425` |
+| (d) Zweite Kopie auf derselben knappen Spule mit zusätzlich fehlendem Filament: fehlendes Filament nie gemeldet | echt, ernst, gefixt | `5e5bbf425` |
+| (c) Cross-Model-Grund mit abgelehntem Upload („P3 refused …“) wurde nicht getrennt, „Print anyway“ für druckenden Drucker auf der Warteschlangen-Seite | echt, ernst (selten), gefixt | `833632569` |
+| (b) Bearbeiten-Dialog machte aus einem gebundenen „Any“-Auftrag einen festen (Folge von `ae738b20d`) | echt, gering, gefixt: auf demselben Drucker gespeichert, bleibt die Bindung | `46d058dd7` |
+| (a) `_bound_at_start` wird nie geleert | gering (Speicher, sichere Richtung), nicht gefixt | – |
+| (c) Modell-Eintrag ohne AMS-Bilder: „Print anyway“ für „weitere“ Drucker fehlt | gering (fehlender Knopf, Bilder sind normal da), nicht gefixt | – |
+| (d) Nach Neustart in der Plattenwartezeit einmal „Out of Stock“ erneut | gering, wie die entschiedenen Neustart-Fälle | – |
+
+Tests nach der Runde: Backend-Auswahl 3022 bestanden, 1 fehlgeschlagen: `test_queue_todo_wake.py::test_wake_runs_a_pass_well_before_the_interval` (Zeitgrenze 1 s, 1,75 s gemessen, während parallel Vitest lief). Datei unverändert gegenüber `farm`, der Durchlauf ist im Test ein Mock; unter Last je 12 Wiederholungen auf `farm` und Branch alle grün. Frontend 130 Dateien, 2119 Tests bestanden.
+
+Der Nutzer hat erlaubt, über Runde 8 hinaus weitere Runden anzuhängen, bis eine Runde nichts Ernstes mehr findet.
