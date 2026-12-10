@@ -1439,6 +1439,7 @@ def build_todo(
     *,
     paused: Mapping[int, PausedInfo] | None = None,
     printer_models: Mapping[int, str | None] | None = None,
+    printing: Collection[int] = (),
 ) -> dict:
     """The response of GET /queue/todo.
 
@@ -1459,7 +1460,10 @@ def build_todo(
 
     Each job of a load entry names the entry's printers on which it is held
     only because spools are short (``short_only_printer_ids``): "Print anyway"
-    is offered for those, per printer.
+    is offered for those, per printer. Not on a printer in ``printing`` (one
+    that is printing now): the job would be bound there and print on the short
+    spool once the print ends, whatever is loaded by then. Such a job's entry
+    keeps its load entry, but offers no "Print anyway" there.
 
     A load entry also carries the AMS picture of its printer, ``ams_picture``
     (a model entry ``ams_pictures``, one per listed printer, the one that
@@ -1549,6 +1553,12 @@ def build_todo(
                 shown = [group.printer_id] if group.printer_id is not None else [p["id"] for p in entry["printers"]]
                 short_ids = _short_only_printers(job, holds.get(job.id, []))
                 short_on = sorted(pid for pid in shown if pid in short_ids or (short_only and pid == job.pinned_id))
+                # A printer that is printing is no place to print anyway, and the
+                # job is not started without one in its stead: it would go there.
+                held_here = {h.printer_id for h in holds.get(job.id, [])} & set(shown)
+                if short_only and held_here and held_here <= set(printing):
+                    short_only = False
+                short_on = [pid for pid in short_on if pid not in printing]
             entry["jobs"].append(
                 {
                     "id": job.id,
@@ -1654,7 +1664,9 @@ def build_todo(
         # The job's other printers get a picture only, but "Print anyway" is
         # offered wherever it is short alone, so they count too.
         for job, _fils in bundle.jobs:
-            more_short = sorted(pid for pid in _short_only_printers(job, holds.get(job.id, [])) if pid in others)
+            more_short = sorted(
+                pid for pid in _short_only_printers(job, holds.get(job.id, [])) if pid in others and pid not in printing
+            )
             if not more_short:
                 continue
             listed_job = next(j for j in entry["jobs"] if j["id"] == job.id)

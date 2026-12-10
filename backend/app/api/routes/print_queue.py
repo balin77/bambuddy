@@ -1164,6 +1164,18 @@ def _idle_printers(printer_ids: Iterable[int]) -> set[int]:
     return idle
 
 
+def _printing_printers(printer_ids: Iterable[int]) -> set[int]:
+    """The printers that are connected and printing: no "Print anyway" is offered there."""
+    from backend.app.services.print_scheduler import _ACTIVE_PRINT_STATES
+
+    printing = set()
+    for printer_id in printer_ids:
+        status = printer_manager.get_status(printer_id)
+        if status is not None and status.connected and status.state in _ACTIVE_PRINT_STATES:
+            printing.add(printer_id)
+    return printing
+
+
 @router.get("/todo", response_model=QueueTodoResponse)
 async def queue_todo(
     db: AsyncSession = Depends(get_db, scope="function"),
@@ -1352,6 +1364,7 @@ async def queue_todo(
         _idle_printers(printer_names),
         paused=paused,
         printer_models={row.id: row.model for row in printer_rows},
+        printing=_printing_printers(printer_names),
     )
 
 
