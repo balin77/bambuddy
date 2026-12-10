@@ -169,3 +169,24 @@ Nach `f2c2494cd`. Reviewer Y, Z, AA, AB.
 Tests nach der Runde: Backend-Auswahl 3022 bestanden, 1 fehlgeschlagen: `test_queue_todo_wake.py::test_wake_runs_a_pass_well_before_the_interval` (Zeitgrenze 1 s, 1,75 s gemessen, während parallel Vitest lief). Datei unverändert gegenüber `farm`, der Durchlauf ist im Test ein Mock; unter Last je 12 Wiederholungen auf `farm` und Branch alle grün. Frontend 130 Dateien, 2119 Tests bestanden.
 
 Der Nutzer hat erlaubt, über Runde 8 hinaus weitere Runden anzuhängen, bis eine Runde nichts Ernstes mehr findet.
+
+## Runde 8
+
+Nach `7a94ea133`. Reviewer AC–AF.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)/(b) Start eines festen Auftrags las den Merkspeicher des letzten Durchlaufs (Regression aus `9f3783e2d`): eine eben getauschte Spule galt als knapp, „Print anyway“ schaltete die Filamentprüfung dauerhaft ab | echt, ernst, gefixt: die Start-Prüfung rechnet frisch | `9db946e8a` |
+| (d) Neue Platte nach einem still durchgewarteten Druck und einem Verbindungsabbruch nie gemeldet (Regression aus `5e5bbf425`) | echt, ernst, gefixt | `5fcdeff9d` |
+| (d) Platte, die entstand, während die Datei im Papierkorb lag: nach dem Wiederherstellen nie gemeldet (älter) | echt, ernst, gefixt | `5fcdeff9d` |
+| (d) Während „Offline“ hinzugefügte Kopie meldet die Platte bei Rückkehr noch einmal | gering, gefixt | `5fcdeff9d` |
+| (d) „Out of Stock“ einmal pro Drucker und Filament auch für verschiedene Aufträge | gering (dieselbe Sache zu kaufen), nicht gefixt | – |
+| (c) „Print anyway“ auf Drucker mit leerem Plattenwechsler | gering, wie trocknender/gesperrter Drucker, nicht gefixt | – |
+| (c) Fehlgeschlagene Spulenzuweisung lädt die Liste nicht neu | gering, nicht gefixt | – |
+| (a) Mapping-Protokoll auf INFO | gering, gefixt (quiet) | `9db946e8a` |
+
+Statt der Flickregel für „Offline“ (Runden 6 und 7) merkt sich jeder feste Auftrag jetzt, was ihm seit dem letzten Druck seines Druckers gemeldet wurde; nur Neues wird gemeldet.
+
+Wunsch des Nutzers während der Runde: Überschrift einer „Any“-Gruppe nennt den Drucker, wenn alle Einträge nur nach ihm fragen (`3ee3be4e1`).
+
+Tests nach der Runde: Backend-Auswahl 3027 bestanden, To-do-Frontend 20 Dateien, 309 Tests bestanden.
