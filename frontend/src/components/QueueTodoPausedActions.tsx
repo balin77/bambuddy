@@ -60,7 +60,10 @@ export function PausedActions({ printerId, printerName, overlayZIndex }: PausedA
       showToast(t('printers.toast.printResumed'));
       refresh();
     },
-    onError: (error: Error) => showToast(error.message || t('printers.toast.failedToResumePrint'), 'error'),
+    onError: (error: Error) => {
+      showToast(error.message || t('printers.toast.failedToResumePrint'), 'error');
+      refresh();
+    },
   });
   const stop = useMutation({
     mutationFn: () => api.stopPrint(printerId),
@@ -68,7 +71,10 @@ export function PausedActions({ printerId, printerName, overlayZIndex }: PausedA
       showToast(t('printers.toast.printStopped'));
       refresh();
     },
-    onError: (error: Error) => showToast(error.message || t('printers.toast.failedToStopPrint'), 'error'),
+    onError: (error: Error) => {
+      showToast(error.message || t('printers.toast.failedToStopPrint'), 'error');
+      refresh();
+    },
   });
   if (!resumeGate.render && !stopGate.render) return null;
   const busy = resume.isPending || stop.isPending || checking;
