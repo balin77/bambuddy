@@ -12152,8 +12152,28 @@ class PrintScheduler:
             return None
 
     async def pinned_job_filament_deficit(self, db: AsyncSession, item: PrintQueueItem) -> list[FilamentDeficit]:
-        """The short spools of a pinned job on its printer, mapped as the scheduler would map it (#3659)."""
-        return await self._short_while_busy(db, item)
+        """The short spools of a pinned job on its printer, mapped as the scheduler would map it (#3659).
+
+        Called from a request, so nothing a pass remembered is read: the spools
+        may have been swapped since (as ``model_job_filament_deficit``).
+        """
+        if item.skip_filament_check or item.printer_id is None:
+            return []
+        self._filament_req_memo.clear()
+        try:
+            stored = json.loads(item.ams_mapping) if item.ams_mapping else None
+        except (json.JSONDecodeError, TypeError):
+            stored = None
+        try:
+            if isinstance(stored, list) and stored and not _mapping_is_all_unresolved(stored):
+                return await compute_deficit_for_queue_item(db, item) or []
+            mapping = await self._compute_ams_mapping_for_printer(db, item.printer_id, item, quiet=True)
+            if not mapping:
+                return []
+            return await compute_deficit_for_queue_item(db, item, printer_id=item.printer_id, ams_mapping=mapping) or []
+        except Exception as e:
+            logger.warning("Filament deficit check failed for item %s on printer %s: %s", item.id, item.printer_id, e)
+            return []
 
     async def _short_while_busy(self, db: AsyncSession, item: PrintQueueItem) -> list[FilamentDeficit]:
         """Read-only: the short spools of a job pinned to a printer that is busy, [] when none or unknown.
@@ -12614,7 +12634,7 @@ class PrintScheduler:
         if key in self._unmatched_req_memo:
             return list(self._unmatched_req_memo[key])
         try:
-            mapping = await self._compute_ams_mapping_for_printer(db, item.printer_id, item)
+            mapping = await self._compute_ams_mapping_for_printer(db, item.printer_id, item, quiet=True)
             return await self._unmatched_requirements(db, item, item.printer_id, mapping)
         except Exception as e:
             logger.debug("Queue item %s: missing filament on busy printer %s not read: %s", item.id, item.printer_id, e)

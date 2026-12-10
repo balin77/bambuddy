@@ -57,7 +57,8 @@ async def test_print_anyway_on_mapping_less_pinned_job_asks(async_client, db_ses
     with (
         patch("backend.app.api.routes.print_queue.compute_deficit_for_queue_item", side_effect=_contract_deficit),
         patch.object(scheduler, "missing_filament_for_start", AsyncMock(return_value=None)),
-        patch.object(scheduler, "_deficit_on", AsyncMock(return_value=_short())),
+        patch("backend.app.services.print_scheduler.compute_deficit_for_queue_item", side_effect=_contract_deficit),
+        patch.object(scheduler, "_compute_ams_mapping_for_printer", AsyncMock(return_value=[3])),
     ):
         r = await async_client.post(f"/api/v1/queue/{item.id}/start", params={"printer_id": printer.id})
 
