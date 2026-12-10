@@ -3850,7 +3850,12 @@ async def start_queue_item(
     # job would be bound there and print on the short spool once it is free,
     # whatever is loaded by then. The list hides the button there; this is for
     # a list read before the printer started.
-    if printer_id is not None and printer_id in _printers_not_free_for_start({printer_id}, item.id):
+    # The same for "Print anyway" on a job already on its printer (the queue
+    # row sends no printer): a staged job's Start is not, it only queues.
+    busy_check = printer_id
+    if busy_check is None and skip_filament_check and not item.manual_start:
+        busy_check = item.printer_id
+    if busy_check is not None and busy_check in _printers_not_free_for_start({busy_check}, item.id):
         raise HTTPException(409, "This printer is busy now — start the job once it is free")
 
     # The printer a model job is bound to by this start, when one is named.
