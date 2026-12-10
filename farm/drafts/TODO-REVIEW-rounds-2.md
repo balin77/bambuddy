@@ -32,3 +32,28 @@ Code und mit einem Test geprüft, bevor er gefixt wurde.
 | (d) Eine zweite Knappheit desselben Filaments für denselben Auftrag wird nicht erneut gemeldet (nur die Leerlaufmeldung nach 5 Minuten) | gering, nicht gefixt | – |
 | (d) Plattenmeldung der Warteschlange nach „kurz + Busy“ bleibt aus | gering: „Plate Clear Required“ kommt vom Drucker getrennt | – |
 | (c) Stapelung, Escape, Nachladen bei offenen Dialogen, i18n, Typen | geprüft, kein Fund | – |
+
+## Runde 2
+
+Nach `1ad28094d`. Reviewer E–H, gleiche vier Bereiche.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Der für einen priorisierten Auftrag freigehaltene Drucker galt auch für **diesen** Auftrag als belegt: kein „Print anyway“, Start dort 409 (Folge von `f3313f2e9`) | echt, ernst, gefixt: der Scheduler merkt sich, für welchen Auftrag er den Drucker freihält; frei nur für diesen | `48f2ea0a2` |
+| (c) Warteschlangen-Seite bot „Print anyway“ an, wenn der knappe Drucker druckt (Grund jetzt „… (needs more filament) \| Busy: …“); Start ohne Drucker und ohne Filamentprüfung (Folge von `2fc56c26d`) | echt, ernst, gefixt in `isShortFilamentWaitingReason` | `0ce85257f` |
+| (d) Mehrere feste Aufträge auf einem Drucker: eine Platte zum Bestätigen = eine „Queue Job Waiting“ pro Auftrag (schon upstream) | echt, ernst (Meldungsflut), gefixt: einmal pro Drucker und Grund je Durchlauf | `095f02f3b` |
+| (d) Zwei Drucker ohne die verlangte Farbe stehen abwechselnd still: jede Runde eine neue Meldung, weil der Grund einen anderen Drucker nennt (Grenze von `32ba938c3`) | echt, ernst, gefixt: verglichen wird, was der Grund verlangt, ohne Druckernamen, Busy und Vorrang-Zusatz | `095f02f3b` |
+| (d) Nach „kurz + Busy“ (fester Auftrag) blieben Plattenbestätigung und „Offline, no Auto On smart plug“ stumm, weil der Grund als „fragt schon“ galt (Folge von `2fc56c26d`) | echt, ernst, gefixt: ohne den Filamentteil zählt dieser Grund als nur beschäftigt | `095f02f3b` |
+| (b) Start auf gewähltem Drucker konnte einen inzwischen beanspruchten Versand überschreiben (Zeile nennt A, Upload geht an B) | echt, selten, ernst (#2615), gefixt: Dispatch-Anspruch direkt vor dem Schreiben neu gelesen, 409 | `9623fbc4b` |
+| (b) „Plate is clear“ und „Refill“ wecken den Scheduler nicht (bis 30 s Stillstand, Liste sagt „nichts zu tun“) | gering, eindeutig, gefixt | `9400eaac4` |
+| (b) Abgelehntes Resume/Stop eines pausierten Drucks liest die Liste nicht neu | gering, gefixt (wie `7fe3a9bb5`) | `3775321af` |
+| (d) Auftrag im Papierkorb → wiederhergestellt, dann fehlende Farbe: nicht gemeldet (fragt → fragt) | gering, bestehende Regel, nicht gefixt | – |
+| (d) Zweite knappe Farbe desselben Auftrags (`saved_shows`) und „has priority“ während Busy nicht eigens gemeldet | gering, nicht gefixt | – |
+| (b) Stop ohne `printers:read` prüft nicht, ob der Druck noch pausiert | gering (seltene Rechte-Kombination, Druckerkarte gleich), nicht gefixt | – |
+| (b) Edit/Move eines inzwischen gestarteten Auftrags tut ohne Hinweis nichts | gering, nicht gefixt | – |
+| (c) Fehler-Toasts (z-62) liegen unter Panel-Dialogen (z-70) | gering, nicht gefixt | – |
+| (a) Freigehaltener Drucker: Menge wird bei `forget_job` nicht geleert; Modell-Eintrag kann einen anderen Drucker nennen | gering (nächster Durchlauf korrigiert), nicht gefixt | – |
+
+Nebenbei: `test_the_list_offers_print_anyway_on_the_short_printer` schlug auch
+auf `origin/farm` fehl, seit `bad4ecc5e` (Falten in einen Load-Eintrag);
+Test angepasst (`752d3eda4`).
