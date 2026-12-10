@@ -82,3 +82,25 @@ Nach `752d3eda4`. Reviewer I–L.
 
 Nebenbei: `test_archive_plate_2603.py::test_run_migrations_adds_column_and_backfills_in_order`
 schlägt auch auf `origin/farm` fehl („no such table: bug_reports“), nicht von diesem Branch.
+
+## Runde 4
+
+Nach `c113bc4cb`. Reviewer M–P.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Fester Auftrag mit knapper Spule **und** einem gar nicht geladenen Filament: Halt nannte nur die knappe Spule, Liste und Warteschlangen-Seite boten „Print anyway“ an, dessen Skip auch die Prüfung auf fehlendes Filament (#2799) überspringt; Druck mit unbelegtem Slot (schon vor diesem Branch auf farm) | echt, ernst, gefixt: Grund und Halt nennen beides; die Warteschlangen-Seite bietet „Print anyway“ nur, wenn jedes genannte Filament eine knappe Spule ist | `d51c8c422` |
+| (a) Knappe Spule verschwindet aus der Liste, solange der Plattenwechsler leer ist (fest und „Any“) oder ein Sensor-Interlock einen festen Drucker hält (wie `365aa07ce` für die Platte) | echt, ernst (auf dieser Farm der häufige Weg), gefixt: Grund bleibt, Spule wird erfasst und gemeldet | `1756ecf3e` |
+| (b) An einen Drucker gebundener Modell-Auftrag geht nach abgelehntem Upload oder leerem Wechsler zurück in den Pool und behält `skip_filament_check`: nächster Durchlauf überspringt jede Filamentprüfung auf einem anderen Drucker | echt, ernst (falscher Druck), gefixt: die Freigabe löscht den Skip | `754877be7` |
+| (c) „Print anyway“ der Warteschlangen-Seite (ohne `printer_id`) umging das 409 für einen gerade druckenden Drucker | echt, schmales Fenster, ernst, gefixt: der eigene Drucker des Auftrags wird ebenso geprüft (nicht beim Start eines gestageten Auftrags) | `97852bd04` |
+| (d) Mehrere Kopien eines Auftrags mit derselben knappen Spule: eine „Not enough …“-Meldung pro Kopie | echt, ernst (Flut), gefixt: einmal pro Drucker und Spule je Durchlauf | `c39eae5d4` |
+| (d) „Any“-Auftrag mit gemeldetem Filament-Wartegrund: danach „Offline, no Auto On smart plug“ nie gemeldet (wie `1c070c20a` im festen Zweig) | echt, ernst, gefixt (nicht, wenn es wieder ein Filament-Wartegrund ist) | `c39eae5d4` |
+| (d) Knappe Spule beim Plattenhalt gemeldet, danach im Leerlauf nochmals als Filament-Wartegrund (ohne Höchstwartezeit) | gering, gefixt | `c39eae5d4` |
+| (a) `forget_job` während eines Durchlaufs: der Durchlauf schrieb die Reservierung für den vergessenen Auftrag zurück | gering, gefixt | `c888df072` |
+| (c) Druckername „P1“ neben „P1 (left)“ in „Busy“: P1 galt als druckend | gering, gefixt (nur „(drying)“ und „(kept free …)“) | `d51c8c422` |
+| (d) Nach Neustart ist ein „still“ gemerkter Grund vergessen; nächste Forderung kann ausbleiben | gering, nicht gefixt | – |
+| (d) Tür auf/zu während eines Plattenhalts: Plattenmeldung je Zyklus | gering, nicht gefixt | – |
+| (d) Neuer Auftrag vor einem gemeldeten Plattenhalt: Platte noch einmal gemeldet | gering, nicht gefixt | – |
+| (d) „Filament Out of Stock“ bei Kopien vermutlich je Kopie (nur gelesen) | gering, nicht gefixt | – |
+| (c) Trocknender Drucker: Liste bietet „Print anyway“, Warteschlangen-Seite nicht; Drucker ohne Slot-Hinweis verliert im „Any“-Eintrag seinen Knopf | gering, nicht gefixt | – |
+| (b) „Edit job“ auf verschwundenem Auftrag still; Bind-Race auf PostgreSQL (theoretisch) | gering, nicht gefixt | – |
