@@ -81,15 +81,32 @@ export function formatWaitingReason(reason: string, t: Translate): string {
 // reads "PLA #FFFFFF" or "P1 (needs PLA #FFFFFF)" and is not one.
 const SHORT_SPOOL = /\(needs more filament\)|\(\d+ g left, needs \d+ g\)|\(needs \d+ g\)/;
 
+const NEEDS_MORE = ' (needs more filament)';
+
 /**
  * Does this reason say the job waits because a spool is too short (#3659)?
  *
  * Such a job can be released with "Print anyway", as a staged one can (#1496);
- * one whose filament is not loaded at all cannot.
+ * one whose filament is not loaded at all cannot. Nor can one whose short
+ * printer is printing right now: the scheduler names that spool too, next to
+ * "Busy", so it gets loaded in time, but the job has no printer to start on.
+ * A short spool in grams is on a pinned job's one printer, so any "Busy" part
+ * is that printer.
  */
 export function isShortFilamentWaitingReason(reason: string | null | undefined): boolean {
   if (!reason) return false;
-  return reason
-    .split(' | ')
-    .some(part => part.includes(FILAMENT_PREFIX) && SHORT_SPOOL.test(part));
+  const parts = reason.split(' | ').map(part => part.trim());
+  const busy = parts.filter(part => part.startsWith('Busy:')).map(part => `, ${part.slice('Busy:'.length).trim()}, `);
+  const printing = (name: string) => busy.some(list => list.includes(`, ${name}, `));
+  return parts.some(part => {
+    const at = part.indexOf(FILAMENT_PREFIX);
+    if (at < 0 || !SHORT_SPOOL.test(part)) return false;
+    return part
+      .slice(at + FILAMENT_PREFIX.length)
+      .split('; ')
+      .some(entry => {
+        if (entry.endsWith(NEEDS_MORE)) return !printing(entry.slice(0, -NEEDS_MORE.length));
+        return SHORT_SPOOL.test(entry) && busy.length === 0;
+      });
+  });
 }
