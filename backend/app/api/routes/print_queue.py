@@ -1164,8 +1164,20 @@ def _idle_printers(printer_ids: Iterable[int]) -> set[int]:
     return idle
 
 
+def _printers_not_free_for_start(printer_ids: Iterable[int]) -> set[int]:
+    """The printers no "Print anyway" goes to: printing now, or kept or claimed by the scheduler's last pass."""
+    from backend.app.services.print_scheduler import scheduler as _scheduler
+
+    ids = set(printer_ids)
+    return _printing_printers(ids) | (ids & _scheduler.taken_printers_snapshot())
+
+
 def _printing_printers(printer_ids: Iterable[int]) -> set[int]:
-    """The printers that are connected and printing: no "Print anyway" is offered there."""
+    """The printers that are connected and printing.
+
+    With those the scheduler kept free or claimed in its last pass, no "Print
+    anyway" is offered there.
+    """
     from backend.app.services.print_scheduler import _ACTIVE_PRINT_STATES
 
     printing = set()
@@ -1364,7 +1376,7 @@ async def queue_todo(
         _idle_printers(printer_names),
         paused=paused,
         printer_models={row.id: row.model for row in printer_rows},
-        printing=_printing_printers(printer_names),
+        printing=_printers_not_free_for_start(printer_names),
     )
 
 
@@ -3813,6 +3825,14 @@ async def start_queue_item(
 
     if item.status != "pending":
         raise HTTPException(400, f"Can only start pending items, current status: '{item.status}'")
+
+    # A start on a named printer ("Print anyway" in the To do list) is refused
+    # while that printer prints or the scheduler keeps it for another job: the
+    # job would be bound there and print on the short spool once it is free,
+    # whatever is loaded by then. The list hides the button there; this is for
+    # a list read before the printer started.
+    if printer_id is not None and printer_id in _printers_not_free_for_start({printer_id}):
+        raise HTTPException(409, "This printer is busy now — start the job once it is free")
 
     # The printer a model job is bound to by this start, when one is named.
     bind_to: int | None = None

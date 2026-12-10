@@ -423,3 +423,46 @@ class TestTodoAfterAPass:
         assert [p["id"] for p in entry["printers"]] == [2]
         assert [(f["type"], f["color"]) for f in entry["filaments"]] == [("PLA", "#F4A7B9")]
         assert listed["can_start"] is False
+
+
+class TestTakenPrinters:
+    @pytest.mark.asyncio
+    async def test_a_printer_kept_free_for_another_job_is_taken_and_offers_no_print_anyway(self, ctx):
+        # A has priority and keeps X1C-1, the only idle printer, free. B is short on
+        # X1C-1 alone: it is named there, but Print anyway would bind B behind A.
+        await _mode(ctx)
+        job_a = await _add_item(ctx, position=1, age_hours=49)
+        job_b = await _add_item(ctx, position=2, age_hours=1)
+        short = {job_a: {1, 2, 3}, job_b: {1}}
+        scheduler = PrintScheduler()
+
+        await _run(ctx, scheduler, short=short, idle=lambda pid: pid == 1, extra_patches=[_short_filaments()])
+
+        assert 1 in scheduler.taken_printers_snapshot()
+        jobs = [
+            TodoJob(job_a, "A", frozenset({1, 2, 3}), None, "x1c", "X1C", False, True),
+            TodoJob(job_b, "B", frozenset({1, 2, 3}), None, "x1c", "X1C", False, True),
+        ]
+        todo = build_todo(
+            jobs,
+            {1: "X1C-1", 2: "X1C-2", 3: "X1C-3"},
+            scheduler.filament_holds_snapshot(),
+            [],
+            {},
+            [],
+            idle_printers={1},
+            printing={2, 3} | scheduler.taken_printers_snapshot(),
+        )
+        offered = {(job["id"], pid) for _entry, job in _jobs(todo) for pid in job["short_only_printer_ids"]}
+        assert (job_b, 1) not in offered
+        assert all(not (job["id"] == job_b and job["can_start"]) for _entry, job in _jobs(todo))
+
+    @pytest.mark.asyncio
+    async def test_a_free_printer_is_not_taken(self, ctx):
+        await _mode(ctx)
+        await _add_item(ctx, position=1, age_hours=1)
+        scheduler = PrintScheduler()
+
+        await _run(ctx, scheduler, short={1, 2, 3}, idle=lambda pid: pid == 1, extra_patches=[_short_filaments()])
+
+        assert 1 not in scheduler.taken_printers_snapshot()

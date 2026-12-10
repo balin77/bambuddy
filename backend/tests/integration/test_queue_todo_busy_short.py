@@ -94,3 +94,18 @@ class TestPrintAnywayOnAPrintingPrinter:
 
         offered = {pid for job in _jobs(body) for pid in job["short_only_printer_ids"]}
         assert offered == {a.id}
+
+
+class TestPrintAnywayOnATakenPrinter:
+    async def test_a_printer_the_scheduler_kept_free_offers_no_print_anyway(
+        self, async_client, printer_factory, make_item
+    ):
+        a = await printer_factory(name="A1 rechts", model="A1")
+        item = await make_item(a.id, name="BabyMushroom")
+        scheduler._filament_holds = {item.id: [FilamentHold(item.id, a.id, None, (SHORT_PINK,))]}
+
+        with _serve({a.id: "IDLE"}), patch.object(scheduler, "_taken_printers", frozenset({a.id})):
+            body = (await async_client.get(URL)).json()
+
+        (job,) = _jobs(body)
+        assert (job["can_start"], job["short_only_printer_ids"]) == (False, [])

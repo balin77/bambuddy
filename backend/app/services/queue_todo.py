@@ -1461,8 +1461,9 @@ def build_todo(
     Each job of a load entry names the entry's printers on which it is held
     only because spools are short (``short_only_printer_ids``): "Print anyway"
     is offered for those, per printer. Not on a printer in ``printing`` (one
-    that is printing now): the job would be bound there and print on the short
-    spool once the print ends, whatever is loaded by then. Such a job's entry
+    that is printing now, or the scheduler kept free for another job or
+    claimed for one): the job would be bound there and only wait behind that,
+    then print on the short spool, whatever is loaded by then. Such a job's entry
     keeps its load entry, but offers no "Print anyway" there.
 
     A load entry also carries the AMS picture of its printer, ``ams_picture``

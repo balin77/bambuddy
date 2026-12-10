@@ -1893,6 +1893,11 @@ class PrintScheduler:
         self._pass_prepare: dict[int, tuple[PrepareEntry, ...]] | None = None
         # Printers a pinned job could not switch on this pass, swapped the same way.
         self._power_failed_pinned: set[int] = set()
+        # Printers the last pass took for something else: kept free for a job
+        # waiting for filament, claimed for a dispatch, or still in their
+        # post-dispatch window. Idle by their state, but no "Print anyway" goes
+        # there in the "To do" list: the job would only wait behind that.
+        self._taken_printers: frozenset[int] = frozenset()
         self._pass_power_failed: set[int] | None = None
         # The unmatched filaments ``_unmatched_on`` found, by (item, printer), for the matcher (#3615).
         self._unmatched_todo_memo: dict[tuple, list[TodoFilament]] = {}
@@ -2390,6 +2395,10 @@ class PrintScheduler:
     def slot_hints_snapshot(self) -> dict[int, SlotHint]:
         """Copy of the slot hints noted by the last queue pass, by printer id (#3634)."""
         return dict(self._slot_hints)
+
+    def taken_printers_snapshot(self) -> frozenset[int]:
+        """The printers the last pass kept free, claimed or saw still dispatching (see ``_taken_printers``)."""
+        return self._taken_printers
 
     def prepare_snapshot(self) -> dict[int, tuple[PrepareEntry, ...]]:
         """Copy of what the last queue pass noted for each printer's next jobs, by printer id (#3640)."""
@@ -4966,6 +4975,8 @@ class PrintScheduler:
                                 ):
                                     other.been_jumped = True
                             await db.commit()
+
+            self._taken_printers = frozenset(claimed_printers | reserved_printers | dispatching_printers)
 
             # Printers that stand idle because every job waiting for them lacks
             # filament (#3725). Before the dispatch: it blocks for the uploads.
