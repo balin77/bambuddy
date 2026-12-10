@@ -784,6 +784,24 @@ interface QueueTodoListProps {
 }
 
 // Everything the queue waits on, grouped by printer. Renders nothing when empty (#3615).
+/**
+ * The one printer every entry of an "Any <model>" group asks for, if there is
+ * one: the heading then names it instead of "Any <model>", as the entries do.
+ */
+function soleModelPrinter(group: QueueTodoGroup): string | null {
+  if (group.entries.length === 0) return null;
+  let name: string | null = null;
+  let id: number | null = null;
+  for (const entry of group.entries) {
+    const printers = entry.printers ?? [];
+    if (printers.length !== 1) return null;
+    if (id != null && printers[0].id !== id) return null;
+    id = printers[0].id;
+    name = printers[0].name;
+  }
+  return name;
+}
+
 export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZIndex, empty }: QueueTodoListProps) {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -807,7 +825,7 @@ export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZI
         >
           <h3 className="text-sm font-semibold text-white mb-1 truncate">
             {group.printer_id == null
-              ? t('queueTodo.anyModel', { model: group.target_model ?? group.printer_name })
+              ? soleModelPrinter(group) ?? t('queueTodo.anyModel', { model: group.target_model ?? group.printer_name })
               : group.printer_name}
           </h3>
           {group.entries.length > 0 && (

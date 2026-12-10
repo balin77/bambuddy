@@ -467,7 +467,10 @@ describe('the picture in the To do list', () => {
     render(<QueueTodoList todo={modelList({ printers: [{ id: 1, name: 'Shelf P1S right' }], ams_pictures: [replaceA3] })} />);
     expect(screen.getByRole('link', { name: 'Shelf P1S right' })).toBeInTheDocument();
     expect(screen.queryByTestId('todo-ams-printer-name')).toBeNull();
-    expect(screen.getAllByText('Shelf P1S right')).toHaveLength(1);
+    // Once in the entry's title; the group heading names it too, as it is the
+    // only printer the "Any <model>" group asks for.
+    expect(screen.getAllByText('Shelf P1S right')).toHaveLength(2);
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Shelf P1S right');
   });
 
   it('names the printer of the one picture when the title lists several', () => {
