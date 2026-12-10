@@ -130,3 +130,21 @@ Nach `899211615`. Reviewer Q–T.
 | (b) Slot einrichten weckt den Scheduler nicht sofort | gering, nicht gefixt (nächster regulärer Durchlauf) | – |
 
 Tests nach der Runde: Backend-Auswahl 3010 bestanden, Frontend (To do, Druckdialog, Warteschlange, utils, hooks) 128 Dateien, 2112 Tests bestanden; `tsc` ohne Fehler.
+
+## Runde 6
+
+Nach `b1e473bdd`. Reviewer U–X.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (d) Fester Drucker kommt von „Offline“ direkt zu „Waiting for plate confirmation“: nie gemeldet (jede Forderung nach einer Forderung galt als nichts Neues; älter als dieser Branch) | echt, ernst, gefixt: Wechsel weg von „Offline“ zu einer anderen Forderung wird gemeldet | `0e13c785d` |
+| (a) „Filament Out of Stock“ ging verloren, wenn ein fester Auftrag zuerst bei druckendem Drucker gesehen wurde (Regression aus `e0bef1886`) | echt, ernst, gefixt | `0e13c785d` |
+| (a)/(d) Knappe Spule plus gar nicht geladenes Filament: die Meldung nannte nur die Spule, das fehlende Filament stand in keiner Meldung | echt, ernst, gefixt: die Spulen-Meldung nennt „not loaded: …“ | `0e13c785d` |
+| (c) Drucker- oder Farbname mit „: “ zerschnitt die Filamentliste (Regression aus `0aefe0d61`), Warteschlangen-Seite bot „Print anyway“ | echt, gering, gefixt: Modellgrenze nur vor bekannten Modellgründen | `1af2416e4` |
+| (b) „Print anyway“ auf dem Drucker, auf dem ein Modell-Auftrag schon sitzt: Bindung nicht gemerkt, Skip ging mit in den Pool | echt, gering, gefixt | `0e13c785d` |
+| (d) Nur ein gemerkter Grund pro Drucker; Papierkorb-Schlüssel nach zuletzt gewählter Variante | gering, gefixt | `0e13c785d` |
+| (b) Nach Neustart behält ein vom Nutzer gebundener Auftrag den Skip bei Freigabe | gering, wie `farm`/Upstream, dokumentiert, nicht gefixt | – |
+| (a) „Print anyway“ der Warteschlangen-Seite (ohne Drucker) auf zugeordnetem Modell-Auftrag reist mit in den Pool | so gewollt (#3210, Upstream-Test), nicht geändert | – |
+| (d) Zwei Modell-Aufträge mit gleichem Wortlaut erreichen im selben Durchlauf Priorität: nur eine Prioritätsmeldung | gering, nicht gefixt (Spulen je einzeln gemeldet) | – |
+
+Tests nach der Runde: Backend-Auswahl 3016 bestanden, Frontend 129 Dateien, 2116 Tests bestanden.
