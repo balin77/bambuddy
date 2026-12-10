@@ -330,9 +330,11 @@ function loadTitle(t: TFn, filaments: QueueTodoFilament[]): string {
   return t(KIND_TEXT_KEY.load_filament);
 }
 
-function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending, overlayZIndex }: {
+function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending, overlayZIndex, headingPrinterId = null }: {
   group: QueueTodoGroup;
   entry: QueueTodoEntry;
+  // The printer the group's heading names (`soleModelPrinter`): not named again in the entry.
+  headingPrinterId?: number | null;
   onNavigate?: () => void;
   onOpenQueue?: () => void;
   // `printerId`: the printer an "Any <model>" job is started on.
@@ -420,6 +422,8 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   const modelPrinters = shownPicture && listedPrinters.length > 0 && !listedPrinters.some((p) => p.id === shownPicture.printer_id)
     ? [{ id: shownPicture.printer_id, name: shownPicture.printer_name }]
     : listedPrinters;
+  // The heading names this printer already: the title says "Load filament", as for a pinned printer.
+  const titlePrinters = modelPrinters.length === 1 && modelPrinters[0].id === headingPrinterId ? [] : modelPrinters;
 
   // "Print anyway" (#3659) is offered per printer: for the jobs that are held
   // on that printer only because spools are short (`short_only_printer_ids`),
@@ -576,10 +580,10 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
       <Icon className="w-5 h-5 mt-0.5 flex-shrink-0 text-yellow-500" />
       <div className="flex-1 min-w-0 space-y-1">
         <div className="text-sm text-white break-words">
-          {modelPrinters.length > 0 ? (
+          {titlePrinters.length > 0 ? (
             <>
               {t('queueTodo.kind.loadFilamentOn')}{' '}
-              {modelPrinters.map((p, i) => (
+              {titlePrinters.map((p, i) => (
                 <span key={p.id}>
                   {i > 0 && ` ${t('queueTodo.or')} `}
                   <Link to={`/printers#printer-card-${p.id}`} onClick={onNavigate} className="text-bambu-green hover:underline">
@@ -666,7 +670,10 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
             selected={shownPicture?.printer_id ?? null}
             onSelect={setPickedPrinter}
             // The title already names the one printer there is.
-            nameSingle={!(modelPrinters.length === 1 && modelPrinters[0].id === pictures[0].printer_id)}
+            nameSingle={
+              !(modelPrinters.length === 1 && modelPrinters[0].id === pictures[0].printer_id) &&
+              pictures[0].printer_id !== headingPrinterId
+            }
             renderPicture={(p, shown) => (
               <div onPointerDownCapture={() => keepShown(p.printer_id)} onFocusCapture={() => keepShown(p.printer_id)}>
                 <PictureWithActions picture={p} filaments={shown} overlayZIndex={overlayZIndex} />
@@ -788,18 +795,18 @@ interface QueueTodoListProps {
  * The one printer every entry of an "Any <model>" group asks for, if there is
  * one: the heading then names it instead of "Any <model>", as the entries do.
  */
-function soleModelPrinter(group: QueueTodoGroup): string | null {
+function soleModelPrinter(group: QueueTodoGroup): { id: number; name: string } | null {
   if (group.entries.length === 0) return null;
-  let name: string | null = null;
-  let id: number | null = null;
+  let sole: { id: number; name: string } | null = null;
   for (const entry of group.entries) {
     const printers = entry.printers ?? [];
     if (printers.length !== 1) return null;
-    if (id != null && printers[0].id !== id) return null;
-    id = printers[0].id;
-    name = printers[0].name;
+    if (sole != null && printers[0].id !== sole.id) return null;
+    // A picture of another printer (the other candidate) makes it about more than one.
+    if ((entry.ams_pictures ?? []).some((picture) => picture.printer_id !== printers[0].id)) return null;
+    sole = printers[0];
   }
-  return name;
+  return sole;
 }
 
 export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZIndex, empty }: QueueTodoListProps) {
@@ -818,14 +825,16 @@ export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZI
     <div ref={rootRef} className="space-y-3 min-w-0" data-testid="queue-todo-list">
       {/* A start question takes Escape itself; the To do panel stays open under it. Out of the layout, so it adds no gap. */}
       <div className="contents" data-todo-modal-open={modalOpen ? 'true' : undefined}>{modals}</div>
-      {groups.map((group) => (
+      {groups.map((group) => {
+        const sole = group.printer_id == null ? soleModelPrinter(group) : null;
+        return (
         <section
           key={group.printer_id ?? `model-${group.target_model}`}
           className="rounded-lg border border-bambu-dark-tertiary bg-bambu-dark-secondary p-3"
         >
           <h3 className="text-sm font-semibold text-white mb-1 truncate">
             {group.printer_id == null
-              ? soleModelPrinter(group) ?? t('queueTodo.anyModel', { model: group.target_model ?? group.printer_name })
+              ? sole?.name ?? t('queueTodo.anyModel', { model: group.target_model ?? group.printer_name })
               : group.printer_name}
           </h3>
           {group.entries.length > 0 && (
@@ -840,13 +849,15 @@ export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZI
                   onStart={(id, printerId) => startMutation.mutate({ id, printerId })}
                   startPending={startMutation.isPending}
                   overlayZIndex={overlayZIndex}
+                  headingPrinterId={sole?.id ?? null}
                 />
               ))}
             </ul>
           )}
           {prepareLines(group).length > 0 && <PrepareRows lines={prepareLines(group)} first={group.entries.length === 0} printerModel={group.printer_model} />}
         </section>
-      ))}
+        );
+      })}
     </div>
   );
 }

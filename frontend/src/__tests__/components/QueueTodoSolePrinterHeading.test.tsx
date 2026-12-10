@@ -1,6 +1,6 @@
 /**
  * An "Any <model>" group whose entries all ask for one printer is headed by
- * that printer's name, as its entries name it, not by "Any <model>".
+ * that printer's name instead of "Any <model>", and the entries do not name it again.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
@@ -45,11 +45,15 @@ describe('heading of an "Any <model>" group', () => {
     render(<QueueTodoList todo={modelTodo([load([{ id: 7, name: 'MiniBobby' }]), load([{ id: 7, name: 'MiniBobby' }], 21)])} />);
     expect(heading()).toHaveTextContent('MiniBobby');
     expect(heading()).not.toHaveTextContent('Any A1 Mini');
+    // Named once: the entries read "Load filament", as on a pinned printer.
+    expect(screen.getAllByText('MiniBobby')).toHaveLength(1);
+    expect(screen.getAllByTestId('todo-entry-load_filament')[0]).not.toHaveTextContent('Load filament on');
   });
 
   it('stays "Any <model>" when the entries ask for several printers', () => {
     render(<QueueTodoList todo={modelTodo([load([{ id: 7, name: 'MiniBobby' }, { id: 8, name: 'MiniAlice' }])])} />);
     expect(heading()).toHaveTextContent('Any A1 Mini');
+    expect(screen.getByTestId('todo-entry-load_filament')).toHaveTextContent('Load filament on MiniBobby or MiniAlice');
   });
 
   it('stays "Any <model>" when two entries ask for different printers', () => {
