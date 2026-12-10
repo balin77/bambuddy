@@ -2170,9 +2170,9 @@ class PrintScheduler:
         # not repeat it.
         # What a model job's last Queue Job Waiting asked for, and when.
         self._waiting_notified: dict[int, tuple[str, float]] = {}
-        # Model jobs this scheduler assigned to a printer, until they go out or
-        # come back (`_release_model_assignment`).
-        self._model_assigned: dict[int, int] = {}
+        # Model jobs the user bound to a printer at start ("Print anyway" there),
+        # by printer (`note_bound_at_start`, `_release_model_assignment`).
+        self._bound_at_start: dict[int, int] = {}
         # A pinned job's reason written without a notification (`hold_item`).
         self._quiet_reason: dict[int, str] = {}
         # What each printer's waiting jobs lack, collected during a pass (#3725):
@@ -2403,6 +2403,17 @@ class PrintScheduler:
     def filament_holds_snapshot(self) -> dict[int, list[FilamentHold]]:
         """Copy of the filament holds recorded by the last queue pass (#3615)."""
         return {item_id: list(holds) for item_id, holds in self._filament_holds.items()}
+
+    def note_bound_at_start(self, item_id: int, printer_id: int) -> None:
+        """A model job the user bound to ``printer_id`` at start ("Print anyway" there).
+
+        Its "Print anyway" was for that printer: should the job go back to the
+        pool (`_release_model_assignment`), it does not go with it. Kept in
+        memory: after a restart such a job keeps it, as a matched one does.
+        An edit does not drop it: wrong only in the safe direction (a job
+        unbound and then matched to that printer again loses its answer).
+        """
+        self._bound_at_start[item_id] = printer_id
 
     def forget_job(self, item_id: int) -> None:
         """Drop what the last pass noted for a job that was edited, started or removed (#3615).
@@ -3770,7 +3781,6 @@ class PrintScheduler:
                 self._filament_wait_notified.clear()
                 self._waiting_notified.clear()
                 self._quiet_reason.clear()
-                self._model_assigned.clear()
                 self._out_of_stock_notified.clear()
                 # Nothing waits, so no printer stands idle for it (#3725).
                 self._idle_watch.clear()
@@ -3795,9 +3805,6 @@ class PrintScheduler:
             }
             self._quiet_reason = {
                 item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
-            }
-            self._model_assigned = {
-                item_id: pid for item_id, pid in self._model_assigned.items() if item_id in pending_ids
             }
             # Same for the out-of-stock events, so a job that was dispatched or
             # cancelled is told afresh should its shortage come back (#3649).
@@ -4019,20 +4026,30 @@ class PrintScheduler:
                 if not deficit:
                     return False
                 short = await self._deficit_todo_filaments(db, item, deficit)
+                wanted = _describe_deficit(deficit)
+                # A filament with no tray at all goes with it, as on an idle
+                # printer (`_filament_wait_found`): nothing offers "Print anyway".
+                if unmatched := await self._unmatched_filament(db, item):
+                    text, out_of_stock = await self._describe_unmatched_with_stock(db, unmatched)
+                    short = [*short, *_todo_with_stock(unmatched, out_of_stock)]
+                    wanted = f"{wanted}; {text}"
                 self._record_hold(item.id, item.printer_id, item.target_model, short)
                 if plate_wait:
-                    await self._notify_short_once(db, item, item.printer_id, short)
+                    await self._notify_short_once(db, item, item.printer_id, [f for f in short if f.short])
                     # That notice is the start of its filament wait: not told again once idle.
                     self._filament_wait_notified.setdefault(item.id, "start")
                     return False
-                wanted = _describe_deficit(deficit)
                 # No printer is kept free for it: this one is busy anyway.
                 suffix, _has_priority = filament_wait_suffix(item)
                 reason = f"{_FILAMENT_WAIT_PREFIX}{wanted} | {busy_text}{suffix}"
                 previous_reason = item.waiting_reason
                 await hold_item(item, reason, notify=False)
                 await self._notify_short_once(
-                    db, item, item.printer_id, short, saved_shows=wanted in (previous_reason or "")
+                    db,
+                    item,
+                    item.printer_id,
+                    [f for f in short if f.short],
+                    saved_shows=wanted in (previous_reason or ""),
                 )
                 layout = printer_tray_layout(item.printer_id, printer_manager)
                 await self._notify_filament_wait_once(
@@ -4977,7 +4994,6 @@ class PrintScheduler:
 
                         # Assign printer and start - clear waiting reason
                         item.printer_id = printer_id
-                        self._model_assigned[item.id] = printer_id
                         item.waiting_reason = None
                         logger.info("Model-based assignment: queue item %s assigned to printer %s", item.id, printer_id)
 
@@ -5551,7 +5567,7 @@ class PrintScheduler:
                 .values(
                     printer_id=None,
                     error_message=None,
-                    **({} if self._model_assigned.pop(item.id, None) else {"skip_filament_check": False}),
+                    **({"skip_filament_check": False} if self._bound_at_start.pop(item.id, None) == printer_id else {}),
                 )
                 .execution_options(synchronize_session=False)
             ),
@@ -6263,6 +6279,10 @@ class PrintScheduler:
             if required_filament_types and self._get_missing_filament_types(printer_id, required_filament_types):
                 return
             if force_overrides and self._missing_force_color_pairs(printer_id, force_overrides):
+                return
+            # Nor one the matcher would leave a filament unmapped on: it lacks
+            # that filament, so the job does not wait for a spool only.
+            if unmatched_on is not None and await unmatched_on(printer_id):
                 return
             if await is_short(printer_id):
                 await note_short(printer_id, name)
@@ -12146,15 +12166,19 @@ class PrintScheduler:
             layout = printer_tray_layout(item.printer_id, printer_manager) if item.printer_id else None
             wanted = _describe_deficit(deficit)
             filaments = _short_notification_filaments(short, layout)
+            out_of_stock: list[str] = []
+            stock: list[NotificationFilament] = []
             if unmatched:
                 # A filament with no tray at all goes with it: the job does not
                 # wait for a short spool only, so nothing offers "Print anyway".
                 text, out_of_stock = await self._describe_unmatched_with_stock(db, unmatched)
-                short = [*short, *_todo_with_stock(unmatched, out_of_stock)]
+                missing = _todo_with_stock(unmatched, out_of_stock)
+                short = [*short, *missing]
                 wanted = f"{wanted}; {text}"
                 filaments = [*filaments, *_override_filaments(unmatched)]
+                stock = _stock_notification_filaments(t for t in missing if t.no_stock)
             self._record_hold(item.id, item.printer_id, item.target_model, short)
-            return (wanted, []), filaments, []
+            return (wanted, out_of_stock), filaments, stock
         if not unmatched:
             return None, [], []
         text, out_of_stock = await self._describe_unmatched_with_stock(db, unmatched)

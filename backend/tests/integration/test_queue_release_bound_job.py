@@ -44,3 +44,26 @@ async def test_release_of_print_anyway_binding_does_not_keep_skip(
         "released model job keeps skip_filament_check=True: it will start on "
         f"printer {right.id} with a short spool nobody accepted"
     )
+
+
+async def test_user_binding_after_earlier_match_drops_skip_on_release(
+    async_client, db_session, printer_factory, archive_factory
+):
+    left = await printer_factory(name="P1S left", model="P1S")
+    right = await printer_factory(name="P1S right", model="P1S")
+    archive = await archive_factory(left.id)
+    item = await _model_job(db_session, archive.id)
+
+    # An earlier pass may have matched it to the right printer; the user binds it to the left one.
+    r = await async_client.post(
+        f"/api/v1/queue/{item.id}/start", params={"printer_id": left.id, "skip_filament_check": "true"}
+    )
+    assert r.status_code == 200, r.text
+
+    released = await scheduler._release_model_assignment(db_session, item, left.id)
+    assert released
+    row = await db_session.get(PrintQueueItem, item.id, populate_existing=True)
+    assert row.printer_id is None
+    assert row.skip_filament_check is False, (
+        "the Print anyway given for the left printer goes back to the pool with the job"
+    )

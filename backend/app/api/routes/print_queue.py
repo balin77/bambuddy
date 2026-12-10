@@ -3966,6 +3966,10 @@ async def start_queue_item(
         item.created_by_id = user.id
     await db.commit()
     _forget_todo_records([item_id])
+    if bind_to is not None and skip_filament_check:
+        from backend.app.services.print_scheduler import scheduler as _scheduler
+
+        _scheduler.note_bound_at_start(item_id, bind_to)
     await db.refresh(item, ["archive", "printer", "library_file", "created_by", "batch"])
 
     logger.info(
