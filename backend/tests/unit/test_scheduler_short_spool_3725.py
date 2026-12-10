@@ -175,13 +175,17 @@ class TestModelJobs:
         assert not [r for r in _reasons(second.waiting) if r.startswith("Not enough")]
 
     @pytest.mark.asyncio
-    async def test_a_busy_short_printer_is_silent(self, ctx):
+    async def test_a_busy_short_printer_is_told_once(self, ctx):
+        # The job does not start by itself once the printer is free: the short
+        # spool is news while it prints too, and told once.
         scheduler = new_scheduler(ctx)
         await add_item(ctx, "Lamp", target_model="P1S")
 
-        result = await one_pass(ctx, scheduler, short={1, 2}, idle=lambda pid: False, state="RUNNING")
+        first = await one_pass(ctx, scheduler, short={1, 2}, idle=lambda pid: False, state="RUNNING")
+        second = await one_pass(ctx, scheduler, short={1, 2}, idle=lambda pid: False, state="RUNNING")
 
-        assert not [r for r in _reasons(result.waiting) if r.startswith("Not enough")]
+        assert [r for r in _reasons(first.waiting) if r.startswith("Not enough")] == [SENTENCE]
+        assert not [r for r in _reasons(second.waiting) if r.startswith("Not enough")]
 
     @pytest.mark.asyncio
     async def test_another_printer_being_short_is_not_a_second_notice(self, ctx):

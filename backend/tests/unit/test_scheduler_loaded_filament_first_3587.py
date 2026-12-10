@@ -657,14 +657,32 @@ class TestModelJobs:
         assert (await _get(ctx, second)).printer_id == 3
 
     @pytest.mark.asyncio
-    async def test_a_busy_fleet_is_no_filament_wait_even_past_the_limit(self, ctx):
+    async def test_a_busy_short_fleet_reserves_nothing_past_the_limit(self, ctx):
+        await _mode(ctx)
+        waiting_item = await _add_item(ctx, age_hours=49)
+        second = await _add_item(ctx, position=2, printer_id=1, age_hours=1)
+
+        result = await _run(ctx, PrintScheduler(), short={waiting_item: {1, 2, 3}}, idle=lambda pid: False)
+
+        assert _dispatched(result) == []
+        # Every printer is busy with a spool too short for the job: the job does not
+        # start by itself when one is free, so the short spools are named next to
+        # "Busy". No printer is kept free: none is idle.
+        assert (await _get(ctx, waiting_item)).waiting_reason == (
+            "Waiting for filament: X1C-1 (needs more filament); X1C-2 (needs more filament);"
+            " X1C-3 (needs more filament) | Busy: X1C-1, X1C-2, X1C-3 · has priority"
+        )
+        assert (await _get(ctx, second)).waiting_reason == "Busy: X1C-1"
+
+    @pytest.mark.asyncio
+    async def test_a_busy_fleet_with_enough_filament_is_no_filament_wait(self, ctx):
         await _mode(ctx)
         waiting_item = await _add_item(ctx, age_hours=49)
 
-        result = await _run(ctx, PrintScheduler(), short={1, 2, 3}, idle=lambda pid: False)
+        result = await _run(ctx, PrintScheduler(), short=set(), idle=lambda pid: False)
 
         assert _dispatched(result) == []
-        # Nothing idle: the matcher only sees busy printers, which is no filament wait.
+        # Nothing idle and nothing short: it starts by itself once a printer is free.
         assert (await _get(ctx, waiting_item)).waiting_reason == "Busy: X1C-1, X1C-2, X1C-3"
 
     @pytest.mark.asyncio
