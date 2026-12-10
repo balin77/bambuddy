@@ -5527,7 +5527,9 @@ class PrintScheduler:
                 .where(PrintQueueItem.id == item.id)
                 .where(PrintQueueItem.status == "pending")
                 .where(PrintQueueItem.printer_id == printer_id)
-                .values(printer_id=None, error_message=None)
+                # A "Print anyway" given for this printer (a job bound to it at
+                # start) is no answer for the printer that takes it next.
+                .values(printer_id=None, error_message=None, skip_filament_check=False)
                 .execution_options(synchronize_session=False)
             ),
         )
