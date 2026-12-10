@@ -83,3 +83,20 @@ async def test_a_cross_model_job_is_not_held_for_one_trashed_alternative(queue_d
     await _run(queue_db, scheduler, short=set(), launched=launched)
     row = await _get_item(queue_db, item_id)
     assert row.waiting_reason != _SOURCE_TRASHED_REASON
+
+
+def test_a_variant_job_is_trashed_only_when_every_variant_file_is():
+    from types import SimpleNamespace
+
+    trashed = SimpleNamespace(deleted_at="2026-12-01")
+    kept = SimpleNamespace(deleted_at=None)
+
+    def job(*files):
+        return SimpleNamespace(
+            archive_id=None, library_file=None, variants=[SimpleNamespace(library_file=f) for f in files]
+        )
+
+    assert item_source_trashed(job(trashed, trashed))
+    assert not item_source_trashed(job(trashed, kept))
+    # A variant whose file is gone for good (or not loaded) is no file in the trash.
+    assert not item_source_trashed(job(trashed, None))

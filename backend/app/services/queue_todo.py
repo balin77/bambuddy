@@ -354,13 +354,17 @@ def item_source_trashed(item) -> bool:
     there is no archive, so a trashed library file matters only then. A
     cross-model job (#671) has no file of its own, its variants are looked at
     by the scheduler's candidate list; the scheduler writes the variant it
-    picked onto the row, so its file is not the job's either. ``item.library_file``
-    must be loaded; ``item.variants`` is read only where it is (the scheduler
-    and the To do list load it), never lazily.
+    picked onto the row, so its file is not the job's either. It counts as in
+    the trash only when every variant's file is: one alternative left still
+    prints, and with none left the job waits for a restore like any other.
+    ``item.library_file`` must be loaded; ``item.variants`` (and their
+    ``library_file``) are read only where they are loaded (the scheduler and
+    the To do list load them), never lazily.
     """
     variants = vars(item).get("variants") if hasattr(item, "__dict__") else None
     if isinstance(variants, list) and variants:
-        return False
+        files = [vars(v).get("library_file") if hasattr(v, "__dict__") else None for v in variants]
+        return all(f is not None and f.deleted_at is not None for f in files)
     return item.archive_id is None and item.library_file is not None and item.library_file.deleted_at is not None
 
 
