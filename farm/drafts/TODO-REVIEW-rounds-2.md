@@ -104,3 +104,11 @@ Nach `c113bc4cb`. Reviewer M–P.
 | (d) „Filament Out of Stock“ bei Kopien vermutlich je Kopie (nur gelesen) | gering, nicht gefixt | – |
 | (c) Trocknender Drucker: Liste bietet „Print anyway“, Warteschlangen-Seite nicht; Drucker ohne Slot-Hinweis verliert im „Any“-Eintrag seinen Knopf | gering, nicht gefixt | – |
 | (b) „Edit job“ auf verschwundenem Auftrag still; Bind-Race auf PostgreSQL (theoretisch) | gering, nicht gefixt | – |
+
+Nachträge zu Runde 4:
+- `754877be7` war zu breit: ein vom Scheduler zugeordneter Modell-Auftrag
+  behält sein „Print anyway“ nach abgelehntem Upload absichtlich (#3210,
+  Upstream-Test `test_what_the_job_carries_for_any_printer_stays`). Korrigiert
+  in `6a96041cd`: nur ein beim Start an den Drucker gebundener Auftrag verliert es.
+- Entscheidung des Nutzers zur Abwägung aus Runde 3: dieselbe Forderung eines
+  Modell-Auftrags wird nach **10 Minuten** erneut gemeldet (`c8afc15ae`).
