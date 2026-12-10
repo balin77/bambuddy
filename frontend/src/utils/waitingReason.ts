@@ -82,8 +82,9 @@ export function formatWaitingReason(reason: string, t: Translate): string {
 const SHORT_SPOOL = /\(needs more filament\)|\(\d+ g left, needs \d+ g\)|\(needs \d+ g\)/;
 
 const NEEDS_MORE = ' (needs more filament)';
-// Where one model's reason ends and the next "<model>: " begins (#671).
-const MODEL_SEGMENT = /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |No matching|Offline|Plate|Waiting for plate))/;
+// Where one model's reason ends and the next "<model>: " begins (#671), whatever
+// that model's reason says. Filament entries, also "; "-joined, carry no ": ".
+const MODEL_SEGMENT = /; (?=[^;:|]+: )/;
 // A "<model>: " label in front of a part.
 const MODEL_LABEL = /^[^;:|]+: (?=Busy:|Waiting for filament: )/;
 
