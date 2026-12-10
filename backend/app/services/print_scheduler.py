@@ -2445,9 +2445,6 @@ class PrintScheduler:
         stale_printers = {hold.printer_id for hold in self._filament_holds.pop(item_id, ())}
         self._filament_priorities.pop(item_id, None)
         self._forget_rebuild_state(item_id)
-        # Moved or edited, it asks afresh.
-        self._told_asks.pop(item_id, None)
-        self._quiet_reason.pop(item_id, None)
         for printer_id, entries in list(self._prepare.items()):
             kept = tuple(entry for entry in entries if entry.item_id != item_id)
             if len(kept) != len(entries):
@@ -3908,6 +3905,10 @@ class PrintScheduler:
             }
             for queued in items:
                 if queued.printer_id in printed_on:
+                    self._told_asks.pop(queued.id, None)
+                elif queued.printer_id is None and queued.waiting_reason not in self._told_asks.get(queued.id, ()):
+                    # A model job's other reasons are written past `hold_item`:
+                    # once it reads something else, what it was told is over.
                     self._told_asks.pop(queued.id, None)
             # The reasons told for each printer, or each trashed file (`hold_item`).
             told_for_printer: set[tuple[object, str]] = set()
@@ -12190,9 +12191,10 @@ class PrintScheduler:
     async def _short_while_busy(self, db: AsyncSession, item: PrintQueueItem) -> list[FilamentDeficit]:
         """Read-only: the short spools of a job pinned to a printer that is busy, [] when none or unknown.
 
-        A resolved stored mapping is asked as the dispatch would ask it; without
-        one the mapping the job would get there is worked out and not stored, as
-        the model matcher does (``_deficit_on``). The spools' remaining weight is
+        A resolved stored mapping is asked as the dispatch would take it (matched
+        again when it no longer fits, its gaps filled); without one the mapping
+        the job would get there is worked out and not stored, as the model
+        matcher does (``_deficit_on``). The spools' remaining weight is
         taken as recorded: what the running print will still use is not taken
         off it, so a spool counts as short only once it already is.
         """
@@ -12204,7 +12206,12 @@ class PrintScheduler:
             stored = None
         try:
             if stored and not _mapping_is_all_unresolved(stored):
-                return await compute_deficit_for_queue_item(db, item) or []
+                # As dispatch takes it: matched again if it no longer fits, gaps filled.
+                mapping = await self._planned_mapping(db, item, item.printer_id, quiet=True) or stored
+                return (
+                    await compute_deficit_for_queue_item(db, item, printer_id=item.printer_id, ams_mapping=mapping)
+                    or []
+                )
             return await self._deficit_on(db, item, item.printer_id) or []
         except Exception as e:
             logger.debug("Queue item %s: short spools on busy printer %s not read: %s", item.id, item.printer_id, e)
@@ -12641,7 +12648,12 @@ class PrintScheduler:
         except (json.JSONDecodeError, TypeError):
             stored = None
         if isinstance(stored, list) and stored and not _mapping_is_all_unresolved(stored):
-            return await self._unmatched_filament(db, item)
+            try:
+                mapping = await self._planned_mapping(db, item, item.printer_id, quiet=True) or stored
+            except Exception as e:
+                logger.debug("Queue item %s: mapping on busy printer %s not read: %s", item.id, item.printer_id, e)
+                mapping = stored
+            return await self._unmatched_requirements(db, item, item.printer_id, mapping)
         key = self._unmatched_key(item, item.printer_id)
         if key in self._unmatched_req_memo:
             return list(self._unmatched_req_memo[key])
