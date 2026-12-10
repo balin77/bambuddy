@@ -84,9 +84,10 @@ const SHORT_SPOOL = /\(needs more filament\)|\(\d+ g left, needs \d+ g\)|\(needs
 const NEEDS_MORE = ' (needs more filament)';
 // Where one model's reason ends and the next "<model>: " begins (#671). Filament
 // entries are "; "-joined too and a printer or colour name may hold ": ", so the
-// label must be followed by one of the reasons the scheduler writes per model.
+// label must be followed by one of the reasons the scheduler writes per model; a
+// refused upload starts with the printer's name (`_refused_upload_hold_reason`).
 const MODEL_SEGMENT =
-  /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |Waiting for plate|Waiting on |No matching|No active|No available|Offline|Plate|File was sliced|The last print failed))/;
+  /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |Waiting for plate|Waiting on |No matching|No active|No available|Offline|Plate|File was sliced|The last print failed|[^;:|]+ (?:refused |has no file-transfer|is not accepting files)))/;
 // A "<model>: " label in front of a part.
 const MODEL_LABEL = /^[^;:|]+: (?=Busy:|Waiting for filament: )/;
 
