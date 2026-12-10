@@ -2185,9 +2185,9 @@ class PrintScheduler:
         self._bound_at_start: dict[int, int] = {}
         # A pinned job's reason written without a notification (`hold_item`).
         self._quiet_reason: dict[int, str] = {}
-        # A pinned job's last ask other than "Offline" (`hold_item`): coming back
-        # to it after the printer was offline is not news.
-        self._asked_before_offline: dict[int, str] = {}
+        # What a pinned job was told since its printer last printed (`hold_item`):
+        # coming back to one of those asks is not news.
+        self._told_asks: dict[int, set[str]] = {}
         # What each printer's waiting jobs lack, collected during a pass (#3725):
         # printer id -> queue item id -> the filaments of its "To do" hold there.
         # Fed by ``_record_hold``, the one place every filament hold goes through.
@@ -3801,7 +3801,7 @@ class PrintScheduler:
                 self._filament_wait_notified.clear()
                 self._waiting_notified.clear()
                 self._quiet_reason.clear()
-                self._asked_before_offline.clear()
+                self._told_asks.clear()
                 self._out_of_stock_notified.clear()
                 # Nothing waits, so no printer stands idle for it (#3725).
                 self._idle_watch.clear()
@@ -3827,9 +3827,7 @@ class PrintScheduler:
             self._quiet_reason = {
                 item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
             }
-            self._asked_before_offline = {
-                item_id: reason for item_id, reason in self._asked_before_offline.items() if item_id in pending_ids
-            }
+            self._told_asks = {item_id: asks for item_id, asks in self._told_asks.items() if item_id in pending_ids}
             # Same for the out-of-stock events, so a job that was dispatched or
             # cancelled is told afresh should its shortage come back (#3649).
             self._out_of_stock_notified = {
@@ -3902,6 +3900,9 @@ class PrintScheduler:
                     and not self._is_busy_only(_without_busy_short(queued.waiting_reason))
                 ):
                     told_for_printer.add((queued.printer_id, queued.waiting_reason))
+                if queued.printer_id is not None:
+                    # And what they were told before the printer went offline.
+                    told_for_printer.update((queued.printer_id, ask) for ask in self._told_asks.get(queued.id, ()))
 
             # Names and models for the printers this pass may have to write a
             # waiting reason about, read once rather than per skip per tick. The
@@ -3964,40 +3965,31 @@ class PrintScheduler:
                         # Told already: a job added behind it on this printer is not news.
                         told_for_printer.add((told_key, reason))
                     return
-                # Busy-only and empty are the same thing here: neither is the
-                # queue asking the user for anything. Nor is a busy printer's
-                # short spool (`hold_busy_short`): that spool is told on its own.
-                # Nor a reason written without a notification (an open door,
-                # a filament wait told elsewhere): nothing told it, so what
-                # follows it is news.
-                # A printer back from offline that now asks for something else (a
-                # plate to confirm) asks anew: the person is not on their way yet.
-                # Back to what it asked before it went offline, it is not news.
-                was_asking = (
-                    bool(item.waiting_reason)
-                    and self._quiet_reason.get(item.id) != item.waiting_reason
-                    and not self._is_busy_only(_without_busy_short(item.waiting_reason))
-                    and not (
-                        item.waiting_reason.startswith("Offline")
-                        and reason is not None
-                        and not reason.startswith("Offline")
-                        and self._asked_before_offline.get(item.id) != reason
-                    )
-                )
-                if notify and not (reason or "").startswith("Offline"):
-                    # A busy printer or nothing to ask ends that ask: a plate
-                    # left by the next print is news again.
-                    if reason and not self._is_busy_only(reason):
-                        self._asked_before_offline[item.id] = reason
-                    else:
-                        self._asked_before_offline.pop(item.id, None)
+                # What it asks is news unless it was told since the printer
+                # last printed or had nothing to ask: busy-only and empty end
+                # the asks, and so does a busy printer's short spool
+                # (`hold_busy_short`), which is told on its own. Within one
+                # stretch a printer flapping between offline and its plate,
+                # or an open door during a plate wait, tells nothing new; a
+                # printer back from offline that now wants its plate, or a
+                # restored file whose printer left a plate meanwhile, does.
+                ends_asks = not reason or self._is_busy_only(_without_busy_short(reason))
+                if ends_asks:
+                    self._told_asks.pop(item.id, None)
+                told_asks = self._told_asks.get(item.id, set())
+                was_asking = bool(reason) and reason in told_asks
                 if notify:
                     self._quiet_reason.pop(item.id, None)
                 elif reason:
                     self._quiet_reason[item.id] = reason
                 item.waiting_reason = reason
                 await db.commit()
-                if not notify or not reason or was_asking or self._is_busy_only(reason):
+                if not notify or not reason or self._is_busy_only(reason):
+                    return
+                self._told_asks.setdefault(item.id, set()).add(reason)
+                if was_asking:
+                    if told_key is not None:
+                        told_for_printer.add((told_key, reason))
                     return
                 # Jobs behind the first on a printer take its reason: one plate
                 # to confirm, or one printer to switch on, is told once.
