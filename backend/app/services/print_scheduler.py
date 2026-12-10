@@ -2161,6 +2161,8 @@ class PrintScheduler:
         # filament-wait path, so a printer flapping between busy and idle does
         # not repeat it.
         self._waiting_notified: dict[int, str] = {}
+        # A pinned job's reason written without a notification (`hold_item`).
+        self._quiet_reason: dict[int, str] = {}
         # What each printer's waiting jobs lack, collected during a pass (#3725):
         # printer id -> queue item id -> the filaments of its "To do" hold there.
         # Fed by ``_record_hold``, the one place every filament hold goes through.
@@ -3744,6 +3746,7 @@ class PrintScheduler:
                 await self._check_stock_forecast(db)
                 self._filament_wait_notified.clear()
                 self._waiting_notified.clear()
+                self._quiet_reason.clear()
                 self._out_of_stock_notified.clear()
                 # Nothing waits, so no printer stands idle for it (#3725).
                 self._idle_watch.clear()
@@ -3765,6 +3768,9 @@ class PrintScheduler:
             }
             self._waiting_notified = {
                 item_id: reason for item_id, reason in self._waiting_notified.items() if item_id in pending_ids
+            }
+            self._quiet_reason = {
+                item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
             }
             # Same for the out-of-stock events, so a job that was dispatched or
             # cancelled is told afresh should its shortage come back (#3649).
@@ -3880,13 +3886,25 @@ class PrintScheduler:
                 queue *displays* is not the place to start (#1148).
                 """
                 if item.waiting_reason == reason:
+                    if notify and reason and item.printer_id is not None and not self._is_busy_only(reason):
+                        # Told already: a job added behind it on this printer is not news.
+                        told_for_printer.setdefault(item.printer_id, reason)
                     return
                 # Busy-only and empty are the same thing here: neither is the
                 # queue asking the user for anything. Nor is a busy printer's
                 # short spool (`hold_busy_short`): that spool is told on its own.
-                was_asking = bool(item.waiting_reason) and not self._is_busy_only(
-                    _without_busy_short(item.waiting_reason)
+                # Nor a reason written without a notification (an open door,
+                # a filament wait told elsewhere): nothing told it, so what
+                # follows it is news.
+                was_asking = (
+                    bool(item.waiting_reason)
+                    and self._quiet_reason.get(item.id) != item.waiting_reason
+                    and not self._is_busy_only(_without_busy_short(item.waiting_reason))
                 )
+                if notify:
+                    self._quiet_reason.pop(item.id, None)
+                elif reason:
+                    self._quiet_reason[item.id] = reason
                 item.waiting_reason = reason
                 await db.commit()
                 if not notify or not reason or was_asking or self._is_busy_only(reason):
