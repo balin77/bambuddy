@@ -2416,6 +2416,10 @@ class PrintScheduler:
             self._hint_memo.pop((printer_id, "prepare"), None)
         if self._pass_holds is not None:
             self._forgotten_jobs.add(item_id)
+        # A printer kept free for it is free again for every other job.
+        if kept := {pid for pid, job in self._reserved_for.items() if job == item_id}:
+            self._reserved_for = {pid: job for pid, job in self._reserved_for.items() if pid not in kept}
+            self._taken_printers = self._taken_printers - kept
         # What was dropped is written again by the next pass: have it run soon.
         self.wake()
 
@@ -3977,14 +3981,24 @@ class PrintScheduler:
                 list and told as on an idle printer. Only for a reason that is
                 busy alone; one that asks for something else keeps its words.
                 True when it held the job.
+
+                A plate to confirm keeps its own words, but the short spool is
+                still recorded and told, as for an "any model" job: the person
+                clearing the plate can swap the spool at the same visit.
                 """
-                if not filament_first or item.printer_id is None or not self._is_busy_only(busy_text):
+                if not filament_first or item.printer_id is None:
+                    return False
+                plate_wait = busy_text.startswith("Waiting for plate confirmation:")
+                if not plate_wait and not self._is_busy_only(busy_text):
                     return False
                 deficit = await self._short_while_busy(db, item)
                 if not deficit:
                     return False
                 short = await self._deficit_todo_filaments(db, item, deficit)
                 self._record_hold(item.id, item.printer_id, item.target_model, short)
+                if plate_wait:
+                    await self._notify_short_once(db, item, item.printer_id, short)
+                    return False
                 wanted = _describe_deficit(deficit)
                 # No printer is kept free for it: this one is busy anyway.
                 suffix, _has_priority = filament_wait_suffix(item)

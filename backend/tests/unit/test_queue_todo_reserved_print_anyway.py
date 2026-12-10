@@ -71,3 +71,14 @@ async def test_prioritised_model_job_keeps_print_anyway_on_the_printer_kept_free
     # Taken for any other job, free for the one it is kept for.
     assert 2 in scheduler.taken_printers_snapshot()
     assert 2 not in scheduler.taken_printers_snapshot(item_id)
+
+
+def test_a_forgotten_job_frees_the_printer_kept_for_it():
+    scheduler = PrintScheduler()
+    scheduler._reserved_for = {2: 5, 4: 6}
+    scheduler._taken_printers = frozenset({2, 3, 4})
+
+    scheduler.forget_job(5)
+
+    assert scheduler.reserved_for_snapshot() == {4: 6}
+    assert scheduler.taken_printers_snapshot() == frozenset({3, 4})
