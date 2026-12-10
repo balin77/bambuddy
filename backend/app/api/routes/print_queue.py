@@ -1164,12 +1164,15 @@ def _idle_printers(printer_ids: Iterable[int]) -> set[int]:
     return idle
 
 
-def _printers_not_free_for_start(printer_ids: Iterable[int]) -> set[int]:
-    """The printers no "Print anyway" goes to: printing now, or kept or claimed by the scheduler's last pass."""
+def _printers_not_free_for_start(printer_ids: Iterable[int], item_id: int | None = None) -> set[int]:
+    """The printers no "Print anyway" goes to: printing now, or kept or claimed by the scheduler's last pass.
+
+    With ``item_id``, a printer kept free for that very job is free for it.
+    """
     from backend.app.services.print_scheduler import scheduler as _scheduler
 
     ids = set(printer_ids)
-    return _printing_printers(ids) | (ids & _scheduler.taken_printers_snapshot())
+    return _printing_printers(ids) | (ids & _scheduler.taken_printers_snapshot(item_id))
 
 
 def _printing_printers(printer_ids: Iterable[int]) -> set[int]:
@@ -1377,6 +1380,7 @@ async def queue_todo(
         paused=paused,
         printer_models={row.id: row.model for row in printer_rows},
         printing=_printers_not_free_for_start(printer_names),
+        kept_for=_scheduler.reserved_for_snapshot(),
     )
 
 
@@ -3831,7 +3835,7 @@ async def start_queue_item(
     # job would be bound there and print on the short spool once it is free,
     # whatever is loaded by then. The list hides the button there; this is for
     # a list read before the printer started.
-    if printer_id is not None and printer_id in _printers_not_free_for_start({printer_id}):
+    if printer_id is not None and printer_id in _printers_not_free_for_start({printer_id}, item.id):
         raise HTTPException(409, "This printer is busy now — start the job once it is free")
 
     # The printer a model job is bound to by this start, when one is named.

@@ -1898,6 +1898,9 @@ class PrintScheduler:
         # post-dispatch window. Idle by their state, but no "Print anyway" goes
         # there in the "To do" list: the job would only wait behind that.
         self._taken_printers: frozenset[int] = frozenset()
+        # Of those, the printers kept free for a job waiting for filament, with
+        # that job: for it, the printer is free.
+        self._reserved_for: dict[int, int] = {}
         self._pass_power_failed: set[int] | None = None
         # The unmatched filaments ``_unmatched_on`` found, by (item, printer), for the matcher (#3615).
         self._unmatched_todo_memo: dict[tuple, list[TodoFilament]] = {}
@@ -2400,9 +2403,18 @@ class PrintScheduler:
         """Copy of the slot hints noted by the last queue pass, by printer id (#3634)."""
         return dict(self._slot_hints)
 
-    def taken_printers_snapshot(self) -> frozenset[int]:
-        """The printers the last pass kept free, claimed or saw still dispatching (see ``_taken_printers``)."""
-        return self._taken_printers
+    def taken_printers_snapshot(self, item_id: int | None = None) -> frozenset[int]:
+        """The printers the last pass kept free, claimed or saw still dispatching (see ``_taken_printers``).
+
+        With ``item_id``, without the printers kept free for that job: they are free for it.
+        """
+        if item_id is None:
+            return self._taken_printers
+        return self._taken_printers - {pid for pid, kept in self._reserved_for.items() if kept == item_id}
+
+    def reserved_for_snapshot(self) -> dict[int, int]:
+        """The printers the last pass kept free for a job waiting for filament, with that job's id."""
+        return dict(self._reserved_for)
 
     def prepare_snapshot(self) -> dict[int, tuple[PrepareEntry, ...]]:
         """Copy of what the last queue pass noted for each printer's next jobs, by printer id (#3640)."""
@@ -3875,13 +3887,17 @@ class PrintScheduler:
             # no print is about to start there to keep a bed warm for.
             reserved_printers: set[int] = set()
 
-            def reserve_for_filament_wait(printer_id: int) -> None:
+            # The job each of those printers is kept free for.
+            reserved_for: dict[int, int] = {}
+
+            def reserve_for_filament_wait(printer_id: int, item_id: int) -> None:
                 """Keep ``printer_id`` free for a prioritised job waiting for filament (#3587).
 
                 Later items see it as taken and read "Busy" on their row, with
                 the reason it is kept free.
                 """
                 reserved_printers.add(printer_id)
+                reserved_for.setdefault(printer_id, item_id)
                 mark_busy(printer_id, "reserved for a job waiting for filament")
                 item_hold_reasons.setdefault(
                     printer_id, f"Busy: {printer_label(printer_id)} (kept free for a job waiting for filament)"
@@ -4260,7 +4276,7 @@ class PrintScheduler:
                             previous_reason = item.waiting_reason
                             await hold_item(item, wake_reason, notify=False)
                             if has_priority:
-                                reserve_for_filament_wait(item.printer_id)
+                                reserve_for_filament_wait(item.printer_id, item.id)
                             await self._notify_out_of_stock_once(
                                 db,
                                 item,
@@ -4422,7 +4438,7 @@ class PrintScheduler:
                                 saved_shows=wanted_text in (previous_reason or ""),
                             )
                             if has_priority:
-                                reserve_for_filament_wait(item.printer_id)
+                                reserve_for_filament_wait(item.printer_id, item.id)
                             await self._notify_out_of_stock_once(
                                 db,
                                 item,
@@ -4823,7 +4839,7 @@ class PrintScheduler:
                         )
                         if reserved is not None:
                             pinned_printers.setdefault(reserved.id, (reserved.name or "", reserved.model or ""))
-                            reserve_for_filament_wait(reserved.id)
+                            reserve_for_filament_wait(reserved.id, item.id)
 
                     if printer_id:
                         # Before claiming the printer: hold back rather than race
@@ -4919,7 +4935,7 @@ class PrintScheduler:
                                         pinned_printers.setdefault(
                                             printer_id, (printer.name or "", printer.model or "")
                                         )
-                                    reserve_for_filament_wait(printer_id)
+                                    reserve_for_filament_wait(printer_id, item.id)
                                 await self._notify_filament_wait_once(
                                     db,
                                     item,
@@ -4987,6 +5003,7 @@ class PrintScheduler:
                             await db.commit()
 
             self._taken_printers = frozenset(claimed_printers | reserved_printers | dispatching_printers)
+            self._reserved_for = dict(reserved_for)
 
             # Printers that stand idle because every job waiting for them lacks
             # filament (#3725). Before the dispatch: it blocks for the uploads.
