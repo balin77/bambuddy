@@ -4001,6 +4001,9 @@ class PrintScheduler:
                 ends_asks = not reason or self._is_busy_only(_without_busy_short(reason))
                 if ends_asks:
                     self._told_asks.pop(item.id, None)
+                elif reason != _SOURCE_TRASHED_REASON and item.id in self._told_asks:
+                    # A restored file ends its trash ask, whatever the printer still wants.
+                    self._told_asks[item.id].discard(_SOURCE_TRASHED_REASON)
                 told_asks = self._told_asks.get(item.id, set())
                 was_asking = bool(reason) and reason in told_asks
                 if notify:
