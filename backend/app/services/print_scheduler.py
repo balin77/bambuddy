@@ -735,8 +735,10 @@ _SOURCE_TRASHED_REASON = "Source file is in the library trash — restore it or 
 def _source_files(item) -> tuple:
     """The files a queue item prints from, for telling copies of one trashed file once."""
     variants = vars(item).get("variants") if hasattr(item, "__dict__") else None
-    files = tuple(sorted(v.library_file_id for v in variants)) if isinstance(variants, list) else ()
-    return (item.archive_id, item.library_file_id, files)
+    if isinstance(variants, list) and variants:
+        # The row carries the variant last picked; the group is the job's file.
+        return ("variants", tuple(sorted(v.library_file_id for v in variants)))
+    return (item.archive_id, item.library_file_id)
 
 
 # Why a job for any printer of a model waits when every free one's last print
@@ -3878,8 +3880,8 @@ class PrintScheduler:
             # is taken and nothing is broken. Only the cases that would read wrong
             # as a plain "Busy" are recorded here; the rest fall back to it.
             item_hold_reasons: dict[int, str] = {}
-            # The reason told this pass for each printer (`hold_item`).
-            told_for_printer: dict[object, str] = {}
+            # The reasons told for each printer, or each trashed file (`hold_item`).
+            told_for_printer: set[tuple[object, str]] = set()
             # What earlier passes told stays told: a job queued in front of one
             # already waiting for that printer is not news either.
             for queued in items:
@@ -3889,7 +3891,7 @@ class PrintScheduler:
                     and self._quiet_reason.get(queued.id) != queued.waiting_reason
                     and not self._is_busy_only(_without_busy_short(queued.waiting_reason))
                 ):
-                    told_for_printer.setdefault(queued.printer_id, queued.waiting_reason)
+                    told_for_printer.add((queued.printer_id, queued.waiting_reason))
 
             # Names and models for the printers this pass may have to write a
             # waiting reason about, read once rather than per skip per tick. The
@@ -3950,7 +3952,7 @@ class PrintScheduler:
                 if item.waiting_reason == reason:
                     if notify and reason and told_key is not None and not self._is_busy_only(reason):
                         # Told already: a job added behind it on this printer is not news.
-                        told_for_printer.setdefault(told_key, reason)
+                        told_for_printer.add((told_key, reason))
                     return
                 # Busy-only and empty are the same thing here: neither is the
                 # queue asking the user for anything. Nor is a busy printer's
@@ -3958,10 +3960,13 @@ class PrintScheduler:
                 # Nor a reason written without a notification (an open door,
                 # a filament wait told elsewhere): nothing told it, so what
                 # follows it is news.
+                # A printer back from offline that now asks for something else (a
+                # plate to confirm) asks anew: the person is not on their way yet.
                 was_asking = (
                     bool(item.waiting_reason)
                     and self._quiet_reason.get(item.id) != item.waiting_reason
                     and not self._is_busy_only(_without_busy_short(item.waiting_reason))
+                    and not (item.waiting_reason.startswith("Offline") and not (reason or "").startswith("Offline"))
                 )
                 if notify:
                     self._quiet_reason.pop(item.id, None)
@@ -3974,9 +3979,9 @@ class PrintScheduler:
                 # Jobs behind the first on a printer take its reason: one plate
                 # to confirm, or one printer to switch on, is told once.
                 if told_key is not None:
-                    if told_for_printer.get(told_key) == reason:
+                    if (told_key, reason) in told_for_printer:
                         return
-                    told_for_printer[told_key] = reason
+                    told_for_printer.add((told_key, reason))
                 try:
                     job_name = await self._get_job_name(db, item)
                     entry = pinned_printers.get(item.printer_id) if item.printer_id else None
@@ -4057,13 +4062,28 @@ class PrintScheduler:
                 wanted = _describe_deficit(deficit)
                 # A filament with no tray at all goes with it, as on an idle
                 # printer (`_filament_wait_found`): nothing offers "Print anyway".
+                out_of_stock: list[str] = []
+                text = ""
                 if unmatched := await self._unmatched_filament(db, item):
                     text, out_of_stock = await self._describe_unmatched_with_stock(db, unmatched)
                     short = [*short, *_todo_with_stock(unmatched, out_of_stock)]
                     wanted = f"{wanted}; {text}"
                 self._record_hold(item.id, item.printer_id, item.target_model, short)
+                missing = [f for f in short if not f.short]
+                model = pinned_printers.get(item.printer_id, ("", ""))[1]
+                await self._notify_out_of_stock_once(
+                    db,
+                    item,
+                    item.waiting_reason,
+                    out_of_stock,
+                    item.printer_id,
+                    model,
+                    filaments=_short_notification_filaments(missing),
+                )
                 if plate_wait:
-                    await self._notify_short_once(db, item, item.printer_id, [f for f in short if f.short])
+                    await self._notify_short_once(
+                        db, item, item.printer_id, [f for f in short if f.short], missing=missing, missing_text=text
+                    )
                     # That notice is the start of its filament wait: not told again once idle.
                     self._filament_wait_notified.setdefault(item.id, "start")
                     return False
@@ -4078,6 +4098,8 @@ class PrintScheduler:
                     item.printer_id,
                     [f for f in short if f.short],
                     saved_shows=wanted in (previous_reason or ""),
+                    missing=missing,
+                    missing_text=text,
                 )
                 layout = printer_tray_layout(item.printer_id, printer_manager)
                 await self._notify_filament_wait_once(
@@ -4584,12 +4606,20 @@ class PrintScheduler:
                             previous_reason = item.waiting_reason
                             await hold_item(item, reason, notify=False)
                             # A short spool is told at once, not when the job gets priority (#3725).
+                            held = self._pass_holds.get(item.id, ()) if self._pass_holds else ()
+                            missing = [f for hold in held for f in hold.filaments if not f.short]
+                            unmatched = await self._unmatched_filament(db, item) if missing else []
+                            missing_text = (
+                                (await self._describe_unmatched_with_stock(db, unmatched))[0] if unmatched else ""
+                            )
                             await self._notify_short_once(
                                 db,
                                 item,
                                 item.printer_id,
-                                self._short_in(self._pass_holds.get(item.id, ())) if self._pass_holds else [],
+                                self._short_in(held),
                                 saved_shows=wanted_text in (previous_reason or ""),
+                                missing=missing,
+                                missing_text=missing_text,
                             )
                             if has_priority:
                                 reserve_for_filament_wait(item.printer_id, item.id)
@@ -11809,6 +11839,8 @@ class PrintScheduler:
         short: Sequence[TodoFilament],
         *,
         saved_shows: bool = False,
+        missing: Sequence[TodoFilament] = (),
+        missing_text: str = "",
     ) -> None:
         """Tell at once that a spool is too short for a job waiting for it (#3725).
 
@@ -11819,6 +11851,10 @@ class PrintScheduler:
         (#3642). The spools told about are saved with the idle watch, so a restart
         does not tell again; ``saved_shows`` is the job's saved waiting reason
         already naming them (older saves, nothing remembered yet), and then nothing is sent either.
+
+        ``missing`` are the job's filaments not loaded at all, ``missing_text``
+        their words in the waiting reason: this notice stands for the job's
+        filament wait, so it names them too.
         """
         if printer_id is None or not short or item.skip_filament_check:
             return
@@ -11842,13 +11878,16 @@ class PrintScheduler:
         try:
             printer = await self._get_printer(db, printer_id)
             layout = printer_tray_layout(printer_id, printer_manager)
+            reason = _describe_deficit_for_notification(short, printer.name if printer else None, layout)
+            if missing_text:
+                reason = f"{reason}; not loaded: {missing_text}"
             await notification_service.on_queue_job_waiting(
                 job_name=await self._get_job_name(db, item),
                 target_model=(printer.model if printer else "") or "",
-                waiting_reason=_describe_deficit_for_notification(short, printer.name if printer else None, layout),
+                waiting_reason=reason,
                 db=db,
                 printer_id=printer_id,
-                filaments=_short_notification_filaments(short, layout),
+                filaments=_short_notification_filaments([*short, *missing], layout),
             )
             self._short_noticed_pass.add(item.id)
         except Exception as e:
