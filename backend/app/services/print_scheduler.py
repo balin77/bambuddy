@@ -731,6 +731,14 @@ def _candidates_for(item: PrintQueueItem) -> list[_ModelCandidate]:
 # Why a job whose library file was trashed waits; the To do list shows it as its own entry.
 _SOURCE_TRASHED_REASON = "Source file is in the library trash — restore it or remove the job"
 
+
+def _source_files(item) -> tuple:
+    """The files a queue item prints from, for telling copies of one trashed file once."""
+    variants = vars(item).get("variants") if hasattr(item, "__dict__") else None
+    files = tuple(sorted(v.library_file_id for v in variants)) if isinstance(variants, list) else ()
+    return (item.archive_id, item.library_file_id, files)
+
+
 # Why a job for any printer of a model waits when every free one's last print
 # failed. The queue page matches it to offer Resume for the model.
 MODEL_GATE_WAIT_REASON = "The last print failed on every free matching printer"
@@ -2193,6 +2201,9 @@ class PrintScheduler:
         self._short_noticed_pass: set[int] = set()
         # (printer, filament) short spools told this pass, whichever job was told.
         self._short_told_pass: set[tuple[int, str]] = set()
+        # Filament waits told this pass, by printer, model and words: copies of a
+        # job waiting for the same thing are told once (`_notify_filament_wait_once`).
+        self._wait_told_pass: set[tuple[int | None, str, str]] = set()
 
     async def run(self):
         """Main loop - check queue every interval."""
@@ -3661,6 +3672,7 @@ class PrintScheduler:
         self._pass_wake_fit_jobs = set()
         self._short_noticed_pass = set()
         self._short_told_pass = set()
+        self._wait_told_pass = set()
         async with async_session() as db:
             if not self._idle_watch_loaded:
                 await self._load_idle_watch(db)
@@ -3867,7 +3879,17 @@ class PrintScheduler:
             # as a plain "Busy" are recorded here; the rest fall back to it.
             item_hold_reasons: dict[int, str] = {}
             # The reason told this pass for each printer (`hold_item`).
-            told_for_printer: dict[int, str] = {}
+            told_for_printer: dict[object, str] = {}
+            # What earlier passes told stays told: a job queued in front of one
+            # already waiting for that printer is not news either.
+            for queued in items:
+                if (
+                    queued.printer_id is not None
+                    and queued.waiting_reason
+                    and self._quiet_reason.get(queued.id) != queued.waiting_reason
+                    and not self._is_busy_only(_without_busy_short(queued.waiting_reason))
+                ):
+                    told_for_printer.setdefault(queued.printer_id, queued.waiting_reason)
 
             # Names and models for the printers this pass may have to write a
             # waiting reason about, read once rather than per skip per tick. The
@@ -3885,7 +3907,9 @@ class PrintScheduler:
                 entry = pinned_printers.get(printer_id)
                 return (entry[0] if entry else "") or f"printer {printer_id}"
 
-            async def hold_item(item: PrintQueueItem, reason: str | None, *, notify: bool = True) -> None:
+            async def hold_item(
+                item: PrintQueueItem, reason: str | None, *, notify: bool = True, told_as: object = None
+            ) -> None:
                 """Record why *item* is not going out, in the words the queue row shows.
 
                 The fixed-printer branch's single writer for ``waiting_reason``
@@ -3918,11 +3942,15 @@ class PrintScheduler:
                 *notify* is how a caller opts out. The sensor interlock does: it
                 has never sent this notification, and a change about what the
                 queue *displays* is not the place to start (#1148).
+
+                *told_as* is what jobs sharing one thing to do have in common
+                (a trashed file); without it, the printer a job is pinned to.
                 """
+                told_key = told_as if told_as is not None else item.printer_id
                 if item.waiting_reason == reason:
-                    if notify and reason and item.printer_id is not None and not self._is_busy_only(reason):
+                    if notify and reason and told_key is not None and not self._is_busy_only(reason):
                         # Told already: a job added behind it on this printer is not news.
-                        told_for_printer.setdefault(item.printer_id, reason)
+                        told_for_printer.setdefault(told_key, reason)
                     return
                 # Busy-only and empty are the same thing here: neither is the
                 # queue asking the user for anything. Nor is a busy printer's
@@ -3945,10 +3973,10 @@ class PrintScheduler:
                     return
                 # Jobs behind the first on a printer take its reason: one plate
                 # to confirm, or one printer to switch on, is told once.
-                if item.printer_id is not None:
-                    if told_for_printer.get(item.printer_id) == reason:
+                if told_key is not None:
+                    if told_for_printer.get(told_key) == reason:
                         return
-                    told_for_printer[item.printer_id] = reason
+                    told_for_printer[told_key] = reason
                 try:
                     job_name = await self._get_job_name(db, item)
                     entry = pinned_printers.get(item.printer_id) if item.printer_id else None
@@ -4250,7 +4278,8 @@ class PrintScheduler:
                 # (#2799) stay, and the trash hold applies once start clears
                 # manual_start.
                 if item_source_trashed(item) and not item.manual_start:
-                    await hold_item(item, _SOURCE_TRASHED_REASON)
+                    # Copies of one file, pinned anywhere or to a model: one file to restore.
+                    await hold_item(item, _SOURCE_TRASHED_REASON, told_as=("trashed", _source_files(item)))
                     skip_reasons["source_trashed"] = skip_reasons.get("source_trashed", 0) + 1
                     continue
 
@@ -11789,16 +11818,20 @@ class PrintScheduler:
         it, once per job and short spool, in the words the filament-short hold uses
         (#3642). The spools told about are saved with the idle watch, so a restart
         does not tell again; ``saved_shows`` is the job's saved waiting reason
-        already naming them (older saves), and then nothing is sent either.
+        already naming them (older saves, nothing remembered yet), and then nothing is sent either.
         """
         if printer_id is None or not short or item.skip_filament_check:
             return
         # By the job's own filament, not by printer: another printer being short for the
         # same job is not news. The saved form is (0, "TYPE#COLOUR").
         slots = {(0, f"{(todo.type or '').upper()}#{(todo.color or '').upper()}") for todo in short}
+        # The saved reason speaks only for a job with nothing remembered (older saves):
+        # once spools are remembered, a new one is news even if the reason already
+        # says some filament is short.
+        remembered = bool(self._idle_watch.short.get(item.id))
         if not self._idle_watch.short_is_new(item.id, slots):
             return
-        if saved_shows:
+        if saved_shows and not remembered:
             return
         # Copies of a job short on the same spool: one spool to swap, told once.
         here = {(printer_id, slot) for _, slot in slots}
@@ -11858,6 +11891,11 @@ class PrintScheduler:
         # priority message is news of its own: the printer is kept free now.
         if already or saved_shows_it or (state == "start" and item.id in self._short_noticed_pass):
             return
+        # Copies of a job waiting for the same filament on the same printer: one thing to do.
+        told = (printer_id, target_model, new_reason)
+        if told in self._wait_told_pass:
+            return
+        self._wait_told_pass.add(told)
         try:
             await notification_service.on_queue_job_waiting(
                 job_name=await self._get_job_name(db, item),
