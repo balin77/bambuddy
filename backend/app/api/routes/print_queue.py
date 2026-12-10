@@ -3911,6 +3911,16 @@ async def start_queue_item(
                 },
             )
 
+    # Re-check the dispatch claim right before writing, as PATCH does (#2615):
+    # the checks above awaited, and the scheduler may have sent the job to
+    # another printer meanwhile.
+    claimed = (
+        await db.execute(select(PrintQueueItem.dispatching_at).where(PrintQueueItem.id == item_id))
+    ).scalar_one_or_none()
+    if claimed is not None:
+        await db.rollback()
+        raise HTTPException(409, "Item is being dispatched — cancel it first to make changes")
+
     if bind_to is not None:
         # Bound as the scheduler binds a model job: it keeps its model, and the
         # fixed-printer branch dispatches it once the printer is free.
