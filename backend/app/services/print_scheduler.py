@@ -2185,6 +2185,9 @@ class PrintScheduler:
         self._bound_at_start: dict[int, int] = {}
         # A pinned job's reason written without a notification (`hold_item`).
         self._quiet_reason: dict[int, str] = {}
+        # A pinned job's last ask other than "Offline" (`hold_item`): coming back
+        # to it after the printer was offline is not news.
+        self._asked_before_offline: dict[int, str] = {}
         # What each printer's waiting jobs lack, collected during a pass (#3725):
         # printer id -> queue item id -> the filaments of its "To do" hold there.
         # Fed by ``_record_hold``, the one place every filament hold goes through.
@@ -2206,6 +2209,8 @@ class PrintScheduler:
         # Filament waits told this pass, by printer, model and words: copies of a
         # job waiting for the same thing are told once (`_notify_filament_wait_once`).
         self._wait_told_pass: set[tuple[int | None, str, str]] = set()
+        # The same for Filament Out of Stock (`_notify_out_of_stock_once`).
+        self._out_of_stock_told_pass: set[tuple[int | None, str, frozenset[str]]] = set()
 
     async def run(self):
         """Main loop - check queue every interval."""
@@ -3675,6 +3680,7 @@ class PrintScheduler:
         self._short_noticed_pass = set()
         self._short_told_pass = set()
         self._wait_told_pass = set()
+        self._out_of_stock_told_pass = set()
         async with async_session() as db:
             if not self._idle_watch_loaded:
                 await self._load_idle_watch(db)
@@ -3795,6 +3801,7 @@ class PrintScheduler:
                 self._filament_wait_notified.clear()
                 self._waiting_notified.clear()
                 self._quiet_reason.clear()
+                self._asked_before_offline.clear()
                 self._out_of_stock_notified.clear()
                 # Nothing waits, so no printer stands idle for it (#3725).
                 self._idle_watch.clear()
@@ -3819,6 +3826,9 @@ class PrintScheduler:
             }
             self._quiet_reason = {
                 item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
+            }
+            self._asked_before_offline = {
+                item_id: reason for item_id, reason in self._asked_before_offline.items() if item_id in pending_ids
             }
             # Same for the out-of-stock events, so a job that was dispatched or
             # cancelled is told afresh should its shortage come back (#3649).
@@ -3962,12 +3972,25 @@ class PrintScheduler:
                 # follows it is news.
                 # A printer back from offline that now asks for something else (a
                 # plate to confirm) asks anew: the person is not on their way yet.
+                # Back to what it asked before it went offline, it is not news.
                 was_asking = (
                     bool(item.waiting_reason)
                     and self._quiet_reason.get(item.id) != item.waiting_reason
                     and not self._is_busy_only(_without_busy_short(item.waiting_reason))
-                    and not (item.waiting_reason.startswith("Offline") and not (reason or "").startswith("Offline"))
+                    and not (
+                        item.waiting_reason.startswith("Offline")
+                        and reason is not None
+                        and not reason.startswith("Offline")
+                        and self._asked_before_offline.get(item.id) != reason
+                    )
                 )
+                if notify and not (reason or "").startswith("Offline"):
+                    # A busy printer or nothing to ask ends that ask: a plate
+                    # left by the next print is news again.
+                    if reason and not self._is_busy_only(reason):
+                        self._asked_before_offline[item.id] = reason
+                    else:
+                        self._asked_before_offline.pop(item.id, None)
                 if notify:
                     self._quiet_reason.pop(item.id, None)
                 elif reason:
@@ -4064,7 +4087,7 @@ class PrintScheduler:
                 # printer (`_filament_wait_found`): nothing offers "Print anyway".
                 out_of_stock: list[str] = []
                 text = ""
-                if unmatched := await self._unmatched_filament(db, item):
+                if unmatched := await self._unmatched_while_busy(db, item):
                     text, out_of_stock = await self._describe_unmatched_with_stock(db, unmatched)
                     short = [*short, *_todo_with_stock(unmatched, out_of_stock)]
                     wanted = f"{wanted}; {text}"
@@ -11870,7 +11893,10 @@ class PrintScheduler:
         if saved_shows and not remembered:
             return
         # Copies of a job short on the same spool: one spool to swap, told once.
-        here = {(printer_id, slot) for _, slot in slots}
+        # A job that also lacks a filament has more to tell than its copies short on the spool alone.
+        here = {(printer_id, slot) for _, slot in slots} | (
+            {(printer_id, f"not loaded: {missing_text}")} if missing_text else set()
+        )
         if here <= self._short_told_pass:
             self._short_noticed_pass.add(item.id)
             return
@@ -12350,6 +12376,11 @@ class PrintScheduler:
         self._out_of_stock_notified[item.id] = shortage
         if _NO_STOCK_SUFFIX in (previous_reason or ""):
             return
+        # Copies of a job lacking the same filament on the same printer: one thing to buy.
+        told = (printer_id, target_model, shortage)
+        if told in self._out_of_stock_told_pass:
+            return
+        self._out_of_stock_told_pass.add(told)
         try:
             await notification_service.on_filament_out_of_stock(
                 job_name=await self._get_job_name(db, item),
@@ -12558,6 +12589,32 @@ class PrintScheduler:
         self._unmatched_todo_memo[key] = [todo_filament_from_requirement(r) for r in unmatched]
         self._unmatched_req_memo[key] = list(unmatched)
         return list(described)
+
+    async def _unmatched_while_busy(self, db: AsyncSession, item: PrintQueueItem) -> list[dict]:
+        """Read-only: the requirements of a job pinned to a busy printer that have no tray there.
+
+        As ``_short_while_busy``: a resolved stored mapping is asked as the
+        dispatch would ask it; without one (the mapping is stored only once the
+        printer is free) the mapping the job would get there is worked out and
+        not stored, so a loaded filament is not taken for a missing one.
+        """
+        if item.skip_filament_check or item.printer_id is None:
+            return []
+        try:
+            stored = json.loads(item.ams_mapping) if item.ams_mapping else None
+        except (json.JSONDecodeError, TypeError):
+            stored = None
+        if isinstance(stored, list) and stored and not _mapping_is_all_unresolved(stored):
+            return await self._unmatched_filament(db, item)
+        key = self._unmatched_key(item, item.printer_id)
+        if key in self._unmatched_req_memo:
+            return list(self._unmatched_req_memo[key])
+        try:
+            mapping = await self._compute_ams_mapping_for_printer(db, item.printer_id, item)
+            return await self._unmatched_requirements(db, item, item.printer_id, mapping)
+        except Exception as e:
+            logger.debug("Queue item %s: missing filament on busy printer %s not read: %s", item.id, item.printer_id, e)
+            return []
 
     async def _unmatched_filament(self, db: AsyncSession, item: PrintQueueItem) -> list[dict]:
         """Read-only: the requirements ``item``'s mapping leaves without a tray (#2799).
