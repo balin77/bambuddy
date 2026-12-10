@@ -3886,15 +3886,14 @@ async def start_queue_item(
     if not skip_filament_check:
         from backend.app.services.print_scheduler import scheduler as _scheduler
 
-        # A filament the printer has no tray for at all (#2799). Asked first:
-        # Print anyway for a short spool skips this question as well. Without this,
+        # A filament the printer has no tray for at all (#2799). Without this,
         # Start on an item the scheduler held for exactly that would release it
         # only for the next pass to hold it again, and nothing would ever offer
         # "Print Anyway".
         # A convenience, not a gate: the scheduler holds the item again if the
         # filament is still missing, so a failure here must not break Start.
         # A job about to be bound to a printer is asked about that printer.
-        # The model job keeps no printer for the checks below, which ask its model.
+        # The model job keeps no printer for the spool check below, which asks its model.
         unbound = item.printer_id
         if bind_to is not None:
             item.printer_id = bind_to
@@ -3904,32 +3903,36 @@ async def start_queue_item(
             logger.exception("Queue item %s: filament check before start failed", item_id)
             missing = None
         item.printer_id = unbound
+
+        if item.printer_id is None:
+            deficit_rows = [d.to_dict() for d in await compute_deficit_for_queue_item(db, item)]
+            if not deficit_rows:
+                # An "any model" job that waits because the spools on its printers
+                # are short (Loaded filament first, #3587) has no printer for the
+                # check above; its printers are named one by one (#3659), or the
+                # one it is started on alone. As with the check above, a failure
+                # must not break Start.
+                try:
+                    deficit_rows = await _scheduler.model_job_filament_deficit(db, item, bind_to)
+                except Exception:
+                    logger.exception("Queue item %s: filament check before start failed", item_id)
+        else:
+            # A pinned job is asked on the mapping dispatch would start with: a
+            # stored one that no longer fits its printer is matched again, one
+            # that fits has its gaps filled, and one not stored yet (its printer
+            # was printing or waits for its plate) is worked out, not stored.
+            deficit_rows = [d.to_dict() for d in await _scheduler.pinned_job_filament_deficit(db, item)]
+        # Print anyway answers both questions at once (skip_filament_check), so
+        # a job lacking one filament and short on another is told both.
         if missing:
             raise HTTPException(
                 status_code=409,
                 detail={
                     "code": "unmatched_filament",
                     "missing": missing,
+                    "deficit": deficit_rows,
                 },
             )
-
-        deficit_rows = [d.to_dict() for d in await compute_deficit_for_queue_item(db, item)]
-        if not deficit_rows and item.printer_id is None:
-            # An "any model" job that waits because the spools on its printers
-            # are short (Loaded filament first, #3587) has no printer for the
-            # check above; its printers are named one by one (#3659), or the
-            # one it is started on alone. As with the check below, a failure
-            # must not break Start.
-            try:
-                deficit_rows = await _scheduler.model_job_filament_deficit(db, item, bind_to)
-            except Exception:
-                logger.exception("Queue item %s: filament check before start failed", item_id)
-        elif not deficit_rows and not item.manual_start:
-            # A pinned job whose mapping is not stored yet (its printer was
-            # printing or waits for its plate) is short as the scheduler sees
-            # it there: the mapping it would get is worked out, not stored. A
-            # staged job is asked at dispatch, once its printer is free.
-            deficit_rows = [d.to_dict() for d in await _scheduler.pinned_job_filament_deficit(db, item)]
         if deficit_rows:
             raise HTTPException(
                 status_code=409,

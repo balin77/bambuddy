@@ -102,4 +102,25 @@ describe('useStartQueueItem', () => {
     expect(await screen.findByText(/Failed to start print/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Print Anyway' })).toBeNull();
   });
+
+  it('names a short spool in the missing-filament question, which its answer also skips', async () => {
+    server.use(
+      http.post('/api/v1/queue/14/start', () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: 'unmatched_filament',
+              missing: ['PETG Red'],
+              deficit: [{ slot_id: 2, required_grams: 505, remaining_grams: 196 }],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderStarter();
+    fireEvent.click(screen.getByRole('button', { name: 'start' }));
+    expect(await screen.findByText(/PETG Red/)).toBeInTheDocument();
+    expect(screen.getByText(/Slot 2: needs 505 g, 196 g remaining/)).toBeInTheDocument();
+  });
 });
