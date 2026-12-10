@@ -82,6 +82,10 @@ export function formatWaitingReason(reason: string, t: Translate): string {
 const SHORT_SPOOL = /\(needs more filament\)|\(\d+ g left, needs \d+ g\)|\(needs \d+ g\)/;
 
 const NEEDS_MORE = ' (needs more filament)';
+// Where one model's reason ends and the next "<model>: " begins (#671).
+const MODEL_SEGMENT = /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |No matching|Offline|Plate|Waiting for plate))/;
+// A "<model>: " label in front of a part.
+const MODEL_LABEL = /^[^;:|]+: (?=Busy:|Waiting for filament: )/;
 
 /**
  * Does this reason say the job waits because a spool is too short (#3659)?
@@ -95,18 +99,26 @@ const NEEDS_MORE = ' (needs more filament)';
  */
 export function isShortFilamentWaitingReason(reason: string | null | undefined): boolean {
   if (!reason) return false;
-  const parts = reason.split(' | ').map(part => part.trim());
-  const busy = parts.filter(part => part.startsWith('Busy:')).map(part => `, ${part.slice('Busy:'.length).trim()}, `);
-  const printing = (name: string) => busy.some(list => list.includes(`, ${name}, `));
-  return parts.some(part => {
-    const at = part.indexOf(FILAMENT_PREFIX);
-    if (at < 0 || !SHORT_SPOOL.test(part)) return false;
-    return part
-      .slice(at + FILAMENT_PREFIX.length)
-      .split('; ')
-      .some(entry => {
-        if (entry.endsWith(NEEDS_MORE)) return !printing(entry.slice(0, -NEEDS_MORE.length));
-        return SHORT_SPOOL.test(entry) && busy.length === 0;
-      });
+  // The priority suffix ends the whole reason, so it would stick to the last
+  // printer name; a job with model alternatives (#671) is "<model>: <reason>"
+  // per model, "; "-joined: each model's printers are its own.
+  const body = reason.endsWith(HAS_PRIORITY_SUFFIX)
+    ? reason.slice(0, -HAS_PRIORITY_SUFFIX.length)
+    : (PRIORITY_IN_SUFFIX.exec(reason)?.[1] ?? reason);
+  return body.split(MODEL_SEGMENT).some(segment => {
+    const parts = segment.split(' | ').map(part => part.trim().replace(MODEL_LABEL, ''));
+    const busy = parts.filter(part => part.startsWith('Busy:')).map(part => `, ${part.slice('Busy:'.length).trim()}, `);
+    // "A (drying)" or "A (kept free …)" is A, held all the same.
+    const printing = (name: string) => busy.some(list => list.includes(`, ${name}, `) || list.includes(`, ${name} (`));
+    return parts.some(part => {
+      if (!part.startsWith(FILAMENT_PREFIX) || !SHORT_SPOOL.test(part)) return false;
+      return part
+        .slice(FILAMENT_PREFIX.length)
+        .split('; ')
+        .some(entry => {
+          if (entry.endsWith(NEEDS_MORE)) return !printing(entry.slice(0, -NEEDS_MORE.length));
+          return SHORT_SPOOL.test(entry) && busy.length === 0;
+        });
+    });
   });
 }
