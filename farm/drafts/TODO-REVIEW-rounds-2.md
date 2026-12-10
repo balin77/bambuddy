@@ -207,3 +207,19 @@ Nach `6b46212f9` und den Überschrift-Commits. Reviewer AG–AJ.
 | (b) Zeitfenster zwischen Prüfung und Schreiben beim Start | gering, wie bisher (Prüfung des Versandanspruchs direkt vor dem Schreiben) | – |
 
 Tests nach der Runde: Backend-Auswahl 3061 bestanden, 1 Fehler aus dem Zwischenstand (Startroute ohne Rücksetzen des Druckers) danach gefixt; alle Start-Tests 912 bestanden. To-do-Frontend 21 Dateien, 310 Tests bestanden.
+
+## Runde 10
+
+Nach `6df6d02d7`. Reviewer AK–AN.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (b)/(c) „Print anyway“ auf die Frage nach fehlendem Filament übersprang die knappe Spule (Spiegelbild des Fundes aus Runde 9) | echt, ernst, gefixt: die Frage nennt auch die knappen Spulen | `d675c8ead`, `e3a7bf628` |
+| (a)/(b) Erste Start-Prüfung eines festen Auftrags las eine gespeicherte Zuordnung, die der Druck verwerfen würde; „Print anyway“ behielt sie dann und druckte vom falschen Slot | echt, ernst, gefixt: abweichende Zuordnung wird eigens geprüft, sonst wie bisher (Upstream-Tests unverändert) | `d675c8ead`, `e3a7bf628` |
+| (a) Eintrag und Meldung für belegten Drucker lasen eine nicht mehr passende gespeicherte Zuordnung bzw. ließen eine Lücke aus | echt, ernst, gefixt: Zuordnung wie beim Versand | `196458699` |
+| (d) „Any“-Auftrag: zweiter Papierkorb nie gemeldet (älter) | echt, ernst, gefixt: gemeldetes endet, sobald der Auftrag etwas anderes zeigt | `196458699` |
+| (d) Bearbeiten während „Offline“ meldete danach dieselbe Platte erneut (aus `ec85e7cde`) | gering, gefixt: Bearbeiten lässt Gemeldetes stehen | `196458699` |
+| (b) Vorgemerkter Auftrag ohne gespeicherte Zuordnung: Hinweis „freigegeben“, obwohl der nächste Durchlauf ihn wieder anhält | gering, nicht gefixt | – |
+| (d) Druck außerhalb von Bambuddy hebt die Plattensperre nicht auf | gering, älter, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 3901 bestanden (mit `test_print_queue_api.py`), Frontend (Hooks, To do, Queue, Utils) 116 Dateien, 1794 Tests bestanden.
