@@ -66,6 +66,10 @@ describe('PrintModal edit of a bound model job', () => {
     await user.click(await screen.findByRole('button', { name: /save/i }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(sent).toMatchObject({ printer_id: 1, target_model: null });
+    // Neither field is sent: the backend keeps the binding and the model, so an
+    // empty plate changer or a refused upload still hands the job back to its pool.
+    expect(sent).not.toBeNull();
+    expect(sent).not.toHaveProperty('printer_id');
+    expect(sent).not.toHaveProperty('target_model');
   });
 });

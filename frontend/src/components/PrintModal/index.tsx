@@ -2145,6 +2145,14 @@ export function PrintModal({
                   : undefined,
               };
               if (hasEditingVariants) delete updateData.clears_plate;
+              // A model job bound to this printer by "Print anyway" stays a job
+              // for any printer of its model: saved on the same printer, the
+              // binding is left as it is (the backend keeps both fields).
+              if (queueItem?.target_model && queueItem.printer_id === printerId) {
+                delete updateData.printer_id;
+                delete updateData.target_model;
+                delete updateData.target_location;
+              }
               await updateQueueMutation.mutateAsync(updateData);
             } else {
               // New print mode, staggered print, or edit mode with additional entries
