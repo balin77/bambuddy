@@ -2179,6 +2179,8 @@ class PrintScheduler:
         # The short spools a job was told about live in self._idle_watch.short (#3725), saved with it.
         # The jobs told about a short spool in this pass (#3725).
         self._short_noticed_pass: set[int] = set()
+        # (printer, filament) short spools told this pass, whichever job was told.
+        self._short_told_pass: set[tuple[int, str]] = set()
 
     async def run(self):
         """Main loop - check queue every interval."""
@@ -3631,6 +3633,7 @@ class PrintScheduler:
         self._pass_wake_fits = set()
         self._pass_wake_fit_jobs = set()
         self._short_noticed_pass = set()
+        self._short_told_pass = set()
         async with async_session() as db:
             if not self._idle_watch_loaded:
                 await self._load_idle_watch(db)
@@ -3998,6 +4001,8 @@ class PrintScheduler:
                 self._record_hold(item.id, item.printer_id, item.target_model, short)
                 if plate_wait:
                     await self._notify_short_once(db, item, item.printer_id, short)
+                    # That notice is the start of its filament wait: not told again once idle.
+                    self._filament_wait_notified.setdefault(item.id, "start")
                     return False
                 wanted = _describe_deficit(deficit)
                 # No printer is kept free for it: this one is busy anyway.
@@ -4873,7 +4878,14 @@ class PrintScheduler:
                             )
                         elif (
                             waiting_reason
-                            and (not was_waiting or self._is_busy_only(previous_reason or ""))
+                            # A filament wait was told by its own notice (above):
+                            # what follows it is news unless it is a filament wait
+                            # again, which changes its words as printers come and go.
+                            and (
+                                not was_waiting
+                                or self._is_busy_only(previous_reason or "")
+                                or (_is_filament_wait(previous_reason) and not _is_filament_wait(waiting_reason))
+                            )
                             and not _asks_nothing_new(waiting_reason)
                             # The same wait coming back after a printer was busy
                             # for a while is not news (#3641): told once.
@@ -11720,6 +11732,12 @@ class PrintScheduler:
             return
         if saved_shows:
             return
+        # Copies of a job short on the same spool: one spool to swap, told once.
+        here = {(printer_id, slot) for _, slot in slots}
+        if here <= self._short_told_pass:
+            self._short_noticed_pass.add(item.id)
+            return
+        self._short_told_pass |= here
         try:
             printer = await self._get_printer(db, printer_id)
             layout = printer_tray_layout(printer_id, printer_manager)
