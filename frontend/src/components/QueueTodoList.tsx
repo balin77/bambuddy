@@ -802,8 +802,10 @@ function soleModelPrinter(group: QueueTodoGroup): { id: number; name: string } |
     const printers = entry.printers ?? [];
     if (printers.length !== 1) return null;
     if (sole != null && printers[0].id !== sole.id) return null;
-    // A picture of another printer (the other candidate) makes it about more than one.
+    // A picture of another printer (the other candidate), or a job that can be
+    // started on another one, makes it about more than one.
     if ((entry.ams_pictures ?? []).some((picture) => picture.printer_id !== printers[0].id)) return null;
+    if (entry.jobs.some((job) => (job.short_only_printer_ids ?? []).some((id) => id !== printers[0].id))) return null;
     sole = printers[0];
   }
   return sole;
@@ -826,7 +828,9 @@ export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZI
       {/* A start question takes Escape itself; the To do panel stays open under it. Out of the layout, so it adds no gap. */}
       <div className="contents" data-todo-modal-open={modalOpen ? 'true' : undefined}>{modals}</div>
       {groups.map((group) => {
-        const sole = group.printer_id == null ? soleModelPrinter(group) : null;
+        // Not when that printer has a section of its own: two sections would carry its name.
+        const solePrinter = group.printer_id == null ? soleModelPrinter(group) : null;
+        const sole = solePrinter && !groups.some((g) => g.printer_id === solePrinter.id) ? solePrinter : null;
         return (
         <section
           key={group.printer_id ?? `model-${group.target_model}`}
@@ -834,7 +838,13 @@ export function QueueTodoList({ todo: latest, onNavigate, onOpenQueue, overlayZI
         >
           <h3 className="text-sm font-semibold text-white mb-1 truncate">
             {group.printer_id == null
-              ? sole?.name ?? t('queueTodo.anyModel', { model: group.target_model ?? group.printer_name })
+              ? sole
+                ? (
+                  <Link to={`/printers#printer-card-${sole.id}`} onClick={onNavigate} className="hover:underline">
+                    {sole.name}
+                  </Link>
+                )
+                : t('queueTodo.anyModel', { model: group.target_model ?? group.printer_name })
               : group.printer_name}
           </h3>
           {group.entries.length > 0 && (
