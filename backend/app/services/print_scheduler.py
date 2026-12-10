@@ -2165,6 +2165,9 @@ class PrintScheduler:
         # filament-wait path, so a printer flapping between busy and idle does
         # not repeat it.
         self._waiting_notified: dict[int, str] = {}
+        # Model jobs this scheduler assigned to a printer, until they go out or
+        # come back (`_release_model_assignment`).
+        self._model_assigned: dict[int, int] = {}
         # A pinned job's reason written without a notification (`hold_item`).
         self._quiet_reason: dict[int, str] = {}
         # What each printer's waiting jobs lack, collected during a pass (#3725):
@@ -3762,6 +3765,7 @@ class PrintScheduler:
                 self._filament_wait_notified.clear()
                 self._waiting_notified.clear()
                 self._quiet_reason.clear()
+                self._model_assigned.clear()
                 self._out_of_stock_notified.clear()
                 # Nothing waits, so no printer stands idle for it (#3725).
                 self._idle_watch.clear()
@@ -3786,6 +3790,9 @@ class PrintScheduler:
             }
             self._quiet_reason = {
                 item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
+            }
+            self._model_assigned = {
+                item_id: pid for item_id, pid in self._model_assigned.items() if item_id in pending_ids
             }
             # Same for the out-of-stock events, so a job that was dispatched or
             # cancelled is told afresh should its shortage come back (#3649).
@@ -4964,6 +4971,7 @@ class PrintScheduler:
 
                         # Assign printer and start - clear waiting reason
                         item.printer_id = printer_id
+                        self._model_assigned[item.id] = printer_id
                         item.waiting_reason = None
                         logger.info("Model-based assignment: queue item %s assigned to printer %s", item.id, printer_id)
 
@@ -5517,12 +5525,15 @@ class PrintScheduler:
                 # dispatchable again on the next tick.
                 await self._clear_dispatch_claim(item_db, item_id)
 
-    @staticmethod
-    async def _release_model_assignment(db: AsyncSession, item: PrintQueueItem, printer_id: int) -> bool:
+    async def _release_model_assignment(self, db: AsyncSession, item: PrintQueueItem, printer_id: int) -> bool:
         """Hand a model-matched item back to the pool so a sibling printer can take it.
 
         Only while it is still pending on this printer: a cancel, or a move the
         user made during the upload, stands. Returns whether the row was released.
+
+        A job the scheduler matched keeps its "Print anyway", given for any
+        printer of the model. One the user bound to this printer at start
+        ("Print anyway" there) does not: that answer was for this printer.
         """
         result = cast(
             CursorResult,
@@ -5531,9 +5542,11 @@ class PrintScheduler:
                 .where(PrintQueueItem.id == item.id)
                 .where(PrintQueueItem.status == "pending")
                 .where(PrintQueueItem.printer_id == printer_id)
-                # A "Print anyway" given for this printer (a job bound to it at
-                # start) is no answer for the printer that takes it next.
-                .values(printer_id=None, error_message=None, skip_filament_check=False)
+                .values(
+                    printer_id=None,
+                    error_message=None,
+                    **({} if self._model_assigned.pop(item.id, None) else {"skip_filament_check": False}),
+                )
                 .execution_options(synchronize_session=False)
             ),
         )
