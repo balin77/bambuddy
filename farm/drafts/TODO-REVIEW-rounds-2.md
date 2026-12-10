@@ -112,3 +112,21 @@ Nachträge zu Runde 4:
   in `6a96041cd`: nur ein beim Start an den Drucker gebundener Auftrag verliert es.
 - Entscheidung des Nutzers zur Abwägung aus Runde 3: dieselbe Forderung eines
   Modell-Auftrags wird nach **10 Minuten** erneut gemeldet (`c8afc15ae`).
+
+## Runde 5
+
+Nach `899211615`. Reviewer Q–T.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (b) `_model_assigned` aus `6a96041cd` unzuverlässig: während des Uploads aus dem Speicher entfernt, alte Einträge aus einer früheren Zuordnung bleiben stehen; ein vom Nutzer gebundener Auftrag konnte seinen Skip nach abgelehntem Upload behalten (Druck ohne Filamentprüfung auf einem anderen Drucker) | echt, ernst, gefixt: die Start-Route merkt sich den gebundenen Drucker (`note_bound_at_start`), die Freigabe löscht den Skip nur für genau diesen | `e0bef1886` |
+| (a) Knappe Spule hinter Platte, leerem Wechsler oder belegtem Drucker plus ein gar nicht geladenes Filament: nur die Spule genannt, „Print anyway“ angeboten (Gegenstück zu `d51c8c422` auf den Gate-Wegen und im Modellzweig) | echt, ernst, gefixt | `e0bef1886` |
+| (d) „Filament Out of Stock“ fehlte, wenn zugleich eine Spule knapp ist | echt, mittel, gefixt | `e0bef1886` |
+| (c) Cross-Model-Grund: folgt ein Modell mit „No active … printers“ oder „File was sliced for …“, blieb dessen Text am vorigen Modell, „Busy“ ging verloren, „Print anyway“ erschien für einen druckenden Drucker | echt, ernst, gefixt | `0aefe0d61` |
+| (d) Ohne Höchstwartezeit meldete jede Kopie eines Auftrags denselben Filament-Wartegrund (fest und „Any“) | echt, ernst (Flut), gefixt: einmal pro Drucker, Modell und Wortlaut je Durchlauf | `a9f3487c4` |
+| (d) Datei im Papierkorb mit mehreren Aufträgen: eine Meldung pro Auftrag | echt, ernst (Flut), gefixt: einmal pro Datei | `a9f3487c4` |
+| (d) Modell-Auftrag nach Bearbeitung mit neuer knapper Spule: nicht gemeldet, weil der gespeicherte Grund schon „needs more filament“ sagte | echt, mittel, gefixt: der gespeicherte Grund zählt nur ohne gemerkte Spulen | `a9f3487c4` |
+| (d) Neuer Auftrag vor einem gemeldeten festen Auftrag meldete dasselbe noch einmal (aus Runde 4 offen) | gering, gefixt | `a9f3487c4` |
+| (b) Slot einrichten weckt den Scheduler nicht sofort | gering, nicht gefixt (nächster regulärer Durchlauf) | – |
+
+Tests nach der Runde: Backend-Auswahl 3010 bestanden, Frontend (To do, Druckdialog, Warteschlange, utils, hooks) 128 Dateien, 2112 Tests bestanden; `tsc` ohne Fehler.
