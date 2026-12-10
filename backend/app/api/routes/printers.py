@@ -3833,6 +3833,10 @@ async def clear_plate(
         if resolved is not None:
             await db.commit()
 
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the gate is open: the next job starts now, as the "To do" list already says (#3615)
+
     return {"success": True, "message": "Plate cleared, next print will start shortly"}
 
 
@@ -3861,6 +3865,10 @@ async def refill_plates(
         await ws_manager.send_printer_plates_changed(printer_id, printer.plates_remaining, printer.plate_capacity)
     except Exception as e:
         logger.warning("Failed to broadcast plate changer count for printer %s: %s", printer_id, e)
+
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()  # the gate is open: the next job starts now, as the "To do" list already says (#3615)
 
     return printer
 
