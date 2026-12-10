@@ -1175,6 +1175,19 @@ def _printers_not_free_for_start(printer_ids: Iterable[int], item_id: int | None
     return _printing_printers(ids) | (ids & _scheduler.taken_printers_snapshot(item_id))
 
 
+def _kept_free_for(printer_ids: Iterable[int]) -> dict[int, int]:
+    """The job each printer is kept free for, as far as it is free: not one printing now.
+
+    A print started outside the queue after the last pass takes the printer
+    from that job too, as ``_printers_not_free_for_start`` says.
+    """
+    from backend.app.services.print_scheduler import scheduler as _scheduler
+
+    ids = set(printer_ids)
+    printing = _printing_printers(ids)
+    return {pid: job for pid, job in _scheduler.reserved_for_snapshot().items() if pid in ids and pid not in printing}
+
+
 def _printing_printers(printer_ids: Iterable[int]) -> set[int]:
     """The printers that are connected and printing.
 
@@ -1380,7 +1393,7 @@ async def queue_todo(
         paused=paused,
         printer_models={row.id: row.model for row in printer_rows},
         printing=_printers_not_free_for_start(printer_names),
-        kept_for=_scheduler.reserved_for_snapshot(),
+        kept_for=_kept_free_for(printer_names),
     )
 
 
