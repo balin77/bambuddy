@@ -3897,6 +3897,11 @@ async def start_queue_item(
                 deficit_rows = await _scheduler.model_job_filament_deficit(db, item, bind_to)
             except Exception:
                 logger.exception("Queue item %s: filament check before start failed", item_id)
+        elif not deficit_rows:
+            # A pinned job whose mapping is not stored yet (its printer was
+            # printing or waits for its plate) is short as the scheduler sees
+            # it there: the mapping it would get is worked out, not stored.
+            deficit_rows = [d.to_dict() for d in await _scheduler.pinned_job_filament_deficit(db, item)]
         if deficit_rows:
             raise HTTPException(
                 status_code=409,

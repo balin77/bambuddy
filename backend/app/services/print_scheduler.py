@@ -12151,6 +12151,10 @@ class PrintScheduler:
             logger.warning("Filament deficit check failed for item %s: %s", item.id, e)
             return None
 
+    async def pinned_job_filament_deficit(self, db: AsyncSession, item: PrintQueueItem) -> list[FilamentDeficit]:
+        """The short spools of a pinned job on its printer, mapped as the scheduler would map it (#3659)."""
+        return await self._short_while_busy(db, item)
+
     async def _short_while_busy(self, db: AsyncSession, item: PrintQueueItem) -> list[FilamentDeficit]:
         """Read-only: the short spools of a job pinned to a printer that is busy, [] when none or unknown.
 
