@@ -2445,6 +2445,9 @@ class PrintScheduler:
         stale_printers = {hold.printer_id for hold in self._filament_holds.pop(item_id, ())}
         self._filament_priorities.pop(item_id, None)
         self._forget_rebuild_state(item_id)
+        # Moved or edited, it asks afresh.
+        self._told_asks.pop(item_id, None)
+        self._quiet_reason.pop(item_id, None)
         for printer_id, entries in list(self._prepare.items()):
             kept = tuple(entry for entry in entries if entry.item_id != item_id)
             if len(kept) != len(entries):
@@ -3888,6 +3891,24 @@ class PrintScheduler:
             # is taken and nothing is broken. Only the cases that would read wrong
             # as a plain "Busy" are recorded here; the rest fall back to it.
             item_hold_reasons: dict[int, str] = {}
+            # A printer that prints, or holds a queue job, ends what its jobs
+            # asked before: a job that never reads "Busy" meanwhile (its file in
+            # the trash, say) would otherwise keep an old plate as told and
+            # silence the next one, its own or another job's.
+            asking_printers = {i.printer_id for i in items if i.printer_id is not None and self._told_asks.get(i.id)}
+            printed_on = {
+                pid
+                for pid in asking_printers
+                if pid in busy_printers
+                or (
+                    printer_manager.is_connected(pid)
+                    and not _plate_clear_holds(pid, require_plate_clear)
+                    and not self._is_printer_idle(pid, ignore_plate_clear=True)
+                )
+            }
+            for queued in items:
+                if queued.printer_id in printed_on:
+                    self._told_asks.pop(queued.id, None)
             # The reasons told for each printer, or each trashed file (`hold_item`).
             told_for_printer: set[tuple[object, str]] = set()
             # What earlier passes told stays told: a job queued in front of one
@@ -3962,8 +3983,11 @@ class PrintScheduler:
                 told_key = told_as if told_as is not None else item.printer_id
                 if item.waiting_reason == reason:
                     if notify and reason and told_key is not None and not self._is_busy_only(reason):
-                        # Told already: a job added behind it on this printer is not news.
+                        # Told already: a job added behind it on this printer is not news,
+                        # nor is the same ask after an offline spell (also after a restart).
                         told_for_printer.add((told_key, reason))
+                        if self._quiet_reason.get(item.id) != reason:
+                            self._told_asks.setdefault(item.id, set()).add(reason)
                     return
                 # What it asks is news unless it was told since the printer
                 # last printed or had nothing to ask: busy-only and empty end
@@ -12153,13 +12177,9 @@ class PrintScheduler:
             return []
         self._filament_req_memo.clear()
         try:
-            stored = json.loads(item.ams_mapping) if item.ams_mapping else None
-        except (json.JSONDecodeError, TypeError):
-            stored = None
-        try:
-            if isinstance(stored, list) and stored and not _mapping_is_all_unresolved(stored):
-                return await compute_deficit_for_queue_item(db, item) or []
-            mapping = await self._compute_ams_mapping_for_printer(db, item.printer_id, item, quiet=True)
+            # The mapping dispatch would start with: a stored one that fits, its gaps
+            # filled, or a fresh match (`_ensure_ams_mapping`).
+            mapping = await self._planned_mapping(db, item, item.printer_id, quiet=True)
             if not mapping:
                 return []
             return await compute_deficit_for_queue_item(db, item, printer_id=item.printer_id, ams_mapping=mapping) or []
