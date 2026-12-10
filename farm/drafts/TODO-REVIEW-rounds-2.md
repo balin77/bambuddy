@@ -57,3 +57,28 @@ Nach `1ad28094d`. Reviewer E–H, gleiche vier Bereiche.
 Nebenbei: `test_the_list_offers_print_anyway_on_the_short_printer` schlug auch
 auf `origin/farm` fehl, seit `bad4ecc5e` (Falten in einen Load-Eintrag);
 Test angepasst (`752d3eda4`).
+
+## Runde 3
+
+Nach `752d3eda4`. Reviewer I–L.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (c) Warteschlangen-Seite: „Print anyway“ trotz druckendem knappem Drucker, sobald der Grund auf „· priority in N h“ / „· has priority“ endet, bei Aufträgen mit Modell-Alternativen (#671, je nach Reihenfolge) und bei „A (drying)“ (Lücke in `0ce85257f`) | echt, ernst, gefixt: Zusatz vorher abgetrennt, je Modell getrennt gelesen, „A (…)“ gilt als A | `e8606f718` |
+| (b) Ein per „Print anyway“ an einen Drucker gebundener Modell-Auftrag (Drucker und Modell gesetzt): jedes PATCH ohne diese Felder gibt 400, und „Edit job“ öffnet ihn als „Any …“ und löst beim Speichern die Bindung samt „Print anyway“ (seit `17a801366`, nur farm) | echt, ernst, gefixt: PATCH ohne die beiden Felder behält die Bindung, der Dialog öffnet den Auftrag auf seinem Drucker | `ae738b20d` |
+| (d) Grund ohne Meldung (Tür-Interlock, Filament-Wartegrund mit eigener Meldung) galt als „fragt schon“: danach Plattenbestätigung bzw. „Offline, no Auto On smart plug“ nie gemeldet (`was_asking`, schon upstream) | echt, ernst, gefixt: solche Gründe werden pro Auftrag als still gemerkt | `1c070c20a` |
+| (d) Neuer Auftrag hinter einem schon gemeldeten Plattenhalt meldet die Platte erneut | gering, eindeutig, gefixt | `1c070c20a` |
+| (a) Freigehaltener Drucker, auf dem seit dem letzten Durchlauf ein Druck außerhalb der Warteschlange läuft: Liste bietet „Print anyway“ für den Auftrag, Start sagt 409 | echt, kurzes Fenster, gefixt: nur nicht druckende freigehaltene Drucker gelten für ihren Auftrag als frei | `fa9244dac` |
+| (a) Knappe Spule eines festen Auftrags verschwindet aus der Liste, solange die Platte auf Bestätigung wartet (Modell-Auftrag behält sie) | echt, ernst (Information fehlt beim Gang zum Drucker), gefixt: Halt und Spulen-Meldung bleiben, Grund bleibt „Waiting for plate confirmation“ | `365aa07ce` |
+| (a) `forget_job` gab den für den Auftrag freigehaltenen Drucker erst im nächsten Durchlauf frei | gering, gefixt | `365aa07ce` |
+| (d) Dieselbe Spule desselben Auftrags wird nach einem Wechsel erneut knapp: keine zweite Sofortmeldung | gering: so festgelegt in #3725 (einmal pro Auftrag); die Leerlauf-Meldung nach 5 Minuten greift | – |
+| (d) Modell-Auftrag: dieselbe Forderung (z. B. „Offline, no Auto On smart plug“) nach einer Busy-Phase nicht erneut gemeldet | Abwägung aus `32ba938c3`/`095f02f3b` (sonst Meldungsflut bei abwechselnden Druckern); fester Zweig meldet Wiederholungen; nicht geändert, dem Nutzer vorgelegt | – |
+| (d) Nach Neustart in einer Busy-Phase wird die Filament-Wartemeldung eines Modell-Auftrags einmal wiederholt | gering (einmal pro Neustart), nicht gefixt | – |
+| (b) Start weckt den Scheduler nicht | Fehlalarm: `_forget_todo_records` → `forget_job` → `wake()` | – |
+| (b) Restfenster zwischen erneuter Anspruchsprüfung und Commit (ohne await) | gering, PATCH gleich, nicht gefixt | – |
+| (a) Modell-Auftrag im Eintrag eines druckenden Druckers statt mit „Print anyway“ auf freiem Drucker, wenn dessen Bündel schon voll ist | gering (Faltgrenze), nicht gefixt | – |
+| (a)/(c) Trocknende oder gesperrte Drucker: Liste bietet „Print anyway“, Warteschlangen-Seite nicht | gering, Designfrage, nicht gefixt | – |
+| (b) „Edit job“ auf inzwischen gestartetem Auftrag tut still nichts; „Power on again“ bleibt bis zur Verbindung | gering, nicht gefixt | – |
+
+Nebenbei: `test_archive_plate_2603.py::test_run_migrations_adds_column_and_backfills_in_order`
+schlägt auch auf `origin/farm` fehl („no such table: bug_reports“), nicht von diesem Branch.
