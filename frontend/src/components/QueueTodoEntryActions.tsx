@@ -42,8 +42,11 @@ export function PowerOnAgain({ printerId }: { printerId: number }) {
       showToast(t('queueTodo.actions.powerOnSent'));
       queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
     },
-    onError: (error: unknown) =>
-      showToast(error instanceof Error && error.message ? error.message : t('queueTodo.actionFailed'), 'error'),
+    onError: (error: unknown) => {
+      showToast(error instanceof Error && error.message ? error.message : t('queueTodo.actionFailed'), 'error');
+      // Refused because the state changed (the plug is gone, the printer is on): read the list again.
+      queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
+    },
   });
   if (!plugGate.render) return null;
   return (

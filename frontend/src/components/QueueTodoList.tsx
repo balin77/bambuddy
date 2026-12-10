@@ -354,8 +354,11 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
       queryClient.invalidateQueries({ queryKey: ['printerStatus', group.printer_id] });
       queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
     },
-    onError: (error: unknown) =>
-      showToast(error instanceof ApiError && error.message ? error.message : t('queueTodo.actionFailed'), 'error'),
+    onError: (error: unknown) => {
+      showToast(error instanceof ApiError && error.message ? error.message : t('queueTodo.actionFailed'), 'error');
+      // Refused because the state changed (the plate was cleared elsewhere): read the list again.
+      queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
+    },
   });
 
   // Same call, permission and confirmation as the refill control on the printer card (#3575).
@@ -372,7 +375,10 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
       queryClient.invalidateQueries({ queryKey: ['printers'] });
       queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
     },
-    onError: (error: Error) => showToast(error.message || t('printers.plateChanger.refillFailed'), 'error'),
+    onError: (error: Error) => {
+      showToast(error.message || t('printers.plateChanger.refillFailed'), 'error');
+      queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
+    },
   });
 
   // Greyed out without the permission, left out when the caller's groups hide
