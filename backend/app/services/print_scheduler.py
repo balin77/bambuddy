@@ -12092,12 +12092,21 @@ class PrintScheduler:
         the "To do" list (#3615).
         """
         deficit = await self._filament_deficit(db, item)
+        unmatched = await self._unmatched_filament(db, item)
         if deficit:
             short = await self._deficit_todo_filaments(db, item, deficit)
-            self._record_hold(item.id, item.printer_id, item.target_model, short)
             layout = printer_tray_layout(item.printer_id, printer_manager) if item.printer_id else None
-            return (_describe_deficit(deficit), []), _short_notification_filaments(short, layout), []
-        unmatched = await self._unmatched_filament(db, item)
+            wanted = _describe_deficit(deficit)
+            filaments = _short_notification_filaments(short, layout)
+            if unmatched:
+                # A filament with no tray at all goes with it: the job does not
+                # wait for a short spool only, so nothing offers "Print anyway".
+                text, out_of_stock = await self._describe_unmatched_with_stock(db, unmatched)
+                short = [*short, *_todo_with_stock(unmatched, out_of_stock)]
+                wanted = f"{wanted}; {text}"
+                filaments = [*filaments, *_override_filaments(unmatched)]
+            self._record_hold(item.id, item.printer_id, item.target_model, short)
+            return (wanted, []), filaments, []
         if not unmatched:
             return None, [], []
         text, out_of_stock = await self._describe_unmatched_with_stock(db, unmatched)

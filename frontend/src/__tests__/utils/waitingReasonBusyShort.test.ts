@@ -41,6 +41,9 @@ describe('Print anyway on the queue page for a busy short printer', () => {
   it('pinned job on an idle printer keeps it', () => {
     expect(isShortFilamentWaitingReason('Waiting for filament: PLA (20 g left, needs 300 g)')).toBe(true);
   });
+  it('pinned job short on one spool and lacking another filament', () => {
+    expect(isShortFilamentWaitingReason('Waiting for filament: PLA (40 g left, needs 120 g); PLA Earth Brown · priority in 38 h')).toBe(false);
+  });
   it('a filament not loaded at all is still not short', () => {
     expect(isShortFilamentWaitingReason('Waiting for filament: A1 (needs PLA #FFFFFF)')).toBe(false);
   });

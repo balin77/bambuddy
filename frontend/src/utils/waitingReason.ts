@@ -108,17 +108,18 @@ export function isShortFilamentWaitingReason(reason: string | null | undefined):
   return body.split(MODEL_SEGMENT).some(segment => {
     const parts = segment.split(' | ').map(part => part.trim().replace(MODEL_LABEL, ''));
     const busy = parts.filter(part => part.startsWith('Busy:')).map(part => `, ${part.slice('Busy:'.length).trim()}, `);
-    // "A (drying)" or "A (kept free …)" is A, held all the same.
-    const printing = (name: string) => busy.some(list => list.includes(`, ${name}, `) || list.includes(`, ${name} (`));
+    // "A (drying)" or "A (kept free …)" is A, held all the same; "A (left)" is another printer.
+    const printing = (name: string) =>
+      busy.some(list => [`, ${name}, `, `, ${name} (drying)`, `, ${name} (kept free`].some(form => list.includes(form)));
     return parts.some(part => {
       if (!part.startsWith(FILAMENT_PREFIX) || !SHORT_SPOOL.test(part)) return false;
-      return part
-        .slice(FILAMENT_PREFIX.length)
-        .split('; ')
-        .some(entry => {
-          if (entry.endsWith(NEEDS_MORE)) return !printing(entry.slice(0, -NEEDS_MORE.length));
-          return SHORT_SPOOL.test(entry) && busy.length === 0;
-        });
+      const entries = part.slice(FILAMENT_PREFIX.length).split('; ');
+      return entries.some(entry => {
+        if (entry.endsWith(NEEDS_MORE)) return !printing(entry.slice(0, -NEEDS_MORE.length));
+        // A pinned job's filaments are all on its one printer: one not loaded
+        // at all ("PLA Earth Brown") means it does not wait for a spool only.
+        return SHORT_SPOOL.test(entry) && busy.length === 0 && entries.every(other => SHORT_SPOOL.test(other));
+      });
     });
   });
 }
