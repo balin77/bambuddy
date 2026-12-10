@@ -205,10 +205,11 @@ async def test_the_list_offers_print_anyway_on_the_short_printer(async_client, d
     assert response.status_code == 200, response.text
     entries = [e for g in response.json()["groups"] for e in g["entries"] if e["kind"] == "load_filament"]
     offered = {tuple(p["id"] for p in e["printers"]): e["jobs"][0] for e in entries}
+    # The job is folded into one Load entry (#3726); the printer that lacks the
+    # colour is never offered, there or anywhere else.
+    assert list(offered) == [(left.id,)]
     assert offered[(left.id,)]["short_only_printer_ids"] == [left.id]
     assert offered[(left.id,)]["can_start"] is True
-    assert offered[(right.id,)]["short_only_printer_ids"] == []
-    assert offered[(right.id,)]["can_start"] is False
 
 
 async def test_the_list_offers_no_printer_outside_the_callers_scope(async_client, db_session, two_printers, holds):
