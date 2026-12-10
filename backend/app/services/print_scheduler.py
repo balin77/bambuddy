@@ -555,6 +555,10 @@ def _without_busy_short(waiting_reason: str) -> str:
     return " | ".join(rest) if rest and len(rest) < len(parts) else waiting_reason
 
 
+# How long before a model job's same wait is told again (#3641).
+WAITING_RETELL_SECONDS = 600
+
+
 # How long a printer whose upload was put back stays out of dispatch (#3210).
 # The first window matches the FTP client's own handshake cool-off, so the
 # retry lands after the client would talk to the printer again anyway. Each
@@ -2164,7 +2168,8 @@ class PrintScheduler:
         # The last "Queue Job Waiting" reason told for a model job outside the
         # filament-wait path, so a printer flapping between busy and idle does
         # not repeat it.
-        self._waiting_notified: dict[int, str] = {}
+        # What a model job's last Queue Job Waiting asked for, and when.
+        self._waiting_notified: dict[int, tuple[str, float]] = {}
         # Model jobs this scheduler assigned to a printer, until they go out or
         # come back (`_release_model_assignment`).
         self._model_assigned: dict[int, int] = {}
@@ -4907,10 +4912,11 @@ class PrintScheduler:
                             )
                             and not _asks_nothing_new(waiting_reason)
                             # The same wait coming back after a printer was busy
-                            # for a while is not news (#3641): told once.
-                            and self._waiting_notified.get(item.id) != _what_wait_asks(waiting_reason)
+                            # for a while is not news (#3641): told again only
+                            # once a while has passed since it was told.
+                            and self._waiting_is_news(item.id, waiting_reason)
                         ):
-                            self._waiting_notified[item.id] = _what_wait_asks(waiting_reason)
+                            self._waiting_notified[item.id] = (_what_wait_asks(waiting_reason), time.monotonic())
                             job_name = await self._get_job_name(db, item)
                             await notification_service.on_queue_job_waiting(
                                 job_name=job_name,
@@ -6635,6 +6641,19 @@ class PrintScheduler:
             return False
         stock = stock_in(entries, o_type, color, tray_info_idx)
         return stock is not None and stock[0] == 0
+
+    def _waiting_is_news(self, item_id: int, waiting_reason: str) -> bool:
+        """Whether a model job's wait is worth a Queue Job Waiting (#3641).
+
+        Something else than it last asked for is. The same ask is, once
+        ``WAITING_RETELL_SECONDS`` have passed since it was told: printers that
+        take turns standing idle repeat it every few minutes, while a printer
+        that drops off again an hour later is worth saying again.
+        """
+        told = self._waiting_notified.get(item_id)
+        if told is None or told[0] != _what_wait_asks(waiting_reason):
+            return True
+        return time.monotonic() - told[1] >= WAITING_RETELL_SECONDS
 
     @staticmethod
     def _is_busy_only(waiting_reason: str) -> bool:

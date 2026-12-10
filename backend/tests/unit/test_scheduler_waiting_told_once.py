@@ -127,3 +127,29 @@ async def test_several_pinned_jobs_plate_confirmation_told_once_per_plate(ctx, f
         await _run(ctx, scheduler, waiting=waiting, idle=lambda pid: False, extra_patches=[_mapping(), _plate_on({1})])
         per_plate.append(waiting.await_count - before)
     assert per_plate == [1, 1], per_plate
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("retell_seconds", "told"), [(600, 1), (0, 2)])
+async def test_model_job_offline_again_after_busy_is_told_after_a_while(ctx, retell_seconds, told):
+    """Every X1C drops off with no Auto On plug (told), comes back and prints,
+    then drops off again: the same ask is told again once the wait between
+    two tellings has passed, not before."""
+    await _set(ctx, "queue_loaded_filament_first", "false")
+    await _set(ctx, "queue_max_wait_hours", "None")
+    item_id = await _add_item(ctx)
+    scheduler = PrintScheduler()
+    waiting = AsyncMock()
+    with patch("backend.app.services.print_scheduler.WAITING_RETELL_SECONDS", retell_seconds):
+        for offline in (True, False, True):
+            await _run(
+                ctx,
+                scheduler,
+                waiting=waiting,
+                idle=lambda pid: False,
+                connected=lambda pid, off=offline: not off,
+            )
+    reason = (await _get(ctx, item_id)).waiting_reason
+    assert reason.startswith("Offline, no Auto On smart plug:"), reason
+    asked = [c.kwargs["waiting_reason"] for c in waiting.await_args_list]
+    assert len(asked) == told, asked
