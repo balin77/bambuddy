@@ -12174,19 +12174,37 @@ class PrintScheduler:
         Called from a request, so nothing a pass remembered is read: the spools
         may have been swapped since (as ``model_job_filament_deficit``).
         """
+        return await self.remapped_job_filament_deficit(db, item, any_mapping=True) or []
+
+    async def remapped_job_filament_deficit(
+        self, db: AsyncSession, item: PrintQueueItem, *, any_mapping: bool = False
+    ) -> list[FilamentDeficit] | None:
+        """A pinned job's short spools on the mapping dispatch would start with, read fresh.
+
+        None when dispatch would start with the stored mapping as it is (unless
+        ``any_mapping``), or when that mapping cannot be told: the caller asks
+        the stored mapping itself then.
+        """
         if item.skip_filament_check or item.printer_id is None:
-            return []
+            return [] if any_mapping else None
         self._filament_req_memo.clear()
         try:
             # The mapping dispatch would start with: a stored one that fits, its gaps
             # filled, or a fresh match (`_ensure_ams_mapping`).
             mapping = await self._planned_mapping(db, item, item.printer_id, quiet=True)
             if not mapping:
-                return []
+                return [] if any_mapping else None
+            if not any_mapping:
+                try:
+                    stored = json.loads(item.ams_mapping) if item.ams_mapping else None
+                except (json.JSONDecodeError, TypeError):
+                    stored = None
+                if stored == mapping:
+                    return None
             return await compute_deficit_for_queue_item(db, item, printer_id=item.printer_id, ams_mapping=mapping) or []
         except Exception as e:
             logger.warning("Filament deficit check failed for item %s on printer %s: %s", item.id, item.printer_id, e)
-            return []
+            return [] if any_mapping else None
 
     async def _short_while_busy(self, db: AsyncSession, item: PrintQueueItem) -> list[FilamentDeficit]:
         """Read-only: the short spools of a job pinned to a printer that is busy, [] when none or unknown.

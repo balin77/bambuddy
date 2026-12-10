@@ -3921,7 +3921,11 @@ async def start_queue_item(
             # stored one that no longer fits its printer is matched again, one
             # that fits has its gaps filled, and one not stored yet (its printer
             # was printing or waits for its plate) is worked out, not stored.
-            deficit_rows = [d.to_dict() for d in await _scheduler.pinned_job_filament_deficit(db, item)]
+            remapped = await _scheduler.remapped_job_filament_deficit(db, item)
+            if remapped is None:
+                deficit_rows = [d.to_dict() for d in await compute_deficit_for_queue_item(db, item)]
+            else:
+                deficit_rows = [d.to_dict() for d in remapped]
         # Print anyway answers both questions at once (skip_filament_check), so
         # a job lacking one filament and short on another is told both.
         if missing:
@@ -3930,7 +3934,8 @@ async def start_queue_item(
                 detail={
                     "code": "unmatched_filament",
                     "missing": missing,
-                    "deficit": deficit_rows,
+                    # Only when there is one, as the answer had no such field before.
+                    **({"deficit": deficit_rows} if deficit_rows else {}),
                 },
             )
         if deficit_rows:
