@@ -820,6 +820,10 @@ _UNMATCHED_HOLD_VERB = " needs "
 # and the suffix that says when it gets priority. Wire format, parsed by the
 # queue page (frontend/src/utils/waitingReason.ts) - change both together.
 _FILAMENT_WAIT_PREFIX = "Waiting for filament: "
+
+# Reasons of a pinned job whose printer waits for a person at it (plate,
+# plate changer, sensor interlock): its short spool is recorded all the same.
+_GATE_PREFIXES = ("Waiting for plate confirmation:", "Plate changer empty:", "Waiting on ")
 _NO_MATCH_PREFIX = "No matching material/color"
 _PRIORITY_IN = " · priority in {hours} h"
 _HAS_PRIORITY = " · has priority"
@@ -3985,13 +3989,14 @@ class PrintScheduler:
                 busy alone; one that asks for something else keeps its words.
                 True when it held the job.
 
-                A plate to confirm keeps its own words, but the short spool is
-                still recorded and told, as for an "any model" job: the person
-                clearing the plate can swap the spool at the same visit.
+                A plate to confirm, an empty plate changer or a sensor interlock
+                keeps its own words, but the short spool is still recorded and
+                told, as for an "any model" job: the person at the printer can
+                swap the spool at the same visit.
                 """
                 if not filament_first or item.printer_id is None:
                     return False
-                plate_wait = busy_text.startswith("Waiting for plate confirmation:")
+                plate_wait = busy_text.startswith(_GATE_PREFIXES)
                 if not plate_wait and not self._is_busy_only(busy_text):
                     return False
                 deficit = await self._short_while_busy(db, item)
@@ -4303,6 +4308,7 @@ class PrintScheduler:
                         # as a hold that shows on the row, never as an alert, and
                         # routing it through the shared writer must not quietly
                         # turn every open door into a notification.
+                        await hold_busy_short(item, f"Waiting on {interlock_reason}")
                         await hold_item(item, f"Waiting on {interlock_reason}", notify=False)
                         skip_reasons["sensor_interlock"] = skip_reasons.get("sensor_interlock", 0) + 1
                         continue
@@ -4311,6 +4317,8 @@ class PrintScheduler:
                     # Before the busy test and the smart-plug power-on: waking
                     # a printer that cannot take work buys nothing.
                     if item.printer_id in self._plate_changer_empty:
+                        # Its short spool stays on the list: swapped while refilling.
+                        await hold_busy_short(item, f"Plate changer empty: {printer_label(item.printer_id)}")
                         await hold_for_printer(
                             item,
                             item.printer_id,
@@ -6244,6 +6252,8 @@ class PrintScheduler:
 
         for printer in printers:
             if printer.id in self._plate_changer_empty:
+                # Its short spool is named too: swapped while refilling.
+                await note_busy_short(printer.id, printer.name)
                 printers_plate_empty.append(printer.name)
                 continue
             if printer.id in exclude_ids and refused_uploads and printer.id in refused_uploads:
