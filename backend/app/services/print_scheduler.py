@@ -2118,6 +2118,10 @@ class PrintScheduler:
         # waiting reason cannot hold it: a busy printer overwrites that reason
         # and the next wait would announce again.
         self._filament_wait_notified: dict[int, str] = {}
+        # The last "Queue Job Waiting" reason told for a model job outside the
+        # filament-wait path, so a printer flapping between busy and idle does
+        # not repeat it.
+        self._waiting_notified: dict[int, str] = {}
         # What each printer's waiting jobs lack, collected during a pass (#3725):
         # printer id -> queue item id -> the filaments of its "To do" hold there.
         # Fed by ``_record_hold``, the one place every filament hold goes through.
@@ -3691,6 +3695,7 @@ class PrintScheduler:
                 await self._check_filament_low(db)
                 await self._check_stock_forecast(db)
                 self._filament_wait_notified.clear()
+                self._waiting_notified.clear()
                 self._out_of_stock_notified.clear()
                 # Nothing waits, so no printer stands idle for it (#3725).
                 self._idle_watch.clear()
@@ -3709,6 +3714,9 @@ class PrintScheduler:
             }
             self._filament_wait_notified = {
                 item_id: state for item_id, state in self._filament_wait_notified.items() if item_id in pending_ids
+            }
+            self._waiting_notified = {
+                item_id: reason for item_id, reason in self._waiting_notified.items() if item_id in pending_ids
             }
             # Same for the out-of-stock events, so a job that was dispatched or
             # cancelled is told afresh should its shortage come back (#3649).
@@ -4772,7 +4780,11 @@ class PrintScheduler:
                             waiting_reason
                             and (not was_waiting or self._is_busy_only(previous_reason or ""))
                             and not _asks_nothing_new(waiting_reason)
+                            # The same wait coming back after a printer was busy
+                            # for a while is not news (#3641): told once.
+                            and self._waiting_notified.get(item.id) != waiting_reason
                         ):
+                            self._waiting_notified[item.id] = waiting_reason
                             job_name = await self._get_job_name(db, item)
                             await notification_service.on_queue_job_waiting(
                                 job_name=job_name,
@@ -4783,24 +4795,22 @@ class PrintScheduler:
                                     _notice_filaments(missing_for_notice) if _is_filament_wait(waiting_reason) else ()
                                 ),
                             )
-                        # Once per job, when the reason first names a filament
-                        # the inventory has none left of (#3590).
-                        if (
-                            waiting_reason
-                            and out_of_stock
-                            and _NO_STOCK_SUFFIX in waiting_reason
-                            and _NO_STOCK_SUFFIX not in (previous_reason or "")
-                        ):
-                            try:
-                                await notification_service.on_filament_out_of_stock(
-                                    job_name=await self._get_job_name(db, item),
-                                    target_model=_candidate_model_label(candidates) or item.target_model,
-                                    filament=", ".join(out_of_stock),
-                                    db=db,
-                                    filaments=out_of_stock_filaments,
-                                )
-                            except Exception as e:
-                                logger.debug("Out-of-stock notification failed for item %s: %s", item.id, e)
+                        # Once per job and shortage, when the reason names a
+                        # filament the inventory has none left of (#3590). Kept
+                        # per job: while the printer that lacks it prints, the
+                        # reason reads "Busy" and the shortage is not over.
+                        if waiting_reason and out_of_stock and _NO_STOCK_SUFFIX in waiting_reason:
+                            await self._notify_out_of_stock_once(
+                                db,
+                                item,
+                                previous_reason,
+                                out_of_stock,
+                                None,
+                                _candidate_model_label(candidates) or item.target_model or "",
+                                filaments=out_of_stock_filaments,
+                            )
+                        elif waiting_reason is None or not self._is_busy_only(waiting_reason):
+                            self._out_of_stock_notified.pop(item.id, None)
 
                     if filament_wait and has_priority:
                         reserved = await self._reservable_printer_for_model(
