@@ -3607,6 +3607,10 @@ class PrintScheduler:
                     for pid, entries in prepare.items()
                     if (kept := tuple(e for e in entries if e.item_id != item_id))
                 }
+            # A printer the pass kept for a job forgotten meanwhile is free again.
+            if gone := {pid for pid, job in self._reserved_for.items() if job in self._forgotten_jobs}:
+                self._reserved_for = {pid: job for pid, job in self._reserved_for.items() if pid not in gone}
+                self._taken_printers = self._taken_printers - gone
             self._forgotten_jobs.clear()
             self._filament_holds = holds
             self._filament_priorities = priorities
