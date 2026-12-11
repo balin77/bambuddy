@@ -607,6 +607,11 @@ class QueueTodoFilament(BaseModel):
     required_grams: float | None = None
 
 
+class QueueTodoPrinter(BaseModel):
+    id: int
+    name: str
+
+
 class QueueTodoJob(BaseModel):
     id: int
     name: str
@@ -617,6 +622,9 @@ class QueueTodoJob(BaseModel):
     # The entry's printers on which that holds, whatever the job's other printers
     # lack: "Print anyway" is offered per printer, and starts the job on it.
     short_only_printer_ids: list[int] = []
+    # Those printers the entry does not show (a model job listed beside a job a
+    # printer is kept for), with their names for the button.
+    short_only_elsewhere: list[QueueTodoPrinter] = []
     # load_filament: what this job misses on the entry's printer; the entry's
     # ``filaments`` are those of all its jobs together, each once. None elsewhere.
     filaments: list[QueueTodoFilament] | None = None
@@ -628,11 +636,6 @@ class QueueTodoMore(BaseModel):
     count: int
     # What they miss besides the entry's filaments, each once.
     filaments: list[QueueTodoFilament] = []
-
-
-class QueueTodoPrinter(BaseModel):
-    id: int
-    name: str
 
 
 class QueueTodoHintSlot(BaseModel):

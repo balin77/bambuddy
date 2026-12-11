@@ -3032,6 +3032,8 @@ export interface QueueTodoEntry {
     can_start: boolean;
     short_only?: boolean;
     short_only_printer_ids?: number[];
+    // Those printers the entry does not show, by name.
+    short_only_elsewhere?: { id: number; name: string }[];
     filaments?: QueueTodoFilament[] | null;
   }[];
   filaments: QueueTodoFilament[];

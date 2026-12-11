@@ -1556,6 +1556,7 @@ def build_todo(
             # Per printer of the entry: a model job is offered where it is
             # short, whatever its other printers lack.
             short_on: list[int] = []
+            shown: list[int] = []
             if kind == KIND_LOAD_FILAMENT:
                 shown = [group.printer_id] if group.printer_id is not None else [p["id"] for p in entry["printers"]]
                 short_ids = _short_only_printers(job, holds.get(job.id, []))
@@ -1567,20 +1568,30 @@ def build_todo(
                 if short_only and held_here and held_here <= busy:
                     short_only = False
                 short_on = [pid for pid in short_on if pid not in busy]
-                if not short_on and not short_only and job.pinned_id is None and short_ids - busy:
+                if (
+                    not short_on
+                    and not short_only
+                    and job.pinned_id is None
+                    and short_ids - busy
+                    and _waits_only_for_short_spool(job, holds.get(job.id, []))
+                ):
                     # A model job listed only where it is busy (beside a job the
-                    # printer is kept for) but short on a free one too: started
-                    # without a printer, the scheduler takes that one.
-                    short_only = _waits_only_for_short_spool(job, holds.get(job.id, []))
-            entry["jobs"].append(
-                {
-                    "id": job.id,
-                    "name": job.name,
-                    "can_start": (kind == KIND_START_STAGED or short_only or bool(short_on)) and job.can_start,
-                    "short_only": short_only,
-                    "short_only_printer_ids": short_on,
-                }
-            )
+                    # printer is kept for) but short on a free one too: offered
+                    # there, bound to it. Started without a printer, the
+                    # scheduler could take the one kept for the other job.
+                    short_on = sorted(short_ids - busy)
+            listed: dict = {
+                "id": job.id,
+                "name": job.name,
+                "can_start": (kind == KIND_START_STAGED or short_only or bool(short_on)) and job.can_start,
+                "short_only": short_only,
+                "short_only_printer_ids": short_on,
+            }
+            # Those of them the entry does not show, by name.
+            elsewhere = [{"id": pid, "name": printers[pid]} for pid in short_on if pid not in shown and pid in printers]
+            if elsewhere:
+                listed["short_only_elsewhere"] = elsewhere
+            entry["jobs"].append(listed)
 
     # A paused print waits for a person whatever is queued, so its group needs no
     # job and sorts to the top of the list, waiting jobs or not.

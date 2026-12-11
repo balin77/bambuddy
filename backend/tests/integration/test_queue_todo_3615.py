@@ -113,6 +113,7 @@ class TestTodoEntries:
                         "can_start": True,
                         "short_only": False,
                         "short_only_printer_ids": [],
+                        "short_only_elsewhere": [],
                         "filaments": None,
                     }
                 ],
@@ -220,6 +221,7 @@ class TestTodoEntries:
                 "can_start": False,
                 "short_only": False,
                 "short_only_printer_ids": [],
+                "short_only_elsewhere": [],
                 "filaments": None,
             }
         ]

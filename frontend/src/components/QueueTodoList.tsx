@@ -473,6 +473,18 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
       printerId,
       printerName,
     );
+  const shownIds = new Set<number>(
+    group.printer_id != null
+      ? [group.printer_id]
+      : pictures.length > 0
+        ? pictures.map((p) => p.printer_id)
+        : modelPrinters.map((p) => p.id),
+  );
+  const elsewhere = [
+    ...new Map(
+      jobs.flatMap((j) => j.short_only_elsewhere ?? []).filter((p) => !shownIds.has(p.id)).map((p) => [p.id, p]),
+    ).values(),
+  ];
   // `all`: every job short only, for an entry that names no printer.
   const printAnywayUnbound = (all: boolean) =>
     anywayButtons(
@@ -746,6 +758,9 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
               ? modelPrinters.map((p) => printAnyway(p.id, modelPrinters.length > 1 ? p.name : undefined))
               : printAnywayUnbound(true)}
         {(group.printer_id != null || pictures.length > 0 || modelPrinters.length > 0) && printAnywayUnbound(false)}
+        {/* A job listed beside a job its printer is kept for, offered on a
+            free printer this entry does not show, named. */}
+        {elsewhere.map((p) => printAnyway(p.id, p.name))}
       </div>
       {refillOpen && (
         <ConfirmModal

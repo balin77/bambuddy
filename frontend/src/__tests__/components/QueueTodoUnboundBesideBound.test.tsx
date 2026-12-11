@@ -51,3 +51,32 @@ describe('Unbound Print anyway beside a bound one', () => {
     expect(heading.textContent).not.toContain('X1C-1');
   });
 });
+
+const bound = {
+  ...todo,
+  groups: [{
+    ...todo.groups[0],
+    entries: [{
+      ...todo.groups[0].entries[0],
+      jobs: [
+        { id: 6, name: 'J', can_start: true, short_only: false, short_only_printer_ids: [2], short_only_elsewhere: [{ id: 2, name: 'X1C-2' }], filaments: [f] },
+        { id: 7, name: 'K', can_start: true, short_only: true, short_only_printer_ids: [1], filaments: [f] },
+      ],
+    }],
+  }],
+} as unknown as QueueTodo;
+
+describe('Print anyway on a free printer the entry does not show', () => {
+  it('offers the folded job on that printer, by name, beside the kept one', () => {
+    render(<QueueTodoList todo={bound} />);
+    const labels = screen.getAllByTestId('todo-print-anyway').map((b) => b.getAttribute('aria-label'));
+    expect(labels).toHaveLength(2);
+    expect(labels.some((l) => l?.includes('J') && l.includes('X1C-2'))).toBe(true);
+    expect(labels.some((l) => l?.includes('K') && !l.includes('X1C-2'))).toBe(true);
+  });
+  it('keeps the "Any" heading', () => {
+    render(<QueueTodoList todo={bound} />);
+    const heading = within(screen.getByTestId('queue-todo-list')).getByRole('heading');
+    expect(heading.textContent).not.toContain('X1C-1');
+  });
+});
