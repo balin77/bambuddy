@@ -1580,6 +1580,16 @@ def build_todo(
                     # there, bound to it. Started without a printer, the
                     # scheduler could take the one kept for the other job.
                     short_on = sorted(short_ids - busy)
+                if (
+                    short_only
+                    and not short_on
+                    and job.pinned_id is None
+                    and any(kept != job.id and pid in job.printer_ids for pid, kept in (kept_for or {}).items())
+                ):
+                    # Started without a printer (a job with printer alternatives),
+                    # it could take the printer kept for another job, which the
+                    # start route refuses for a printer chosen here.
+                    short_only = False
             listed: dict = {
                 "id": job.id,
                 "name": job.name,
