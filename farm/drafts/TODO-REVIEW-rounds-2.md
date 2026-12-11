@@ -423,3 +423,18 @@ Nach `d876b5648`. Reviewer CK–CN. Endpunkte und Frontend diesmal vor allem aus
 | (b) Alle Aktionen mit Teilrechten und Druckerbereich | nichts gefunden; Test übernommen | `b738d0cea` |
 
 Tests nach der Runde: Backend-Auswahl 4503 bestanden, Frontend To-do 329 bestanden, tsc und eslint sauber.
+
+## Runde 24
+
+Nach `e563560b9`. Reviewer CO–CR. Der Frontend-Prüfer hat die Liste aus echten `build_todo`-Daten für 19 Farm-Zustände gezeichnet und jeden Knopf angeklickt; der Test ist übernommen.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (d) „Filament Out of Stock“ eines „Any“-Auftrags kam nach Wiederauffüllen und erneutem Ausgehen nicht noch einmal (Rückschritt aus `67092446e`) | echt, ernst, gefixt: ein Filamentwarten ohne „none left“ beendet die Knappheit | `77b46d8d5` |
+| (b) „Print anyway“ ohne Drucker für einen Auftrag mit Drucker-Alternativen, obwohl ein später eingereihter Auftrag eben mit „Print anyway“ auf einen seiner Drucker geschickt wurde; er nahm diesen Drucker | echt, ernst, gefixt: solche Drucker zählen wie frei gehaltene | `9155320e5` |
+| (a) Ungefährliches „Print anyway“ fehlte, wenn der Benutzer den Auftrag mit Vorrang nicht sieht (nur eigene Aufträge, Druckerbereich) | gering, gefixt: die Route liest die Reihenfolge aller frei haltenden Aufträge | `1ada62357` |
+| (c) Knopf fehlte für einen knappen Drucker ohne AMS-Bild in diesem Durchlauf | gering, gefixt: der Drucker wird namentlich genannt | `1ada62357` |
+| (c) „Print anyway“ für den knappen Drucker liegt hinter dem Bildwechsel, wenn der Eintrag den anderen Drucker zeigt | gering, nicht gefixt | – |
+| (d) Erste Farbe kommt im selben Durchlauf zurück, in dem eine zweite ausgeht: die zweite wird nicht gemeldet | gering (Zeitpunkt), nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 4516 bestanden, Frontend To-do 405 bestanden, tsc und eslint sauber.
