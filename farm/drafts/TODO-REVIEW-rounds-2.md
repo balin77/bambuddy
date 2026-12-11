@@ -297,3 +297,19 @@ Nach `c108c2b20`. Reviewer BE–BH.
 | (c) Launcher ausgeblendet, wenn nur Prepare-Zeilen da sind (nicht im Zähler, #3640) | gewollt | – |
 
 Tests nach der Runde: Backend-Auswahl 4071 bestanden, Start-/Anyway-/Meldungstests danach 1156 bestanden.
+
+## Runde 16
+
+Nach `f2dd2c0b6`. Reviewer BI–BL.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)/(d) „Any“-Auftrag: Nach einer stillen Umformulierung (Drucker verlässt die Offline-Liste) wurden die gemeldeten Forderungen im nächsten Durchlauf verworfen; eine danach wirklich neue Forderung (Plattenwechsler leer, Filament laden) wurde nie gemeldet (Regression aus `42d7b6701`) | echt, ernst (verlorene Meldung), gefixt: die Umformulierung zählt als gemeldet | `f2ac2a883` |
+| (a)/(d) Abgelehnter Upload eines weiteren Druckers zählte als neue Forderung | gering, gefixt (hat eigene Meldung) | `f2ac2a883` |
+| (d) Grund mit zwei Modellen: welches Modell was verlangt, geht in den Arten verloren | gering, nicht gefixt | – |
+| (d) Druckernamen mit „; “ oder „: “ werden zu Arten | gering, selten, nicht gefixt | – |
+| (b) Start mit Drucker auf H2C: Ablehnungen ändern nichts, andere Drucker behalten ihre Düsenzuordnung | nichts Ernstes; Tests übernommen | `9d14ca306` |
+| (c) Frontend: Überschrift mit einem Drucker, Dialoge bei neuen Daten, Fehlerwege | nichts Ernstes; Tests übernommen | `479849f2d` |
+| (c) Knöpfe Plate is clear/Refill/Start/Print anyway am Handy 36 statt 44 px; abgeschnittene Namen; Überschrift sieht nicht wie ein Link aus | gering, schon auf `farm`, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 4085 bestanden.
