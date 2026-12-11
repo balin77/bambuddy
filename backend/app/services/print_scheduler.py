@@ -2240,6 +2240,9 @@ class PrintScheduler:
         # is overwritten ("Busy: ...") while another job prints, and the suffix
         # then looks new again.
         self._out_of_stock_notified: dict[int, frozenset[str]] = {}
+        # The jobs each printer last stood idle for (#3725): its standstill
+        # holds while one of them is being sent elsewhere.
+        self._idle_watch_jobs: dict[int, set[int]] = {}
         # When each "any model" job held for low filament last looked for
         # another printer (#3137), by queue item id.
         self._short_hold_checked_at: dict[int, float] = {}
@@ -5436,7 +5439,7 @@ class PrintScheduler:
                 held=set(interlocked) | drying_held,
                 filament_first=filament_first,
                 wakeable_ids=wakeable_printer_ids,
-                sending_to=claimed_printers | {pid for _task, pid in self._inflight.values() if pid is not None},
+                sending=set(dispatch_ids) | set(self._inflight),
             )
 
             # Log the decisions BEFORE dispatching. The dispatch below blocks for
@@ -5600,7 +5603,7 @@ class PrintScheduler:
         held: set[int] | None = None,
         filament_first: bool = True,
         wakeable_ids: set[int] | None = None,
-        sending_to: set[int] | None = None,
+        sending: set[int] | None = None,
     ) -> None:
         """Tell the user which printers have stood idle for five minutes with only filament-blocked jobs (#3725).
 
@@ -5640,15 +5643,19 @@ class PrintScheduler:
                 for pid, blocks in qualifying.items()
             }
             frozen = {pid for pid in self._idle_watch.entries if pid not in keys and pid in (held or ())}
-            if sending_to:
-                # A job that waited here is on its way to another printer: the
-                # standstill ends only once that upload is through. Refused, the
-                # job waits here again and the printer is not announced anew.
-                frozen |= {
-                    pid
-                    for pid in self._idle_watch.entries
-                    if pid not in keys and pid not in sending_to and self._is_printer_idle(pid, require_plate_clear)
-                }
+            # A job that waited here and is now on its way to another printer:
+            # the standstill ends only once that upload is through. Refused, the
+            # job waits here again and the printer is not announced anew.
+            frozen |= {
+                pid
+                for pid in self._idle_watch.entries
+                if pid not in keys
+                and self._idle_watch_jobs.get(pid, set()) & (sending or set())
+                and self._is_printer_idle(pid, require_plate_clear)
+            }
+            self._idle_watch_jobs = {pid: jobs for pid, jobs in self._idle_watch_jobs.items() if pid in frozen} | {
+                pid: set(blocks) for pid, blocks in qualifying.items()
+            }
             keep = await self._idle_watch_unknown(
                 db, [pid for pid in self._idle_watch.entries if pid not in keys and pid not in frozen]
             )
