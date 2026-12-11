@@ -523,3 +523,17 @@ Tests nach der Runde: Backend-Auswahl 4643 bestanden, Frontend To-do 421 bestand
 | (d) SQLite vergibt die Nummer eines gelöschten letzten Auftrags neu: der Stillstand kann für einen Upload lang gehalten werden | gering, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 4972 bestanden.
+
+## Runde 31
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Backend: Neuberechnung von `unplaced` kann nie kleiner werden; Eigenschaftsprüfung über 4000–6000 Farmen (jeder Auftrag genau einmal, Print anyway vorhanden, Reihenfolge) | nichts Ernstes | – |
+| (b) „Print anyway“ für einen knappen Auftrag mit Druckeralternativen (#671) tat nichts: 200 ohne Frage, der nächste Durchlauf hielt ihn wieder | schwer, gefixt: Frage nach den knappen Spulen des letzten Durchlaufs | `5658ef940` |
+| (c) Knappe Spule in Auftrags-Chips und in der „more“-Zeile las sich wie eine Farbe zum Laden (auch doppelt) | mittel, gefixt: „Not enough …“ | `551de975b` |
+| (c) „Any“-Eintrag nur mit knappen Spulen heisst „Load filament on …“ | gering, nicht gefixt (bräuchte neuen Text in allen Sprachen) | – |
+| (d) Leerer Durchlauf während eines Uploads löschte den Stillstand: nach der Ablehnung erneut gemeldet | schwer, gefixt | `e0efa55a6` |
+| (d) Drucker mit zwei Aufträgen, einer abgelehnt: gemeldete Filamente schrumpften, danach erneut gemeldet | schwer, gefixt | `e0efa55a6` |
+| (d) Neustart plus abgelehnter Upload im ersten Durchlauf meldet einmal erneut | gering, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 5053 bestanden, Frontend To-do 423 bestanden.
