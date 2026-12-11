@@ -269,3 +269,17 @@ Nach `ba5f6e788`. Reviewer AW–AZ. Backend-Auswahl nach Runde 12: 3932 bestande
 | (c) Frontend | nichts Ernstes | – |
 
 Tests nach der Runde: Backend-Auswahl 3939 bestanden.
+
+## Runde 14
+
+Nach `dbc06c7ef`. Reviewer BA–BD.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (b) Gespeicherte Zuordnung länger als die neue (vom Slicer über den virtuellen Drucker): „Print anyway“ behielt die alte, nicht mehr passende | echt, ernst, gefixt | `6380815ec` |
+| (a) Start mit Drucker band einen „Any“-Auftrag samt Zuordnung eines anderen Druckers (z. B. nach abgelehntem Upload); gleicher Typ, falsche Farbe möglich | echt, ernst, gefixt: beim Binden neu zugeordnet wie im Scheduler (#3239) | `23c188fbd` |
+| (d) „Any“-Auftrag: neue Forderung nach einer anderen Forderung (Papierkorb → offline, offline → Filament fehlt) nie gemeldet (teils wie Upstream) | echt, ernst, gefixt: gemeldet, schon Gemeldetes nicht erneut | `8e27b2374` |
+| (c) Frontend | nichts Ernstes; Probetest „Edit job“ behält Zwangsfarbe eines gebundenen Auftrags übernommen | `94588452a` |
+| (d) Nach Bearbeiten neue fehlende Farbe ohne neue Start-Meldung | gering, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 3946 bestanden.
