@@ -479,3 +479,17 @@ Tests nach der Runde: Frontend To-do 418 bestanden.
 | (d) Ein fehlgeschlagener Lagerabruf lässt den Mangel einmal vergessen | gering, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 4525 bestanden.
+
+## Runde 28
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Auftrag nur mit knapper Spule landet hinter einem geschlossenen Load-Eintrag in „more“ und hat kein „Print anyway“ | schwer, gefixt: er steht im Eintrag | `54be07fa3` |
+| (a) Geplanter, bereitgestellter Auftrag verliert seinen Grund; knapper Drucker geht nach dem Durchlauf offline | gering, nicht gefixt | – |
+| (b) Endpunkte: Bereiche, Namen, Schema, PostgreSQL | nichts Ernstes | – |
+| (b) Bereitgestellter Auftrag ohne Drucker und Modell bekommt eine Gruppe ohne Namen (auch auf `farm`) | gering, nicht gefixt | – |
+| (c) Frontend: alle übrigen Aktionen mit 60 Nutzlasten, Rechte wie im Backend | nichts Ernstes | – |
+| (c) „Switch on again“ kann einen anderen Stecker wählen als der Scheduler; doppeltes „Plate is clear“; Edit-Dialog auf gestartetem Auftrag; Spoolman-Status unlesbar blendet Zuweisen aus; Configure-Farbe ohne Alpha; „New spool“ im Picker leer | gering, nicht gefixt | – |
+| (d) Upload länger als ein Durchlauf: der Durchlauf vergass alles Gemeldete des Auftrags, nach der Ablehnung kamen Out of Stock und „Job wartet“ erneut | schwer, gefixt | `bb2d9ae9e` |
+
+Tests nach der Runde: Backend-Auswahl 4631 bestanden, Frontend To-do 418 bestanden.
