@@ -12713,9 +12713,15 @@ class PrintScheduler:
         # Read the same whichever path named it: "PLA Lava Red" for a printer
         # that is on, "PLA (Lava Red)" for one its smart plug switched off.
         shortage = frozenset(" ".join(text.replace("(", " ").replace(")", " ").split()) for text in out_of_stock)
-        if self._out_of_stock_notified.get(item.id) == shortage:
+        # Kept as the union of what was told: printers lacking different
+        # colours of one job take turns in the reason, and each part of the
+        # same shortage is no new news (told once per job).
+        told_before = self._out_of_stock_notified.get(item.id, frozenset())
+        if shortage <= told_before:
             return
-        self._out_of_stock_notified[item.id] = shortage
+        self._out_of_stock_notified[item.id] = told_before | shortage
+        if told_before:
+            return
         if _NO_STOCK_SUFFIX in (previous_reason or ""):
             return
         # Copies of a job lacking the same filament on the same printer: one thing to buy.
