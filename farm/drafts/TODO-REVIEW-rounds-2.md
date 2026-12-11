@@ -379,3 +379,17 @@ Nach `ed201897a`. Reviewer BY–CB. Der Meldungs-Reviewer hat den Farm-Simulator
 | (c) Frontend: 386 Tests grün | nichts gefunden | – |
 
 Tests nach der Runde: Backend-Auswahl 4370 bestanden.
+
+## Runde 21
+
+Nach `f02c331a6`. Reviewer CC–CF. Zwei Funde waren Rückschritte aus den Fixes von Runde 20.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)/(b) Das „Print anyway“ ohne Drucker aus `96c1a2ff7` schickte einen Auftrag, der vor dem Auftrag mit Vorrang steht, auf den für diesen frei gehaltenen Drucker; der Start hätte ihn dort abgelehnt | echt, ernst, gefixt: der Knopf ist an den freien Drucker mit knapper Spule gebunden und nennt ihn (neues Feld `short_only_elsewhere`, additiv) | `115174aec` |
+| (a)/(d) Zwei verschiedene Aufträge eines Modells, die im selben Durchlauf Vorrang bekommen: nur einer wurde gemeldet, der andere nie (Rückschritt aus `8cfb0c4c9`); ebenso nach einer Nebenforderung eines anderen Auftrags | echt, ernst, gefixt: Vorrang wird einmal je Datei gemeldet, nicht je Modell | `e59994b20` |
+| (c) Zwei Knöpfe „Print anyway“ ohne Auftragsnamen in einem Eintrag; Überschrift nannte den frei gehaltenen Drucker | echt, gefixt: Knöpfe nennen den Auftrag, Überschrift bleibt „Any <Modell>“ | `98600c27e` |
+| (d) `_told_restored` wird nie geleert | gering (wenige Zahlen im Speicher), nicht gefixt | – |
+| (d) Neustart an jeder Stelle eines simulierten Tages (192 Fälle), Wiederholung nach abgelehntem Upload nach 10 Minuten | nichts gefunden | – |
+
+Tests nach der Runde: Backend-Auswahl 4411 bestanden, Frontend To-do 322 bestanden, tsc und eslint sauber.
