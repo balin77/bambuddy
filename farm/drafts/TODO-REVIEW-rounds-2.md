@@ -362,3 +362,20 @@ Nach `0d5fd0eeb`. Reviewer BU–BX.
 | (c) Frontend: tsc, eslint, i18n, 845 Tests grün | nichts gefunden | – |
 
 Tests nach der Runde: Backend-Auswahl 4295 bestanden.
+
+## Runde 20
+
+Nach `ed201897a`. Reviewer BY–CB. Der Meldungs-Reviewer hat den Farm-Simulator auf mehrere Aufträge und Kopien erweitert (36 Kombinationen aus Modus, Modellen, Kopien und Durchläufen, mit Neustart, Bearbeiten, Papierkorb, Vorrang und abgelehntem Upload); er ist als Test übernommen.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Auftrag, der Vorrang bekommt, wurde im selben Durchlauf zweimal gemeldet | echt, gefixt | `53366040f` |
+| (b) Nach dem Bearbeiten eines „Print anyway“-Auftrags war sein Drucker nicht mehr vermerkt | echt, gefixt | `53366040f` |
+| (b) „Any“-Auftrag, der neben einem Auftrag mit Vorrang eingeordnet ist, bekam keinen „Print anyway“-Knopf, obwohl ein freier Drucker nur eine knappe Spule hatte; der Start hätte ihn angenommen | echt, ernst, gefixt: die Liste bietet „Print anyway“ ohne festen Drucker an | `96c1a2ff7` |
+| (d) Flut: Nach einem abgelehnten Upload meldete der Auftrag 30 bis 90 Sekunden später noch einmal, was er eben gemeldet hatte | echt, ernst, gefixt: auch hier zählt nur eine neue Art von Forderung | `8cfb0c4c9` |
+| (d) Nach einem Neustart ging eine neue Forderung verloren, dafür kam später die alte noch einmal | echt, ernst, gefixt: der gespeicherte Grund gilt nach dem Neustart als gemeldet | `8cfb0c4c9` |
+| (d) Kopien, die im selben Durchlauf Vorrang bekommen, meldeten je einzeln (ihre Liste beschäftigter Drucker unterscheidet sich) | echt, ernst, gefixt: beschäftigte Drucker zählen beim Vergleich nicht, Vorrang einmal je Drucker und Modell | `8cfb0c4c9` |
+| (d) Eine Kopie wiederholt einen Durchlauf später, was eine andere Kopie gemeldet hat | entspricht der Entscheidung „Kopien einmal je Durchlauf“ | – |
+| (c) Frontend: 386 Tests grün | nichts gefunden | – |
+
+Tests nach der Runde: Backend-Auswahl 4370 bestanden.
