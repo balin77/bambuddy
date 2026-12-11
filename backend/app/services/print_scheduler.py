@@ -2583,6 +2583,10 @@ class PrintScheduler:
         self._sent_anyway[printer_id] = (item_id, self._pass_count)
         self.wake()
 
+    def sent_anyway_snapshot(self) -> dict[int, int]:
+        """The printers just sent a job with "Print anyway" and not yet claimed by a pass, with that job's id."""
+        return {pid: job for pid, (job, _) in self._sent_anyway.items()}
+
     def reserved_for_snapshot(self) -> dict[int, int]:
         """The printers the last pass kept free for a job waiting for filament, with that job's id."""
         return dict(self._reserved_for)

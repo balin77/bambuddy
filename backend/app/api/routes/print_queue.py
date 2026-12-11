@@ -1281,15 +1281,18 @@ async def queue_todo(
     creator_scopes: dict[int | None, PrinterScope] = {}
     model_printers: dict[tuple[str, str | None, int | None], set[int]] = {}
 
-    # A printer the caller does not see, kept free for a job queued after one
-    # that may take it: that one is not started without a printer from here.
+    # A printer the caller does not see kept free for a job queued after one
+    # that may take it, or any printer just sent such a job with Print anyway:
+    # that one is not started without a printer from here.
     reserved = _scheduler.reserved_for_snapshot()
     printing_reserved = _printing_printers(reserved)
     reserved = {pid: job for pid, job in reserved.items() if pid not in printing_reserved}
     # In the scheduler's order, also for kept jobs the caller does not see; a
     # kept job no longer pending counts as after (the safe side).
+    # A printer just sent a job with Print anyway is taken for it as well, seen or not.
+    sent_anyway = _scheduler.sent_anyway_snapshot()
     queue_order = {item.id: (item.position, item.id) for item in items}
-    if unseen := set(reserved.values()) - queue_order.keys():
+    if unseen := {*reserved.values(), *sent_anyway.values()} - queue_order.keys():
         rows = await db.execute(
             select(PrintQueueItem.id, PrintQueueItem.position).where(
                 PrintQueueItem.id.in_(unseen), PrintQueueItem.status == "pending"
@@ -1313,8 +1316,11 @@ async def queue_todo(
             reachable = await _scheduler._model_job_printer_ids(db, item, creator_scope, model_printers)
             ids = frozenset(row.id for row in printer_rows if row.id in reachable)
             if any(
-                pid not in printer_names and kept != item.id and queue_order.get(kept, last) > queue_order[item.id]
-                for pid, kept in reserved.items()
+                kept != item.id and queue_order.get(kept, last) > queue_order[item.id]
+                for pid, kept in [
+                    *((pid, kept) for pid, kept in reserved.items() if pid not in printer_names),
+                    *sent_anyway.items(),
+                ]
                 if pid in reachable
             ):
                 kept_away.add(item.id)
