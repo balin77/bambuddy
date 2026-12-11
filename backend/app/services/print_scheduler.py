@@ -543,6 +543,26 @@ def _what_wait_asks(waiting_reason: str) -> str:
     return " | ".join(asks)
 
 
+def _wait_ask_kinds(waiting_reason: str) -> set[str]:
+    """What kinds of request a model job's reason makes, without the printers it names.
+
+    Each part ("Offline: X1C-2, X1C-3", a two-model "P1S: Plate changer empty: …")
+    gives the labels in front of its printers; a filament a printer needs gives
+    that filament; a part without printers is a kind of its own. Busy printers
+    ask for nothing. A printer joining or leaving a list asks for nothing new.
+    """
+    body = _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY)
+    kinds: set[str] = set()
+    for part in (p.strip() for p in re.split(r" \| |; ", body)):
+        labels = part.split(": ")
+        if labels[-1] and (m := _NEEDS.search(labels[-1])):
+            labels[-1] = m.group(1)
+        elif len(labels) > 1:
+            labels.pop()
+        kinds.update(label for label in labels if label != "Busy")
+    return kinds
+
+
 def _without_busy_short(waiting_reason: str) -> str:
     """The reason as it reads without the short spool of a busy printer.
 
@@ -5038,9 +5058,14 @@ class PrintScheduler:
                                 # A request told before (its file in the trash, its
                                 # printers offline) that gives way to another one:
                                 # the new one is news, one told before is not.
+                                # Printers joining or leaving its lists, or a
+                                # filament wait reworded, ask for nothing new.
                                 or (
                                     previous_reason in self._told_asks.get(item.id, ())
-                                    and waiting_reason not in self._told_asks.get(item.id, ())
+                                    and not (_is_filament_wait(previous_reason) and _is_filament_wait(waiting_reason))
+                                    and not _wait_ask_kinds(waiting_reason).issubset(
+                                        set().union(*map(_wait_ask_kinds, self._told_asks.get(item.id, ())))
+                                    )
                                 )
                             )
                             and not _asks_nothing_new(waiting_reason)
