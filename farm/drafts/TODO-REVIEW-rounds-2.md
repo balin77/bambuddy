@@ -537,3 +537,17 @@ Tests nach der Runde: Backend-Auswahl 4972 bestanden.
 | (d) Neustart plus abgelehnter Upload im ersten Durchlauf meldet einmal erneut | gering, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 5053 bestanden, Frontend To-do 423 bestanden.
+
+## Runde 32
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) „Nur wenn der vorige Druck gelang“: ein freier Drucker mit fehlgeschlagenem letztem Druck ersetzte den Wartegrund und verwarf die Filament-Holds der anderen Drucker des Modells (kein To-do-Eintrag, kein Print anyway) | schwer, gefixt | `f7a708f7a` |
+| (a) Freigabe eines knappen Modell-Auftrags verschob ihn auf einen Drucker mit fehlgeschlagenem letztem Druck, dort wurde er übersprungen | mittel, gefixt | `f7a708f7a` |
+| (b) Frage beim Start eines Auftrags mit Druckeralternativen nannte „Slot 0“ und zeigte gepoolte Spulen getrennt | mittel, gefixt: Slotname wie die To-do-Liste, eine Zeile je Filament | `d0793fd66` |
+| (b) Print anyway auf der Warteschlangenseite für einen Auftrag mit Alternativen, auf einem Drucker knapp, auf dem anderen ohne Filament | gering, schon vorher so, nicht gefixt | – |
+| (c) Frontend: 1600 Nutzlasten gerendert, alle Print-anyway-Knöpfe geprüft; „Not enough …“ in allen Sprachen | nichts Ernstes | – |
+| (c) Knappe Spule ohne Traydaten heisst „Slot 0“; „more“-Zeile kann leer sein, wenn dieselbe Farbe einmal mit, einmal ohne Lagerhinweis vorkommt | gering, nicht gefixt | – |
+| (d) Neue Farbe während ein Auftrag unterwegs ist, danach abgelehnter Upload: Drucker einmal erneut gemeldet | gering, gefixt (billig) | `4ed67acba` |
+
+Tests nach der Runde: Backend-Auswahl 5223 bestanden, Idle/Meldungen 358 bestanden, Frontend To-do 424 bestanden.
