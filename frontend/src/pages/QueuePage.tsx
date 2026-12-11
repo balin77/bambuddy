@@ -97,13 +97,10 @@ import { BatchOrdersView } from '../components/BatchOrdersView';
 import { ThumbnailHoverPreview } from '../components/ThumbnailHoverPreview';
 import { buildLoadedFilaments, type LoadedFilament } from '../hooks/useFilamentMapping';
 import { hasGcodeSnippets, useUiSettings } from '../hooks/useUiSettings';
-import { formatWaitingReason, isShortFilamentWaitingReason } from '../utils/waitingReason';
+import { formatWaitingReason, isShortFilamentWaitingReason, modelsWithFailedLastPrint } from '../utils/waitingReason';
 
 // The scheduler's MODEL_GATE_WAIT_REASON (print_scheduler.py).
 const MODEL_GATE_WAIT_REASON = 'The last print failed on every free matching printer';
-// The scheduler's LAST_PRINT_FAILED_PREFIX: some free printers' last print
-// failed, named next to what else holds the job.
-const LAST_PRINT_FAILED_PREFIX = 'Last print failed: ';
 
 type QueueFilamentDisplay = {
   slotId: number;
@@ -2724,18 +2721,18 @@ export function QueuePage() {
   }, [queue]);
 
   // Models whose "any printer" jobs wait because the last print failed on
-  // every free printer of the model (the scheduler's MODEL_GATE_WAIT_REASON).
+  // every free printer of the model (the scheduler's MODEL_GATE_WAIT_REASON),
+  // or on some of them, named next to what else holds the job.
   const gateBlockedModels = useMemo<Array<{ model: string; waitingCount: number }>>(() => {
     const counts = new Map<string, number>();
     queue?.forEach((item) => {
-      if (
-        item.status === 'pending' &&
-        !item.printer_id &&
-        item.target_model &&
-        (item.waiting_reason === MODEL_GATE_WAIT_REASON ||
-          item.waiting_reason?.includes(LAST_PRINT_FAILED_PREFIX))
-      ) {
-        counts.set(item.target_model, (counts.get(item.target_model) ?? 0) + 1);
+      if (item.status !== 'pending' || item.printer_id || !item.target_model) return;
+      const models =
+        item.waiting_reason === MODEL_GATE_WAIT_REASON
+          ? [item.target_model]
+          : modelsWithFailedLastPrint(item.waiting_reason, item.target_model);
+      for (const model of models) {
+        counts.set(model, (counts.get(model) ?? 0) + 1);
       }
     });
     return Array.from(counts.entries())

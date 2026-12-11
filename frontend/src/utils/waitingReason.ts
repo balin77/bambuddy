@@ -88,6 +88,25 @@ const NEEDS_MORE = ' (needs more filament)';
 // refused upload starts with the printer's name (`_refused_upload_hold_reason`).
 const MODEL_SEGMENT =
   /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |Waiting for plate|Waiting on |No matching|No active|No available|Offline|Plate|File was sliced|The last print failed|Last print failed: |[^;:|]+ (?:refused |has no file-transfer|is not accepting files)))/;
+// The scheduler's LAST_PRINT_FAILED_PREFIX: free printers whose last print
+// failed, named next to what else holds the job.
+const LAST_PRINT_FAILED_PREFIX = 'Last print failed: ';
+
+/**
+ * The models whose free printers a job waits on because their last print
+ * failed, as named by a "Last print failed: " clause. A reason for several
+ * models (#671) names each model in front of its own part; a reason for one
+ * model has no label and is the job's own ``targetModel``.
+ */
+export function modelsWithFailedLastPrint(reason: string | null | undefined, targetModel: string): string[] {
+  if (!reason?.includes(LAST_PRINT_FAILED_PREFIX)) return [];
+  const segments = reason.split(MODEL_SEGMENT);
+  if (segments.length === 1) return [targetModel];
+  return segments
+    .filter(segment => segment.includes(LAST_PRINT_FAILED_PREFIX))
+    .map(segment => segment.slice(0, segment.indexOf(': ')));
+}
+
 // A "<model>: " label in front of a part.
 const MODEL_LABEL = /^[^;:|]+: (?=Busy:|Waiting for filament: )/;
 
