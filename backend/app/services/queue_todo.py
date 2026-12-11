@@ -1401,6 +1401,9 @@ def fold_held_jobs(
                 bundle = bundles[first[0]]
                 bundle.jobs.append((job, own[first[0]]))
                 bundle.filaments = _merged(bundle.filaments, own[first[0]])
+                # A short spool the running print holds has no slot: later jobs
+                # are measured against what the picture really places.
+                bundle.unplaced = _fit(slot_hints.get(first[0]), bundle.filaments)[0]
             else:
                 bundles[first[0]].more.append((job, own[first[0]]))
     return bundles, held
