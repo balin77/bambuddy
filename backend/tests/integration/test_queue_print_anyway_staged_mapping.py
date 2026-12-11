@@ -50,6 +50,7 @@ async def test_print_anyway_releases_on_the_mapping_it_asked(
         return _short(3) if mapping == [3] else []
 
     with (
+        patch("backend.app.services.print_scheduler.printer_manager.is_connected", return_value=True),
         patch("backend.app.api.routes.print_queue.compute_deficit_for_queue_item", side_effect=deficit),
         patch("backend.app.services.print_scheduler.compute_deficit_for_queue_item", side_effect=deficit),
         patch.object(scheduler, "missing_filament_for_start", AsyncMock(return_value=None)),

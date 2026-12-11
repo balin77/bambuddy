@@ -12193,15 +12193,23 @@ class PrintScheduler:
             return None
         if not isinstance(stored, list) or not stored or _mapping_is_all_unresolved(stored):
             return None
+        # Trays last reported by a printer that is off may have changed since.
+        if not printer_manager.is_connected(printer_id):
+            return None
         self._filament_req_memo.clear()
         try:
             planned = await self._planned_mapping(db, item, printer_id, quiet=True)
         except Exception as e:
             logger.warning("Queue item %s: mapping for Print anyway not read: %s", item.id, e)
             return None
-        if not planned or planned == stored:
+        if not planned or len(planned) != len(stored):
             return None
-        return planned
+        # A slot the new match leaves without a tray keeps its stored one: the
+        # question named that filament missing, and the answer was to print
+        # anyway, as on the stored mapping before (an all-unresolved mapping
+        # would be cleared at dispatch and fail the job).
+        merged = [tray if tray != -1 else old for tray, old in zip(planned, stored, strict=True)]
+        return None if merged == stored else merged
 
     async def remapped_job_filament_deficit(
         self, db: AsyncSession, item: PrintQueueItem, *, any_mapping: bool = False

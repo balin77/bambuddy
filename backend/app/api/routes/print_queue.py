@@ -3955,6 +3955,17 @@ async def start_queue_item(
                 },
             )
 
+    # The question was asked on the mapping dispatch would start with; Print
+    # anyway makes dispatch keep the stored one, so the one asked about is
+    # stored. Worked out before the claim re-check, which must stay next to
+    # the write.
+    remapped = None
+    release_on = bind_to if bind_to is not None else item.printer_id
+    if skip_filament_check and release_on is not None:
+        from backend.app.services.print_scheduler import scheduler as _scheduler
+
+        remapped = await _scheduler.mapping_for_print_anyway(db, item, release_on)
+
     # Re-check the dispatch claim right before writing, as PATCH does (#2615):
     # the checks above awaited, and the scheduler may have sent the job to
     # another printer meanwhile.
@@ -3980,15 +3991,8 @@ async def start_queue_item(
     # "scheduler re-blocked on same deficit" forever.
     if skip_filament_check:
         item.skip_filament_check = True
-        # The question was asked on the mapping dispatch would start with; the
-        # skip makes dispatch keep the stored one, so store the one asked about.
-        release_on = item.printer_id
-        if release_on is not None:
-            from backend.app.services.print_scheduler import scheduler as _scheduler
-
-            remapped = await _scheduler.mapping_for_print_anyway(db, item, release_on)
-            if remapped is not None:
-                item.ams_mapping = json.dumps(remapped)
+        if remapped is not None:
+            item.ams_mapping = json.dumps(remapped)
     # Credit the clicker as the item's owner when no prior owner is set —
     # VP-uploaded queue items arrive over FTP unattributed, so without this
     # the print log's User column stays blank even when auth is on

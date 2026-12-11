@@ -46,6 +46,7 @@ async def test_print_anyway_dispatches_the_mapping_it_was_asked_about(
     conflict = AsyncMock(return_value="slot 1 points at tray 0, which holds PETG")
     compute = AsyncMock(return_value=[1])
     with (
+        patch("backend.app.services.print_scheduler.printer_manager.is_connected", return_value=True),
         patch("backend.app.api.routes.print_queue.compute_deficit_for_queue_item", side_effect=_deficit),
         patch("backend.app.services.print_scheduler.compute_deficit_for_queue_item", side_effect=_deficit),
         patch.object(scheduler, "missing_filament_for_start", AsyncMock(return_value=None)),
