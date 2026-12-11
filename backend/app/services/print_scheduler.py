@@ -5677,9 +5677,8 @@ class PrintScheduler:
                 for pid, blocks in qualifying.items()
                 if any(item_id in self._short_noticed_pass for item_id in blocks)
             }
-            for pid in self._idle_watch.step(
-                keys, keep=keep, hold_back=hold_back, frozen=frozen, keep_told={pid for pid, ids in away.items() if ids}
-            ):
+            told_kept = {pid for pid, ids in away.items() if ids}
+            for pid in self._idle_watch.step(keys, keep=keep, hold_back=hold_back, frozen=frozen, keep_told=told_kept):
                 printer = await self._get_printer(db, pid)
                 jobs = []
                 for item_id, needs in qualifying[pid].items():
@@ -5693,7 +5692,12 @@ class PrintScheduler:
                     )
                 except Exception as e:
                     logger.debug("Idle-for-filament notification failed for printer %s: %s", pid, e)
-                self._idle_watch.announced(pid, keys[pid])
+                # A job on its way elsewhere keeps what it was told: should
+                # the upload be refused, it comes back without a new notice.
+                told = keys[pid]
+                if pid in told_kept and (entry := self._idle_watch.entries.get(pid)) and entry.announced:
+                    told |= entry.announced
+                self._idle_watch.announced(pid, told)
             await self._idle_watch.save_if_changed(db)
         except Exception as e:
             # Never let a notice stop the queue.
