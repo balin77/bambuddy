@@ -393,3 +393,17 @@ Nach `f02c331a6`. Reviewer CC–CF. Zwei Funde waren Rückschritte aus den Fixes
 | (d) Neustart an jeder Stelle eines simulierten Tages (192 Fälle), Wiederholung nach abgelehntem Upload nach 10 Minuten | nichts gefunden | – |
 
 Tests nach der Runde: Backend-Auswahl 4411 bestanden, Frontend To-do 322 bestanden, tsc und eslint sauber.
+
+## Runde 22
+
+Nach `7d8f6b49e`. Reviewer CG–CJ. Kein Rückschritt aus Runde 21 gefunden.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Auftrag mit Drucker-Alternativen (#671) vor einem Auftrag mit Vorrang: „Print anyway“ ohne Drucker nahm den für den anderen frei gehaltenen Drucker (schon vorher so) | echt, ernst, gefixt: kein „Print anyway“, solange einer seiner Drucker für einen anderen Auftrag frei gehalten wird | `084be1782` |
+| (a) Eingeordneter Auftrag, dem auf einem dritten Drucker ein Filament ganz fehlt, bekommt kein „Print anyway“ auf dem freien Drucker | gering, gehört zum bekannten Fall „andere Drucker ohne Knopf“; nicht gefixt | – |
+| (b) Endpunkte, `short_only_elsewhere` und Druckerrechte | nichts gefunden; Test übernommen | `084be1782` |
+| (c) Frontend: Knöpfe für andere Drucker, Schlüssel, Überschrift | nichts gefunden; Test übernommen | `084be1782` |
+| (d) Vorrang-Meldungen von Kopien (Bibliothek, Archiv, zwei Modelle) und verschiedenen Aufträgen; Neustart | nichts gefunden; Tests übernommen | `e0745f443` |
+
+Tests nach der Runde: Backend-Auswahl 4427 bestanden.
