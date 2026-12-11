@@ -254,3 +254,18 @@ Nach `6e2490489`. Reviewer AS–AV.
 | (c) Launcher schließt vor der Antwort auf „Print anyway“: keine Rückmeldung; Slot-Hinweis nennt den Drucker unter der Drucker-Überschrift noch einmal | gering, nicht gefixt | – |
 
 Tests nach der Runde: siehe Runde 13.
+
+## Runde 13
+
+Nach `ba5f6e788`. Reviewer AW–AZ. Backend-Auswahl nach Runde 12: 3932 bestanden.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (b) „Print anyway“ bei ausgeschaltetem Drucker behielt die nicht mehr passende gespeicherte Zuordnung, obwohl nach der neuen gefragt wurde (Regression aus `897ab598d`) | echt, ernst, gefixt: auch ohne Verbindung gespeichert, wie die Frage | `2c29031e0` |
+| (a) Zusammengeführte Zuordnung konnte zwei Slots ein Fach geben | gering, gefixt | `2c29031e0` |
+| (a)/(b) Gefüllte Zuordnung länger als die gespeicherte wurde nicht gespeichert | gering, gefixt | `2c29031e0` |
+| (b) Gebundener „Any“-Auftrag mit gespeicherter Zuordnung: Frage auf frischer Zuordnung | gering, selten, nicht gefixt | – |
+| (d) Verschiedene Aufträge desselben Modells mit gleichem Grund: eine Meldung | gewollt (wie bei festen Aufträgen) | – |
+| (c) Frontend | nichts Ernstes | – |
+
+Tests nach der Runde: Backend-Auswahl 3939 bestanden.
