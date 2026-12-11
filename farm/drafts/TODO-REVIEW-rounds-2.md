@@ -620,3 +620,18 @@ Tests nach der Runde: Backend-Auswahl 5405 bestanden.
 | Entscheidung des Nutzers (Option B) zu Runde 36 (c): neuer To-do-Eintrag „Last print failed“ je Drucker mit Resume | gebaut | `b45f8fa70` |
 
 Tests nach der Runde: Backend-Auswahl 5419 bestanden, Frontend (To-do, Queue, Utils) 1625 bestanden, tsc, ESLint, `check:i18n` grün.
+
+## Runde 38
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)+(b) Gebundener Modell-Auftrag, auf seinem Drucker gestagt, weil dort ein Filament fehlt: Print anyway beim Start ohne Drucker galt nicht für diesen Drucker; schlug dessen letzter Druck fehl, druckte der Auftrag woanders ohne jede Filamentprüfung | schwer, gefixt: Start bindet Print anyway an den Drucker jedes dort wartenden Modell-Auftrags | `512fdee88` |
+| (b)+(c) Resume weckte den Scheduler nicht: Eintrag „Last print failed“ und Resume blieben bis zum nächsten Durchlauf, zweiter Tipp meldete „0“ | gering, gefixt: beide Resume-Endpunkte wecken den Scheduler | `aa91e4b0d` |
+| (c) Escape in der Resume-Rückfrage schloss das ganze To-do-Panel; Neuladen konnte die Rückfrage entfernen | gering, gefixt | `289c28225` |
+| (c) Spanisch sagte „letzter Auftrag“ statt „letzter Druck“ | gering, gefixt | `289c28225` |
+| (a) Bearbeiteter Auftrag blieb bis zum nächsten Durchlauf im Eintrag „Last print failed“ | gering, gefixt | `289c28225` |
+| (a)+(d) Klausel „Last print failed“ bei Zwangsfarbe nennt auch fehlgeschlagene Drucker ohne diese Farbe; der Eintrag bietet dann Resume, das den Auftrag nicht freigibt | gering, nicht gefixt (die Fächer dieser Drucker werden nicht gelesen; Kommentar richtiggestellt) | – |
+| (a) Nach der Rückfall-Logik bei „Loaded filament first“ fehlt der Eintrag einen Durchlauf lang | gering, nicht gefixt | – |
+| (d) Freigabe und Resume: keine doppelte und keine verlorene Meldung in allen Modi | nichts Ernstes, Test übernommen | `aa91e4b0d` |
+
+Tests nach der Runde: Backend-Auswahl 5445 bestanden, Frontend (To-do, Queue, Utils) 1627 bestanden, tsc, ESLint, `check:i18n` grün.
