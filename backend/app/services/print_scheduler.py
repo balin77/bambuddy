@@ -523,15 +523,15 @@ def _asks_nothing_new(waiting_reason: str) -> bool:
     )
 
 
-def _filament_notice_key(printer_id: int | None, target_model: str, reason: str) -> tuple:
+def _filament_notice_key(printer_id: int | None, target_model: str, reason: str, item: PrintQueueItem) -> tuple:
     """What makes a filament wait notice of copies of a job the same in one pass.
 
     Without the busy printers: the first copy keeps a printer free, which the
-    next copy's reason lists as busy. Gaining priority is one thing for the
-    printer kept free, whatever else the copies' reasons list.
+    next copy's reason lists as busy. Gaining priority is one thing for copies
+    of one file, whatever else their reasons list; another job's is its own.
     """
     if reason.endswith(_HAS_PRIORITY):
-        return (printer_id, target_model, _HAS_PRIORITY)
+        return (printer_id, target_model, _HAS_PRIORITY, item.library_file_id, item.archive_id)
     parts = (p.strip() for p in re.split(r" \| |; ", reason))
     asks = tuple(p for p in parts if not (p.startswith("Busy:") or p.split(": ", 1)[-1].startswith("Busy:")))
     return (printer_id, target_model, asks, reason.endswith(_HAS_PRIORITY))
@@ -5207,11 +5207,12 @@ class PrintScheduler:
                             # keeps the countdown.
                             if (
                                 told_wait not in self._wait_told_pass
-                                and _filament_notice_key(None, told_wait[1], waiting_reason) not in self._wait_told_pass
+                                and _filament_notice_key(None, told_wait[1], waiting_reason, item)
+                                not in self._wait_told_pass
                             ):
                                 self._wait_told_pass.add(told_wait)
                                 # Nor a copy's filament notice after it.
-                                self._wait_told_pass.add(_filament_notice_key(None, told_wait[1], waiting_reason))
+                                self._wait_told_pass.add(_filament_notice_key(None, told_wait[1], waiting_reason, item))
                                 await notification_service.on_queue_job_waiting(
                                     job_name=await self._get_job_name(db, item),
                                     target_model=_candidate_model_label(candidates) or item.target_model,
@@ -12195,7 +12196,7 @@ class PrintScheduler:
         if already or saved_shows_it or (state == "start" and item.id in self._short_noticed_pass):
             return
         # Copies of a job waiting for the same filament on the same printer: one thing to do.
-        told = _filament_notice_key(printer_id, target_model, new_reason)
+        told = _filament_notice_key(printer_id, target_model, new_reason, item)
         if told in self._wait_told_pass:
             return
         self._wait_told_pass.add(told)
