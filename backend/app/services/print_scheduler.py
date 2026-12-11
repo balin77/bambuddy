@@ -5036,16 +5036,21 @@ class PrintScheduler:
                             and self._waiting_is_news(item.id, waiting_reason)
                         ):
                             self._waiting_notified[item.id] = (_what_wait_asks(waiting_reason), time.monotonic())
-                            job_name = await self._get_job_name(db, item)
-                            await notification_service.on_queue_job_waiting(
-                                job_name=job_name,
-                                target_model=_candidate_model_label(candidates) or item.target_model,
-                                waiting_reason=waiting_reason,
-                                db=db,
-                                filaments=(
-                                    _notice_filaments(missing_for_notice) if _is_filament_wait(waiting_reason) else ()
-                                ),
-                            )
+                            # Copies of a job waiting for the same thing: told once a pass.
+                            told_wait = (None, _candidate_model_label(candidates) or item.target_model or "", waiting_reason)
+                            if told_wait not in self._wait_told_pass:
+                                self._wait_told_pass.add(told_wait)
+                                await notification_service.on_queue_job_waiting(
+                                    job_name=await self._get_job_name(db, item),
+                                    target_model=_candidate_model_label(candidates) or item.target_model,
+                                    waiting_reason=waiting_reason,
+                                    db=db,
+                                    filaments=(
+                                        _notice_filaments(missing_for_notice)
+                                        if _is_filament_wait(waiting_reason)
+                                        else ()
+                                    ),
+                                )
                         # Once per job and shortage, when the reason names a
                         # filament the inventory has none left of (#3590). Kept
                         # per job: while the printer that lacks it prints, the
