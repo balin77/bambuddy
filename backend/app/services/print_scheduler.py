@@ -570,12 +570,31 @@ def _wait_ask_kinds(waiting_reason: str) -> set[str]:
     return kinds
 
 
+# Where a two-model reason starts its next "<model>: …" part (`_collapse_waiting_reasons`).
+_NEXT_MODEL_PART = re.compile(r"; (?=[^;|]+?: )")
+
+
 def _without_filament_wait(waiting_reason: str) -> str:
-    """A model job's reason without its filament waits: what else it asks."""
-    parts = [p.strip() for p in waiting_reason.split(" | ")]
-    return " | ".join(
-        p for p in parts if not p.startswith(_FILAMENT_WAIT_PREFIX) and not p.startswith(_NO_MATCH_PREFIX)
-    )
+    """A model job's reason without its filament waits: what else it asks.
+
+    A two-model reason keeps each model's label on what is left of its part.
+    """
+
+    def rest(reason: str) -> str:
+        parts = [p.strip() for p in reason.split(" | ")]
+        return " | ".join(
+            p for p in parts if not p.startswith(_FILAMENT_WAIT_PREFIX) and not p.startswith(_NO_MATCH_PREFIX)
+        )
+
+    model_parts = _NEXT_MODEL_PART.split(waiting_reason)
+    if len(model_parts) == 1:
+        return rest(waiting_reason)
+    kept = []
+    for part in model_parts:
+        model, _, reason = part.partition(": ")
+        if left := rest(reason):
+            kept.append(f"{model}: {left}")
+    return "; ".join(kept)
 
 
 def _without_busy_short(waiting_reason: str) -> str:
@@ -5147,10 +5166,11 @@ class PrintScheduler:
                             told_kinds.update(dict.fromkeys(_wait_ask_kinds(asked), now))
                             self._told_asks.setdefault(item.id, set()).add(waiting_reason)
                             # Copies of a job waiting for the same thing: told once a pass.
+                            # Without the countdown, which differs between copies queued apart.
                             told_wait = (
                                 None,
                                 _candidate_model_label(candidates) or item.target_model or "",
-                                waiting_reason,
+                                _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY),
                             )
                             if told_wait not in self._wait_told_pass:
                                 self._wait_told_pass.add(told_wait)
