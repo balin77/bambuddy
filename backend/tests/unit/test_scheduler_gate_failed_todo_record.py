@@ -93,3 +93,19 @@ async def test_a_forgotten_job_leaves_the_note(ctx):
         await _run(ctx, scheduler, short={1, 3})
 
     assert scheduler.gate_failed_snapshot() == {}
+
+
+@pytest.mark.asyncio
+async def test_forget_job_drops_it_from_the_note_at_once(ctx):
+    await _mode(ctx, on=True)
+    await _fail_last_print(ctx, 2)
+    item_id = await _add_item(ctx, require_previous_success=True)
+    scheduler = PrintScheduler()
+
+    with patch.object(scheduler, "_short_filaments_on", AsyncMock(return_value=[PLA])):
+        await _run(ctx, scheduler, short={1, 3})
+    assert scheduler.gate_failed_snapshot() == {2: {item_id}}
+
+    scheduler.forget_job(item_id)
+
+    assert scheduler.gate_failed_snapshot() == {}

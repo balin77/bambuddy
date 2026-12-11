@@ -2542,6 +2542,7 @@ class PrintScheduler:
         stale_printers = {hold.printer_id for hold in self._filament_holds.pop(item_id, ())}
         self._filament_priorities.pop(item_id, None)
         self._forget_rebuild_state(item_id)
+        self._gate_failed = {pid: kept for pid, items in self._gate_failed.items() if (kept := items - {item_id})}
         for printer_id, entries in list(self._prepare.items()):
             kept = tuple(entry for entry in entries if entry.item_id != item_id)
             if len(kept) != len(entries):
@@ -6972,7 +6973,8 @@ class PrintScheduler:
                     if short_only:
                         no_match += f" | {_waiting_clause(short_only)}"
                     if printers_failed:
-                        # Resuming one may be all the job needs.
+                        # Skipped before their trays were read: one of them may
+                        # have the colour, and a Resume may be all the job needs.
                         no_match += f" | {LAST_PRINT_FAILED_PREFIX}{', '.join(printers_failed)}"
                     return None, no_match
                 reasons.append(_waiting_clause(short_only))

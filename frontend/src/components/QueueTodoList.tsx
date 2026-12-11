@@ -637,7 +637,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
 
   return (
     // The refill question takes Escape itself; the To do panel stays open under it.
-    <li data-testid={`todo-entry-${entry.kind}`} data-todo-modal-open={refillOpen ? 'true' : undefined} className="flex items-start gap-3 py-2">
+    <li data-testid={`todo-entry-${entry.kind}`} data-todo-modal-open={refillOpen || showResumeConfirm ? 'true' : undefined} className="flex items-start gap-3 py-2">
       <Icon className="w-5 h-5 mt-0.5 flex-shrink-0 text-yellow-500" />
       <div className="flex-1 min-w-0 space-y-1">
         <div className="text-sm text-white break-words">

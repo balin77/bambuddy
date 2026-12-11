@@ -8920,7 +8920,7 @@ export default {
       printPaused: "Impresión en pausa",
       sensorInterlock: "Bloqueado por un sensor",
       powerOnFailed: "La impresora no se encendió",
-      previousFailed: "El último trabajo falló",
+      previousFailed: "La última impresión falló",
       loadFilamentOn: "Cargar filamento en",
     },
     resumeGateConfirm: "Quitar el bloqueo por impresión fallida en {{printer}}. Los trabajos retenidos podrán empezar allí. Asegúrate de que la impresora esté lista antes de continuar.",
