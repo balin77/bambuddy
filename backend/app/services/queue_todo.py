@@ -1393,7 +1393,12 @@ def fold_held_jobs(
                 break
         if not taken:
             # Every printer of its pool has an entry by now: it waits behind the first.
-            bundles[first[0]].more.append((job, own[first[0]]))
+            # A job held there only by short spools has nothing to load: it is listed
+            # in that entry, with its Print anyway, not hidden in ``more``.
+            if all(f.short for f in own[first[0]]):
+                bundles[first[0]].jobs.append((job, own[first[0]]))
+            else:
+                bundles[first[0]].more.append((job, own[first[0]]))
     return bundles, held
 
 
