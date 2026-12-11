@@ -515,8 +515,12 @@ def _asks_nothing_new(waiting_reason: str) -> bool:
     The refusal sent its own notification (`_requeue_after_upload_refused`),
     so this one has nothing to add.
     """
-    parts = [p.strip() for p in waiting_reason.split(" | ")]
-    return all(p.startswith("Busy:") or p.endswith(_REFUSED_UPLOAD_TAIL) for p in parts)
+    # A two-model reason joins "<model>: …" parts with "; ".
+    parts = [p.strip() for p in re.split(r" \| |; ", waiting_reason)]
+    return all(
+        p.startswith("Busy:") or p.endswith(_REFUSED_UPLOAD_TAIL) or p.split(": ", 1)[-1].startswith("Busy:")
+        for p in parts
+    )
 
 
 _NEEDS = re.compile(r"\(needs (.*)\)$")
@@ -2203,6 +2207,8 @@ class PrintScheduler:
         # not repeat it.
         # What a model job's last Queue Job Waiting asked for, and when.
         self._waiting_notified: dict[int, tuple[str, float]] = {}
+        # The kinds of request that notice made (`_wait_ask_kinds`).
+        self._waiting_told_kinds: dict[int, set[str]] = {}
         # Model jobs the user bound to a printer at start ("Print anyway" there),
         # by printer (`note_bound_at_start`, `_release_model_assignment`).
         self._bound_at_start: dict[int, int] = {}
@@ -3830,6 +3836,7 @@ class PrintScheduler:
                 await self._check_stock_forecast(db)
                 self._filament_wait_notified.clear()
                 self._waiting_notified.clear()
+                self._waiting_told_kinds.clear()
                 self._quiet_reason.clear()
                 self._told_asks.clear()
                 self._out_of_stock_notified.clear()
@@ -3853,6 +3860,9 @@ class PrintScheduler:
             }
             self._waiting_notified = {
                 item_id: reason for item_id, reason in self._waiting_notified.items() if item_id in pending_ids
+            }
+            self._waiting_told_kinds = {
+                item_id: kinds for item_id, kinds in self._waiting_told_kinds.items() if item_id in pending_ids
             }
             self._quiet_reason = {
                 item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
@@ -5057,7 +5067,15 @@ class PrintScheduler:
                             and (
                                 not was_waiting
                                 or self._is_busy_only(previous_reason or "")
-                                or (_is_filament_wait(previous_reason) and not _is_filament_wait(waiting_reason))
+                                or (
+                                    _is_filament_wait(previous_reason)
+                                    and not _is_filament_wait(waiting_reason)
+                                    and self._asks_new_kind(
+                                        item.id,
+                                        waiting_reason,
+                                        {previous_reason or "", *self._told_asks.get(item.id, ())},
+                                    )
+                                )
                                 # A request told before (its file in the trash, its
                                 # printers offline) that gives way to another one:
                                 # the new one is news, one told before is not.
@@ -5066,9 +5084,7 @@ class PrintScheduler:
                                 or (
                                     previous_reason in self._told_asks.get(item.id, ())
                                     and not (_is_filament_wait(previous_reason) and _is_filament_wait(waiting_reason))
-                                    and not _wait_ask_kinds(waiting_reason).issubset(
-                                        set().union(*map(_wait_ask_kinds, self._told_asks.get(item.id, ())))
-                                    )
+                                    and self._asks_new_kind(item.id, waiting_reason, self._told_asks.get(item.id, ()))
                                 )
                             )
                             and not _asks_nothing_new(waiting_reason)
@@ -5078,6 +5094,7 @@ class PrintScheduler:
                             and self._waiting_is_news(item.id, waiting_reason)
                         ):
                             self._waiting_notified[item.id] = (_what_wait_asks(waiting_reason), time.monotonic())
+                            self._waiting_told_kinds[item.id] = _wait_ask_kinds(waiting_reason)
                             self._told_asks.setdefault(item.id, set()).add(waiting_reason)
                             # Copies of a job waiting for the same thing: told once a pass.
                             told_wait = (
@@ -5101,14 +5118,19 @@ class PrintScheduler:
                         # A rewording of what it was told (printers coming and
                         # going) counts as told: the next pass keeps its asks,
                         # so a new request after it is still news.
+                        # A request it no longer makes (its printer now
+                        # prints) is over: made again later, it is news.
                         told_asks = self._told_asks.get(item.id)
                         if (
                             told_asks
-                            and previous_reason in told_asks
+                            and (previous_reason in told_asks or waiting_reason in told_asks)
                             and waiting_reason
                             and not self._is_busy_only(waiting_reason)
                         ):
-                            told_asks.add(waiting_reason)
+                            still_asked = _wait_ask_kinds(waiting_reason)
+                            self._told_asks[item.id] = {
+                                told for told in told_asks if _wait_ask_kinds(told) <= still_asked
+                            } | {waiting_reason}
                         # Once per job and shortage, when the reason names a
                         # filament the inventory has none left of (#3590). Kept
                         # per job: while the printer that lacks it prints, the
@@ -6826,6 +6848,19 @@ class PrintScheduler:
             return False
         stock = stock_in(entries, o_type, color, tray_info_idx)
         return stock is not None and stock[0] == 0
+
+    def _asks_new_kind(self, item_id: int, waiting_reason: str, told: Iterable[str]) -> bool:
+        """Whether a model job's reason asks for a kind of thing it was not told of.
+
+        ``told`` are the reasons it stands told of. A kind its last notice made
+        is not new again before ``WAITING_RETELL_SECONDS`` have passed: printers
+        taking turns would otherwise say it every few passes.
+        """
+        known = set().union(*map(_wait_ask_kinds, told))
+        last = self._waiting_notified.get(item_id)
+        if last is not None and time.monotonic() - last[1] < WAITING_RETELL_SECONDS:
+            known |= self._waiting_told_kinds.get(item_id, set())
+        return not _wait_ask_kinds(waiting_reason) <= known
 
     def _waiting_is_news(self, item_id: int, waiting_reason: str) -> bool:
         """Whether a model job's wait is worth a Queue Job Waiting (#3641).
