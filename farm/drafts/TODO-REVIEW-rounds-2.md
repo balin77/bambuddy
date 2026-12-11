@@ -566,3 +566,16 @@ Tests nach der Runde: Backend-Auswahl 5223 bestanden, Idle/Meldungen 358 bestand
 | (d) Wechsel zwischen Gate-Grund und Filament-Wartezeit: kein Meldungssturm | nichts Ernstes, Test übernommen | `1f43cba70` |
 
 Tests nach der Runde: Backend-Auswahl 5249 bestanden, Frontend (To-do, Start, Warteschlange, Utils) 1586 bestanden.
+
+## Runde 34
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)+(d) Vorprüfung nahm auch Drucker, die offline sind oder ausserhalb der Warteschlange drucken: Grund wurde „The last print failed on every free matching printer“ (Offline/Busy verloren, Meldung während die ganze Farm druckt) | schwer, gefixt: nur verbundene, nicht druckende Drucker (gesperrte und trocknende eingeschlossen) | `01dcca898` |
+| (b) Gesperrter (Interlock) oder trocknender Drucker mit fehlgeschlagenem letztem Druck bekam weiter einen Hold und Print anyway; dort gebunden wurde der Auftrag übersprungen | schwer, gefixt | `01dcca898` |
+| (d) Gate-Satz verdrängte Plate changer empty und Offline; Wechsel zwischen Klausel und Gate-Satz meldete erneut | mittel, gefixt: Satz nur, wenn nichts ausser fehlgeschlagenen und druckenden Druckern eines Modells genannt ist; gleiche Art | `01dcca898` |
+| (b)+(c) Resume-Banner bei Auftrag mit Druckeralternativen gab das falsche Modell frei | schwer, gefixt: Modell aus dem Teil „<Modell>: … Last print failed“ | `2a9b868e3` |
+| (c) Bannertext „last print failed on every free …“ übertreibt neben einer Filament-Wartezeit | gering, nicht gefixt (Text in allen Sprachen) | – |
+| (a) Vorprüfung kostet eine Abfrage je Drucker und Auftrag mit „nur nach Erfolg“ pro Durchlauf | gering, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 5263 bestanden (2 rote Tests hatten eine Matcher-Attrappe ohne die neue Klausel; Attrappe angepasst, 9 bestanden), Frontend 1617 bestanden.
