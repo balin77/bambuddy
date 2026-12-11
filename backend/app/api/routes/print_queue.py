@@ -3863,6 +3863,12 @@ async def start_queue_item(
     if printer_id is not None and printer_id != item.printer_id:
         await _ensure_model_job_can_take(db, item, printer_id)
         bind_to = printer_id
+        # A mapping it still carries was made for another printer (an upload
+        # refused there, say): its trays can name the right type in another
+        # colour here, which the fit check lets through. Matched afresh, as the
+        # scheduler does when it assigns a printer (#3239); the checks below
+        # ask that match, and Print anyway would keep the old one unchecked.
+        item.ams_mapping = None
 
     item.estimated_cost = await _trusted_item_estimated_cost(
         db,
