@@ -5172,7 +5172,12 @@ class PrintScheduler:
                                 _candidate_model_label(candidates) or item.target_model or "",
                                 _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY),
                             )
-                            if told_wait not in self._wait_told_pass:
+                            # Nor again after its filament notice of this pass, which
+                            # keeps the countdown.
+                            if (
+                                told_wait not in self._wait_told_pass
+                                and (None, told_wait[1], waiting_reason) not in self._wait_told_pass
+                            ):
                                 self._wait_told_pass.add(told_wait)
                                 await notification_service.on_queue_job_waiting(
                                     job_name=await self._get_job_name(db, item),

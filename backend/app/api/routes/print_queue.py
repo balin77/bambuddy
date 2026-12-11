@@ -3286,6 +3286,11 @@ async def update_queue_item(
 
     await db.commit()
     _forget_todo_records([item_id])
+    if item.status == "pending" and item.skip_filament_check and item.printer_id is not None and not item.manual_start:
+        from backend.app.services.print_scheduler import scheduler as _scheduler
+
+        # Still sent there with the check skipped: noted again, as at Start.
+        _scheduler.note_sent_anyway(item.printer_id, item_id)
     await db.refresh(item, ["archive", "printer", "library_file", "created_by", "batch"])
 
     logger.info("Updated queue item %s", item_id)
