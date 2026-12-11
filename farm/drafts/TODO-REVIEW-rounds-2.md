@@ -451,3 +451,18 @@ Tests nach der Runde: Backend-Auswahl 4516 bestanden, Frontend To-do 405 bestand
 | (d) Spulen-Auswahl eines „Any“-Eintrags schliesst sich, wenn der älteste Auftrag startet; Frage vor „Print anyway“ nennt den Auftrag nicht; abgelehnter Start zeigt englischen Servertext | gering, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 4523 bestanden.
+
+## Runde 26
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Backend: Reihenfolge der Route stimmt in allen Modi mit dem Durchlauf überein | nichts Ernstes | – |
+| (a)/(c) Load-Einträge folgen mit „Shortest job first“ weiter der Position (welcher Auftrag den Eintrag eröffnet, wer in „more“ fällt) | gering, nicht gefixt (keine falsche Zuteilung) | – |
+| (a)/(d) `_names_told_shortage` prüft per Teilzeichenkette („PLA Red“ in „PLA Red Orange“) | gering, nicht gefixt | – |
+| (b) Endpunkte: Bereiche, Rechte, Schema und 409-Pfade | nichts Ernstes | – |
+| (b) 409 eines Starts ohne Drucker kann Drucker ausserhalb des eigenen Bereichs nennen (wie schon der Wartetext in `GET /queue`) | gering, nicht gefixt | – |
+| (c) Frontend: gelisteter Drucker ohne AMS-Bild bekam kein „Print anyway“ | schwer, gefixt | `0060233ee` |
+| (c) Titel nennt dann den Drucker des Bildes statt des gelisteten | gering, nicht gefixt (der Knopf nennt den Drucker) | – |
+| (d) Out of Stock bei zwei ausverkauften Farben, wenn Drucker mit je anderem Mangel abwechselnd frei werden | schwer, gefixt: gemeldete Knappheit als Vereinigung, Teilmengen still | `51f67d2fd` |
+
+Tests nach der Runde: Frontend To-do 418 bestanden.
