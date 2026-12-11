@@ -433,8 +433,8 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   // with printer alternatives, #671), or a job of an entry that names no
   // printer, is started without one. The start asks the same "Insufficient
   // filament" question as the queue row.
-  // Each button names its job when the entry offers it for more than one job,
-  // also a job started without a printer beside one bound to a printer.
+  // Each button names its job when the entry lists more than one job, also a
+  // job started without a printer beside one bound to a printer.
   const anywayJobs = jobs.filter(
     (j) => j.can_start && (!!j.short_only || (j.short_only_printer_ids ?? []).length > 0),
   ).length;
@@ -443,7 +443,7 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
     return (
       <div key={key} className="flex flex-wrap gap-2 min-w-0">
         {offered.map((job) => {
-          const what = [offered.length > 1 || anywayJobs > 1 ? job.name : '', printerName ?? ''].filter(Boolean).join(' \u00b7 ');
+          const what = [offered.length > 1 || anywayJobs > 1 || jobs.length > 1 ? job.name : '', printerName ?? ''].filter(Boolean).join(' \u00b7 ');
           const label = what
             ? `${t('queue.filamentShort.printAnyway')}: ${what}`
             : t('queue.filamentShort.printAnyway');

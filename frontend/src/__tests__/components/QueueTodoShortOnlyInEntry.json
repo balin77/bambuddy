@@ -1,0 +1,460 @@
+{
+ "open13": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": 7,
+    "printer_name": "MiniBobby",
+    "target_model": null,
+    "printer_model": null,
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 1,
+        "name": "job1",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF8C00",
+          "color_name": "Orange",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       },
+       {
+        "id": 3,
+        "name": "job3",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         7
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#C12E1F",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "remaining_grams": 5.0
+           }
+          ],
+          "required_grams": 40.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF8C00",
+        "color_name": "Orange",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       },
+       {
+        "type": "PLA",
+        "color": "#C12E1F",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [
+         {
+          "ams_id": 0,
+          "tray_id": 1,
+          "remaining_grams": 5.0
+         }
+        ],
+        "required_grams": 40.0
+       }
+      ],
+      "slot_hint": {
+       "state": "free",
+       "slots": [],
+       "unknown_jobs": 0,
+       "by_nozzle": []
+      },
+      "ams_picture": {
+       "printer_id": 7,
+       "printer_name": "MiniBobby",
+       "compact": false,
+       "units": [
+        {
+         "ams_id": 0,
+         "ams_type": 5,
+         "kind": "ams_lite",
+         "nozzle": null,
+         "slots": [
+          {
+           "ams_id": 0,
+           "tray_id": 0,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 5,
+           "type": "PLA",
+           "color": "#000000",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 1,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 5,
+           "type": "PLA",
+           "color": "#C12E1F",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": 5.0,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "out",
+           "incoming": {
+            "filament_index": 1,
+            "type": "PLA",
+            "color": "#C12E1F",
+            "color_name": "Red",
+            "required_g": 40.0,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 2,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 5,
+           "type": "PLA",
+           "color": "#3A8E8B",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 3,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 5,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 0,
+            "type": "PLA",
+            "color": "#FF8C00",
+            "color_name": "Orange",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          }
+         ],
+         "collapsed": false
+        }
+       ],
+       "unplaced": []
+      }
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "closed123": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": 7,
+    "printer_name": "MiniBobby",
+    "target_model": null,
+    "printer_model": null,
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 1,
+        "name": "job1",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF8C00",
+          "color_name": "Orange",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       },
+       {
+        "id": 3,
+        "name": "job3",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         7
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#C12E1F",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "remaining_grams": 5.0
+           }
+          ],
+          "required_grams": 40.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": {
+       "count": 1,
+       "filaments": [
+        {
+         "type": "PLA",
+         "color": "#F4EE2A",
+         "color_name": "Yellow",
+         "no_stock": false,
+         "nozzle": null,
+         "short": false,
+         "short_trays": [],
+         "required_grams": null
+        }
+       ]
+      },
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF8C00",
+        "color_name": "Orange",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       },
+       {
+        "type": "PLA",
+        "color": "#C12E1F",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [
+         {
+          "ams_id": 0,
+          "tray_id": 1,
+          "remaining_grams": 5.0
+         }
+        ],
+        "required_grams": 40.0
+       }
+      ],
+      "slot_hint": {
+       "state": "free",
+       "slots": [],
+       "unknown_jobs": 0,
+       "by_nozzle": []
+      },
+      "ams_picture": {
+       "printer_id": 7,
+       "printer_name": "MiniBobby",
+       "compact": false,
+       "units": [
+        {
+         "ams_id": 0,
+         "ams_type": 5,
+         "kind": "ams_lite",
+         "nozzle": null,
+         "slots": [
+          {
+           "ams_id": 0,
+           "tray_id": 0,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 5,
+           "type": "PLA",
+           "color": "#000000",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 1,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 5,
+           "type": "PLA",
+           "color": "#C12E1F",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": 5.0,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "out",
+           "incoming": {
+            "filament_index": 1,
+            "type": "PLA",
+            "color": "#C12E1F",
+            "color_name": "Red",
+            "required_g": 40.0,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 2,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 5,
+           "type": "PLA",
+           "color": "#3A8E8B",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 3,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 5,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 0,
+            "type": "PLA",
+            "color": "#FF8C00",
+            "color_name": "Orange",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          }
+         ],
+         "collapsed": false
+        }
+       ],
+       "unplaced": []
+      }
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ }
+}
