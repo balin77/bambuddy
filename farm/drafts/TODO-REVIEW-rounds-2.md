@@ -438,3 +438,16 @@ Nach `e563560b9`. Reviewer CO–CR. Der Frontend-Prüfer hat die Liste aus echte
 | (d) Erste Farbe kommt im selben Durchlauf zurück, in dem eine zweite ausgeht: die zweite wird nicht gemeldet | gering (Zeitpunkt), nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 4516 bestanden, Frontend To-do 405 bestanden, tsc und eslint sauber.
+
+## Runde 25
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Mit „Shortest job first“ las die To-do-Liste die Warteschlange nach Position, der Scheduler nach Druckzeit: „Print anyway“ eines kurzen Auftrags konnte den Drucker eines längeren nehmen | schwer, gefixt: gleiche Reihenfolge wie der Durchlauf | `d8868e2ee` |
+| (b) Out of Stock eines Modell-Auftrags wird jedes Mal erneut gemeldet, wenn der Drucker ohne die Farbe wieder frei wird, während ein anderer Drucker etwas anderes verlangt (knappe Spule, nicht zuordenbares Filament) | schwer, gefixt: der Mangel wird nur vergessen, wenn der Grund die Farbe ohne Vermerk nennt oder der Auftrag geschickt wurde | `63f452dd4` |
+| (c) Endpunkte: gleiche Anzahl Datenbankzugriffe bei 20 und 200 Aufträgen, gelöschte Drucker/Aufträge im Scheduler-Zustand ohne Absturz | nichts Ernstes, Tests übernommen | `43987bfac` |
+| (c) Durchlauf während einer Abfrage kann die Liste für eine Aktualisierung ungenau machen | gering, nicht gefixt | – |
+| (d) Frontend: Doppelklick sendet einen Start, verschwundener Auftrag schliesst die offene Frage | nichts Ernstes, Tests übernommen | `43987bfac` |
+| (d) Spulen-Auswahl eines „Any“-Eintrags schliesst sich, wenn der älteste Auftrag startet; Frage vor „Print anyway“ nennt den Auftrag nicht; abgelehnter Start zeigt englischen Servertext | gering, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 4523 bestanden.
