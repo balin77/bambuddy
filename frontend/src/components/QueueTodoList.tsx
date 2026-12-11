@@ -480,9 +480,17 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
         ? pictures.map((p) => p.printer_id)
         : modelPrinters.map((p) => p.id),
   );
+  // Also a printer the entry lists but whose picture the pass could not draw
+  // (no slot hint): it gets its button by name like one the entry does not show.
+  const shortIds = new Set(jobs.flatMap((j) => j.short_only_printer_ids ?? []));
   const elsewhere = [
     ...new Map(
-      jobs.flatMap((j) => j.short_only_elsewhere ?? []).filter((p) => !shownIds.has(p.id)).map((p) => [p.id, p]),
+      [
+        ...jobs.flatMap((j) => j.short_only_elsewhere ?? []),
+        ...(pictures.length > 0 ? entry.printers.filter((p) => shortIds.has(p.id)) : []),
+      ]
+        .filter((p) => !shownIds.has(p.id))
+        .map((p) => [p.id, p]),
     ).values(),
   ];
   // `all`: every job short only, for an entry that names no printer.
