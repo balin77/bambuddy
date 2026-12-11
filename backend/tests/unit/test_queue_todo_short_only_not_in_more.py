@@ -81,3 +81,29 @@ def test_one_free_slot_two_missing_colours_then_a_short_only_job():
     body = build_todo(jobs, printers, holds, [], {}, [], slot_hints={7: hint}, idle_printers={7})
     listed = [job["id"] for group in body["groups"] for entry in group["entries"] for job in entry["jobs"]]
     assert 3 in listed, body
+
+
+def test_short_only_job_behind_a_closed_bundle_names_its_short_spool():
+    """The entry lists the job's short spool as for a job that joined it: the
+    operator sees why it waits, not a colour to load."""
+    printers = {7: "MiniBobby"}
+    jobs = [TodoJob(i, f"job{i}", frozenset({7}), 7, None, None, False, True) for i in (1, 2, 3)]
+    holds = {
+        1: [FilamentHold(1, 7, None, (TodoFilament("PLA", "#FF8C00", "Orange"),))],
+        2: [FilamentHold(2, 7, None, (TodoFilament("PLA", "#F4EE2A", "Yellow"),))],
+        3: [
+            FilamentHold(
+                3,
+                7,
+                None,
+                (TodoFilament(*RED, short=True, short_trays=(ShortTray(0, 1, 5.0),), required_grams=40.0),),
+            )
+        ],
+    }
+    slots = tuple(PictureSlot(0, i, i, False, False, 5, None, f[0], f[1]) for i, f in enumerate((BLACK, RED, TEAL)))
+    empty = PictureSlot(0, 3, 3, False, False, 5, None, empty=True)
+    hint = SlotHint(7, "free", picture=(*slots, empty), needed=frozenset({0, 1, 2}))
+    todo = build_todo(jobs, printers, holds, [], {}, [], slot_hints={7: hint}, idle_printers={7})
+    (entry,) = [e for g in todo["groups"] for e in g["entries"] if e["kind"] == "load_filament"]
+    assert [(f["color_name"], f["short"]) for f in entry["filaments"]] == [("Orange", False), ("Red", True)]
+    assert entry["more"]["count"] == 1

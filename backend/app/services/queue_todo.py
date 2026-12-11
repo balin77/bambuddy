@@ -1396,7 +1396,11 @@ def fold_held_jobs(
             # A job held there only by short spools has nothing to load: it is listed
             # in that entry, with its Print anyway, not hidden in ``more``.
             if all(f.short for f in own[first[0]]):
-                bundles[first[0]].jobs.append((job, own[first[0]]))
+                # Its short spools are replaced where they sit: the entry names
+                # them as for any job in it.
+                bundle = bundles[first[0]]
+                bundle.jobs.append((job, own[first[0]]))
+                bundle.filaments = _merged(bundle.filaments, own[first[0]])
             else:
                 bundles[first[0]].more.append((job, own[first[0]]))
     return bundles, held
