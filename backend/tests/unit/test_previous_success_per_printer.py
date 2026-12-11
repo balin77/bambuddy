@@ -83,11 +83,17 @@ async def _model_job(farm) -> int:
 
 
 async def _run(farm, item_id: int, waiting=None) -> PrintQueueItem:
-    async def matcher(db, model, exclude, *args, **kwargs):
+    async def matcher(db, model, exclude, *args, failed_last=None, **kwargs):
         for printer_id in (farm.ids.a, farm.ids.b):
             if printer_id not in exclude:
                 return printer_id, None
-        return None, "All matching printers are busy"
+        # As the real matcher words it: printers passed over for a failed last
+        # print are named as such, the rest as busy.
+        failed = sorted(failed_last or ())
+        busy = [pid for pid in (farm.ids.a, farm.ids.b) if pid not in failed]
+        parts = [f"Last print failed: {', '.join(map(str, failed))}"] if failed else []
+        parts += [f"Busy: {', '.join(map(str, busy))}"] if busy else []
+        return None, " | ".join(parts)
 
     async with _scheduler(farm, idle=True) as scheduler:
         with (

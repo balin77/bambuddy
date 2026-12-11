@@ -581,7 +581,8 @@ def _wait_ask_kinds(waiting_reason: str) -> set[str]:
         elif len(labels) > 1:
             labels.pop()
         kinds.update(label for label in labels if label != "Busy")
-    return kinds
+    # Every free printer failing its last print asks what naming some of them does.
+    return {_FAILED_KIND if kind == MODEL_GATE_WAIT_REASON else kind for kind in kinds}
 
 
 # Where a two-model reason starts its next "<model>: …" part (`_collapse_waiting_reasons`).
@@ -814,6 +815,15 @@ def _source_files(item) -> tuple:
 MODEL_GATE_WAIT_REASON = "The last print failed on every free matching printer"
 # The same, for some of the free printers, next to what else holds the job.
 LAST_PRINT_FAILED_PREFIX = "Last print failed: "
+_FAILED_KIND = LAST_PRINT_FAILED_PREFIX.removesuffix(": ")
+
+
+def _only_failed_or_busy(reason: str) -> bool:
+    """A matcher reason naming only printers whose last print failed and busy ones."""
+    parts = [p.strip() for p in _PRIORITY_IN_RE.sub("", reason).split(" | ")]
+    return any(p.startswith(LAST_PRINT_FAILED_PREFIX) for p in parts) and all(
+        p.startswith(LAST_PRINT_FAILED_PREFIX) or p.startswith("Busy:") for p in parts
+    )
 
 
 def _collapse_waiting_reasons(per_model: list[tuple[str | None, str]]) -> str | None:
@@ -4957,7 +4967,15 @@ class PrintScheduler:
                             ):
                                 if (
                                     model_printer.id not in gate_blocked
-                                    and model_printer.id not in busy_printers | interlocked.keys() | drying_held
+                                    and model_printer.id not in busy_printers
+                                    and printer_manager.is_connected(model_printer.id)
+                                    # Free: not printing, whatever else holds it back.
+                                    and (
+                                        model_printer.id in interlocked.keys() | drying_held
+                                        or self._is_printer_idle(
+                                            model_printer.id, require_plate_clear, ignore_plate_clear=True
+                                        )
+                                    )
                                     and not await self._check_previous_success(db, item, printer_id=model_printer.id)
                                 ):
                                     gate_blocked.add(model_printer.id)
@@ -5061,12 +5079,18 @@ class PrintScheduler:
                             skip_reasons["powered_on_printer"] = skip_reasons.get("powered_on_printer", 0) + 1
                             continue
 
-                    if printer_id is None and gate_blocked and not model_holds:
-                        # The matcher reports the printers passed over as busy;
-                        # what holds the job is their failed last print. A
-                        # filament wait on another free printer is something
-                        # the user can act on, so it keeps the matcher's reason.
-                        per_model_reasons = [(item.target_model, MODEL_GATE_WAIT_REASON)]
+                    if (
+                        printer_id is None
+                        and gate_blocked
+                        and len(per_model_reasons) == 1
+                        and _only_failed_or_busy(per_model_reasons[0][1])
+                    ):
+                        # Every free printer of the one model failed its last
+                        # print, the others print. Anything else the matcher
+                        # names (a filament wait, an offline printer, a plate
+                        # changer) asks the user for something too, so it keeps
+                        # the matcher's reason, which names the failed printers.
+                        per_model_reasons = [(per_model_reasons[0][0], MODEL_GATE_WAIT_REASON)]
                     waiting_reason = None if printer_id else _collapse_waiting_reasons(per_model_reasons)
 
                     # Fold the winning variant's file and settings onto the item
@@ -6504,7 +6528,7 @@ class PrintScheduler:
                              queue rows show, not as "Busy".
             failed_last: Excluded printers whose last print failed, for a job that
                          prints only after a successful one. Named as such, not as
-                         "Busy": they wait for the user, not for a print to end.
+                         "Busy", and never held for filament: they wait for the user.
             short_is_missing: "Loaded filament first" (#3587). A printer ``is_short`` flags
                               is treated like one missing the filament: named in the
                               reason and never returned as the fallback, so the job
@@ -6644,6 +6668,10 @@ class PrintScheduler:
                     missing_todo[pid] = [replace(f, no_stock=True) if f in marked else f for f in missing_todo[pid]]
 
         for printer in printers:
+            if failed_last and printer.id in failed_last:
+                # Waits for the user, not for a print or a spool: no filament hold.
+                printers_failed.append(printer.name)
+                continue
             if printer.id in self._plate_changer_empty:
                 # Its short spool is named too: swapped while refilling.
                 await note_busy_short(printer.id, printer.name)
@@ -6651,9 +6679,6 @@ class PrintScheduler:
                 continue
             if printer.id in exclude_ids and refused_uploads and printer.id in refused_uploads:
                 printers_refused.append(_refused_upload_hold_reason(printer.name, refused_uploads[printer.id]))
-                continue
-            if printer.id in exclude_ids and failed_last and printer.id in failed_last:
-                printers_failed.append(printer.name)
                 continue
             if printer.id in exclude_ids:
                 # Printer is already claimed by another job in this scheduling run.
