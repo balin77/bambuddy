@@ -3820,6 +3820,42 @@ async def _ensure_model_job_can_take(db: AsyncSession, item: PrintQueueItem, pri
         raise HTTPException(400, "This printer cannot take the job")
 
 
+async def _held_short_rows(db: AsyncSession, item_id: int, printer_scope: PrinterScope) -> list[dict]:
+    """The short spools the last queue pass held a job on, as deficit rows (#3659).
+
+    Empty unless every filament the job was held on is short: a job that lacks
+    one is not released by Print anyway. Named only on printers the caller sees.
+    """
+    from backend.app.services.print_scheduler import scheduler as _scheduler
+
+    holds = _scheduler.filament_holds_snapshot().get(item_id, [])
+    if not holds or not all(f.short for hold in holds for f in hold.filaments):
+        return []
+    visible = [hold for hold in holds if hold.printer_id is not None and printer_scope.allows(hold.printer_id)]
+    names = {
+        p.id: p.name
+        for p in (
+            await db.execute(select(Printer).where(Printer.id.in_({hold.printer_id for hold in visible})))
+        ).scalars()
+    }
+    rows: list[dict] = []
+    for hold in visible:
+        for f in hold.filaments:
+            for tray in f.short_trays or (None,):
+                rows.append(
+                    {
+                        "slot_id": (tray.ams_id * 4 + tray.tray_id + 1) if tray and tray.ams_id < 128 else 0,
+                        "ams_id": tray.ams_id if tray else None,
+                        "tray_id": tray.tray_id if tray else None,
+                        "filament_type": f.type,
+                        "required_grams": f.required_grams or 0.0,
+                        "remaining_grams": tray.remaining_grams if tray else None,
+                        "printer_name": names.get(hold.printer_id, ""),
+                    }
+                )
+    return rows
+
+
 @router.post("/{item_id}/start")
 async def start_queue_item(
     item_id: int,
@@ -3977,6 +4013,11 @@ async def start_queue_item(
                     deficit_rows = await _scheduler.model_job_filament_deficit(db, item, bind_to)
                 except Exception:
                     logger.exception("Queue item %s: filament check before start failed", item_id)
+            if not deficit_rows and item.variants and bind_to is None:
+                # A cross-model job (#671) cannot be checked from a request; the
+                # last pass held it on these short spools, so it is asked about
+                # them rather than released only to be held again.
+                deficit_rows = await _held_short_rows(db, item.id, printer_scope)
         else:
             # A pinned job is asked on the mapping dispatch would start with: a
             # stored one that no longer fits its printer is matched again, one
