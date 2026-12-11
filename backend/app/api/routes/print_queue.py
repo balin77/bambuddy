@@ -101,6 +101,7 @@ from backend.app.services.queue_todo import (
 )
 from backend.app.utils.printer_models import (
     is_gcode_compatible,
+    is_nozzle_rack_model,
     normalize_printer_model,
 )
 from backend.app.utils.threemf_tools import (
@@ -3869,6 +3870,11 @@ async def start_queue_item(
         # scheduler does when it assigns a printer (#3239); the checks below
         # ask that match, and Print anyway would keep the old one unchecked.
         item.ams_mapping = None
+        # Rack positions of a nozzle-rack printer likewise: dispatch sends a
+        # stored nozzle mapping as-is instead of resolving this printer's rack.
+        bound_printer = await db.get(Printer, printer_id)
+        if bound_printer is not None and is_nozzle_rack_model(bound_printer.model):
+            item.nozzle_mapping = None
 
     item.estimated_cost = await _trusted_item_estimated_cost(
         db,
