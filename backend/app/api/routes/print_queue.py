@@ -1284,8 +1284,19 @@ async def queue_todo(
     # A printer the caller does not see, kept free for a job queued after one
     # that may take it: that one is not started without a printer from here.
     reserved = _scheduler.reserved_for_snapshot()
-    reserved = {pid: job for pid, job in reserved.items() if pid not in _printing_printers(reserved)}
-    queue_index = {item.id: i for i, item in enumerate(items)}
+    printing_reserved = _printing_printers(reserved)
+    reserved = {pid: job for pid, job in reserved.items() if pid not in printing_reserved}
+    # In the scheduler's order, also for kept jobs the caller does not see; a
+    # kept job no longer pending counts as after (the safe side).
+    queue_order = {item.id: (item.position, item.id) for item in items}
+    if unseen := set(reserved.values()) - queue_order.keys():
+        rows = await db.execute(
+            select(PrintQueueItem.id, PrintQueueItem.position).where(
+                PrintQueueItem.id.in_(unseen), PrintQueueItem.status == "pending"
+            )
+        )
+        queue_order.update({row.id: (row.position, row.id) for row in rows})
+    last = (float("inf"), 0)
     kept_away: set[int] = set()
 
     jobs: list[TodoJob] = []
@@ -1302,9 +1313,7 @@ async def queue_todo(
             reachable = await _scheduler._model_job_printer_ids(db, item, creator_scope, model_printers)
             ids = frozenset(row.id for row in printer_rows if row.id in reachable)
             if any(
-                pid not in printer_names
-                and kept != item.id
-                and queue_index.get(kept, len(items)) > queue_index[item.id]
+                pid not in printer_names and kept != item.id and queue_order.get(kept, last) > queue_order[item.id]
                 for pid, kept in reserved.items()
                 if pid in reachable
             ):
@@ -1411,6 +1420,7 @@ async def queue_todo(
         printing=_printers_not_free_for_start(printer_names),
         kept_for=_kept_free_for(printer_names),
         kept_away=kept_away,
+        queue_order=queue_order,
     )
 
 

@@ -1,0 +1,5516 @@
+{
+ "pinned_mixed": {
+  "count": 3,
+  "groups": [
+   {
+    "printer_id": 1,
+    "printer_name": "X1C-1",
+    "target_model": null,
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "plate_clear",
+      "jobs": [
+       {
+        "id": 1,
+        "name": "Pin1",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     },
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 1,
+        "name": "Pin1",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PETG",
+        "color": "#00FF00",
+        "color_name": "Green",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hint": {
+       "state": "free",
+       "slots": [
+        {
+         "ams_id": 0,
+         "tray_id": 2,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 3,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        }
+       ],
+       "unknown_jobs": 0,
+       "by_nozzle": []
+      },
+      "ams_picture": {
+       "printer_id": 1,
+       "printer_name": "X1C-1",
+       "compact": false,
+       "units": [
+        {
+         "ams_id": 0,
+         "ams_type": 1,
+         "kind": "ams",
+         "nozzle": "right",
+         "slots": [
+          {
+           "ams_id": 0,
+           "tray_id": 0,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "PLA",
+           "color": "#FF0000",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 1,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "PLA",
+           "color": "#0000FF",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 2,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 0,
+            "type": "PETG",
+            "color": "#00FF00",
+            "color_name": "Green",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 3,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          }
+         ],
+         "collapsed": false
+        }
+       ],
+       "unplaced": []
+      }
+     }
+    ],
+    "prepare": []
+   },
+   {
+    "printer_id": 2,
+    "printer_name": "X1C-2",
+    "target_model": null,
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "start_staged",
+      "jobs": [
+       {
+        "id": 2,
+        "name": "Staged2",
+        "can_start": true,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     }
+    ],
+    "prepare": []
+   },
+   {
+    "printer_id": 3,
+    "printer_name": "P1S-1",
+    "target_model": null,
+    "printer_model": "P1S",
+    "entries": [],
+    "prepare": [
+     {
+      "job": {
+       "id": 3,
+       "name": "Next3"
+      },
+      "position": 1,
+      "filaments": [
+       {
+        "type": "PETG",
+        "color": "#00FF00",
+        "color_name": "Green",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hint": {
+       "state": "free",
+       "slots": [
+        {
+         "ams_id": 0,
+         "tray_id": 0,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 1,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 2,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 3,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        }
+       ],
+       "unknown_jobs": 0,
+       "by_nozzle": []
+      },
+      "ams_picture": {
+       "printer_id": 3,
+       "printer_name": "P1S-1",
+       "compact": true,
+       "units": [
+        {
+         "ams_id": 0,
+         "ams_type": 1,
+         "kind": "ams",
+         "nozzle": "right",
+         "slots": [
+          {
+           "ams_id": 0,
+           "tray_id": 0,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 0,
+            "type": "PETG",
+            "color": "#00FF00",
+            "color_name": "Green",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 1,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 2,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 3,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          }
+         ],
+         "collapsed": false
+        }
+       ],
+       "unplaced": []
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "model_short_missing": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 10,
+        "name": "ModelA",
+        "can_start": true,
+        "short_only": false,
+        "short_only_printer_ids": [
+         1
+        ],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ],
+        "short_only_elsewhere": [
+         {
+          "id": 1,
+          "name": "X1C-1"
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 2,
+        "name": "X1C-2"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PETG",
+        "color": "#00FF00",
+        "color_name": "Green",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 2,
+        "state": "free",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 3,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 2,
+        "printer_name": "X1C-2",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PETG",
+             "color": "#00FF00",
+             "color_name": "Green",
+             "required_g": null,
+             "stock_count": null,
+             "forced": false
+            }
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       },
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "model_short_both": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 11,
+        "name": "ModelB",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         1,
+         2
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ],
+        "short_only_elsewhere": [
+         {
+          "id": 2,
+          "name": "X1C-2"
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       },
+       {
+        "printer_id": 2,
+        "printer_name": "X1C-2",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 3.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#0000FF",
+             "color_name": "Blue",
+             "required_g": 20.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#0000FF",
+          "color_name": "Blue",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 20.0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "folded": {
+  "count": 2,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 20,
+        "name": "F1",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       },
+       {
+        "id": 21,
+        "name": "F2",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PETG",
+        "color": "#00FF00",
+        "color_name": "Green",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "free",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 2,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         },
+         {
+          "ams_id": 0,
+          "tray_id": 3,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PETG",
+             "color": "#00FF00",
+             "color_name": "Green",
+             "required_g": null,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 22,
+        "name": "F3",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         2
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 2,
+        "name": "X1C-2"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 2,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 2,
+        "printer_name": "X1C-2",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "kept_elsewhere": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 30,
+        "name": "J",
+        "can_start": true,
+        "short_only": false,
+        "short_only_printer_ids": [
+         2
+        ],
+        "short_only_elsewhere": [
+         {
+          "id": 2,
+          "name": "X1C-2"
+         }
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       },
+       {
+        "id": 31,
+        "name": "K",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         1
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "paused": {
+  "count": 2,
+  "groups": [
+   {
+    "printer_id": 4,
+    "printer_name": "A1-1",
+    "target_model": null,
+    "printer_model": "A1",
+    "entries": [
+     {
+      "kind": "print_paused",
+      "jobs": [
+       {
+        "id": 40,
+        "name": "Behind",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "paused": {
+       "job_name": "Running.3mf",
+       "progress": 42,
+       "remaining_minutes": 30,
+       "cause": "runout_ams",
+       "ran_out": {
+        "ams_id": 0,
+        "tray_id": 1,
+        "is_ht": false,
+        "is_external": false,
+        "ams_type": 1,
+        "type": "",
+        "color": "",
+        "tray_info_idx": "",
+        "tray_sub_brands": ""
+       },
+       "expected": null,
+       "error": null,
+       "more_errors": 0,
+       "ams_picture": {
+        "printer_id": 4,
+        "printer_name": "A1-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "ran_out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#0000FF",
+             "color_name": "Blue",
+             "required_g": null,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": []
+       },
+       "filaments": [
+        {
+         "type": "PLA",
+         "color": "#0000FF",
+         "color_name": "Blue",
+         "no_stock": false,
+         "nozzle": null,
+         "short": false,
+         "short_trays": [],
+         "required_grams": null
+        }
+       ]
+      },
+      "filaments": []
+     },
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 40,
+        "name": "Behind",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hint": {
+       "state": "free",
+       "slots": [
+        {
+         "ams_id": 0,
+         "tray_id": 1,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 2,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 3,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        }
+       ],
+       "unknown_jobs": 0,
+       "by_nozzle": []
+      },
+      "ams_picture": {
+       "printer_id": 4,
+       "printer_name": "A1-1",
+       "compact": false,
+       "units": [
+        {
+         "ams_id": 0,
+         "ams_type": 1,
+         "kind": "ams",
+         "nozzle": "right",
+         "slots": [
+          {
+           "ams_id": 0,
+           "tray_id": 0,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "PLA",
+           "color": "#FFFFFF",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 1,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 0,
+            "type": "PLA",
+            "color": "#FF0000",
+            "color_name": "Red",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 2,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 3,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          }
+         ],
+         "collapsed": false
+        }
+       ],
+       "unplaced": []
+      }
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "paused_alone": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": 4,
+    "printer_name": "A1-1",
+    "target_model": null,
+    "printer_model": "A1",
+    "entries": [
+     {
+      "kind": "print_paused",
+      "jobs": [],
+      "detail": null,
+      "printers": [],
+      "paused": {
+       "job_name": "Running.3mf",
+       "progress": 10,
+       "remaining_minutes": null,
+       "cause": "paused",
+       "ran_out": null,
+       "expected": null,
+       "error": null,
+       "more_errors": 0,
+       "ams_picture": null,
+       "filaments": []
+      },
+      "filaments": []
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "trashed": {
+  "count": 4,
+  "groups": [
+   {
+    "printer_id": 1,
+    "printer_name": "X1C-1",
+    "target_model": null,
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "plate_clear",
+      "jobs": [
+       {
+        "id": 52,
+        "name": "Stage",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     },
+     {
+      "kind": "source_trashed",
+      "jobs": [
+       {
+        "id": 50,
+        "name": "TrashP",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     },
+     {
+      "kind": "start_staged",
+      "jobs": [
+       {
+        "id": 52,
+        "name": "Stage",
+        "can_start": true,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     }
+    ],
+    "prepare": []
+   },
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "source_trashed",
+      "jobs": [
+       {
+        "id": 51,
+        "name": "TrashM",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "model_unknown_printers": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 60,
+        "name": "Unk",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": [
+       {
+        "type": "PETG",
+        "color": "#00FF00",
+        "color_name": "Green",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hints": [],
+      "ams_pictures": []
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "pinned_model_folded": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": 1,
+    "printer_name": "X1C-1",
+    "target_model": null,
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 70,
+        "name": "PinS",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         1
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "remaining_grams": 5.0
+           }
+          ],
+          "required_grams": 30.0
+         }
+        ]
+       },
+       {
+        "id": 71,
+        "name": "ModS",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         1
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "remaining_grams": 5.0
+           }
+          ],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "remaining_grams": 5.0
+         }
+        ],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hint": {
+       "state": "replace",
+       "slots": [
+        {
+         "ams_id": 0,
+         "tray_id": 0,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "PLA",
+         "color": "#FF0000",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": 5.0
+        }
+       ],
+       "unknown_jobs": 0,
+       "by_nozzle": []
+      },
+      "ams_picture": {
+       "printer_id": 1,
+       "printer_name": "X1C-1",
+       "compact": false,
+       "units": [
+        {
+         "ams_id": 0,
+         "ams_type": 1,
+         "kind": "ams",
+         "nozzle": "right",
+         "slots": [
+          {
+           "ams_id": 0,
+           "tray_id": 0,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "PLA",
+           "color": "#FF0000",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": 5.0,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "out",
+           "incoming": {
+            "filament_index": 0,
+            "type": "PLA",
+            "color": "#FF0000",
+            "color_name": "Red",
+            "required_g": 30.0,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 1,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "PLA",
+           "color": "#0000FF",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 2,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 3,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          }
+         ],
+         "collapsed": false
+        }
+       ],
+       "unplaced": []
+      }
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "staged_mixed": {
+  "count": 3,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 82,
+        "name": "Prio",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#0000FF",
+          "color_name": "Blue",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       }
+      ],
+      "priority": "has_priority",
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#0000FF",
+        "color_name": "Blue",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "free",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 2,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         },
+         {
+          "ams_id": 0,
+          "tray_id": 3,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "fits",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#0000FF",
+             "color_name": "Blue",
+             "required_g": null,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#0000FF",
+          "color_name": "Blue",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       },
+       {
+        "printer_id": 2,
+        "printer_name": "X1C-2",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PETG",
+             "color": "#00FF00",
+             "color_name": "Green",
+             "required_g": null,
+             "stock_count": null,
+             "forced": false
+            }
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "kind": "start_staged",
+      "jobs": [
+       {
+        "id": 80,
+        "name": "StM",
+        "can_start": true,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     }
+    ],
+    "prepare": []
+   },
+   {
+    "printer_id": 2,
+    "printer_name": "X1C-2",
+    "target_model": null,
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "start_staged",
+      "jobs": [
+       {
+        "id": 81,
+        "name": "StP",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "short_no_picture_other": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 90,
+        "name": "NoPic",
+        "can_start": true,
+        "short_only": false,
+        "short_only_printer_ids": [
+         2
+        ],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ],
+        "short_only_elsewhere": [
+         {
+          "id": 2,
+          "name": "X1C-2"
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PETG",
+        "color": "#00FF00",
+        "color_name": "Green",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "free",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 2,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         },
+         {
+          "ams_id": 0,
+          "tray_id": 3,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PETG",
+             "color": "#00FF00",
+             "color_name": "Green",
+             "required_g": null,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "alternatives": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 100,
+        "name": "Alt",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       },
+       {
+        "id": 2,
+        "name": "X1C-2"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       },
+       {
+        "printer_id": 2,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       },
+       {
+        "printer_id": 2,
+        "printer_name": "X1C-2",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "printer_states": {
+  "count": 3,
+  "groups": [
+   {
+    "printer_id": 3,
+    "printer_name": "P1S-1",
+    "target_model": null,
+    "printer_model": "P1S",
+    "entries": [
+     {
+      "kind": "plate_changer_empty",
+      "jobs": [
+       {
+        "id": 110,
+        "name": "PS",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": 5,
+      "filaments": []
+     },
+     {
+      "kind": "sensor_interlock",
+      "jobs": [
+       {
+        "id": 110,
+        "name": "PS",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": "Door open",
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     }
+    ],
+    "prepare": []
+   },
+   {
+    "printer_id": 1,
+    "printer_name": "X1C-1",
+    "target_model": null,
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "power_on_failed",
+      "jobs": [
+       {
+        "id": 111,
+        "name": "AnyP",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": []
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "filaments": []
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "two_models": {
+  "count": 2,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 120,
+        "name": "Xa",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PETG",
+        "color": "#00FF00",
+        "color_name": "Green",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "free",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 2,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         },
+         {
+          "ams_id": 0,
+          "tray_id": 3,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PETG",
+             "color": "#00FF00",
+             "color_name": "Green",
+             "required_g": null,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   },
+   {
+    "printer_id": null,
+    "printer_name": "P1S",
+    "target_model": "P1S",
+    "printer_model": "P1S",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 121,
+        "name": "Pa",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         3
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 3,
+        "name": "P1S-1"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 3,
+        "state": "free",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         },
+         {
+          "ams_id": 0,
+          "tray_id": 1,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         },
+         {
+          "ams_id": 0,
+          "tray_id": 2,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         },
+         {
+          "ams_id": 0,
+          "tray_id": 3,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 3,
+        "printer_name": "P1S-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "model_all_busy": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 130,
+        "name": "Busy",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       },
+       {
+        "id": 2,
+        "name": "X1C-2"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       },
+       {
+        "printer_id": 2,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       },
+       {
+        "printer_id": 2,
+        "printer_name": "X1C-2",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "more_line": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": 3,
+    "printer_name": "P1S-1",
+    "target_model": null,
+    "printer_model": "P1S",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 140,
+        "name": "Many0",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#010100",
+          "color_name": "C1",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         },
+         {
+          "type": "PLA",
+          "color": "#020200",
+          "color_name": "C2",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       },
+       {
+        "id": 141,
+        "name": "Many1",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#030300",
+          "color_name": "C3",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         },
+         {
+          "type": "PLA",
+          "color": "#040400",
+          "color_name": "C4",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": "priority_in",
+      "priority_hours": 3,
+      "plate_capacity": null,
+      "more": {
+       "count": 2,
+       "filaments": [
+        {
+         "type": "PLA",
+         "color": "#050500",
+         "color_name": "C5",
+         "no_stock": false,
+         "nozzle": null,
+         "short": false,
+         "short_trays": [],
+         "required_grams": null
+        },
+        {
+         "type": "PLA",
+         "color": "#060600",
+         "color_name": "C6",
+         "no_stock": false,
+         "nozzle": null,
+         "short": false,
+         "short_trays": [],
+         "required_grams": null
+        },
+        {
+         "type": "PLA",
+         "color": "#070700",
+         "color_name": "C7",
+         "no_stock": false,
+         "nozzle": null,
+         "short": false,
+         "short_trays": [],
+         "required_grams": null
+        }
+       ]
+      },
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#010100",
+        "color_name": "C1",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       },
+       {
+        "type": "PLA",
+        "color": "#020200",
+        "color_name": "C2",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       },
+       {
+        "type": "PLA",
+        "color": "#030300",
+        "color_name": "C3",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       },
+       {
+        "type": "PLA",
+        "color": "#040400",
+        "color_name": "C4",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hint": {
+       "state": "free",
+       "slots": [
+        {
+         "ams_id": 0,
+         "tray_id": 0,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 1,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 2,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        },
+        {
+         "ams_id": 0,
+         "tray_id": 3,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "",
+         "color": "",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": null
+        }
+       ],
+       "unknown_jobs": 0,
+       "by_nozzle": []
+      },
+      "ams_picture": {
+       "printer_id": 3,
+       "printer_name": "P1S-1",
+       "compact": false,
+       "units": [
+        {
+         "ams_id": 0,
+         "ams_type": 1,
+         "kind": "ams",
+         "nozzle": "right",
+         "slots": [
+          {
+           "ams_id": 0,
+           "tray_id": 0,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 0,
+            "type": "PLA",
+            "color": "#010100",
+            "color_name": "C1",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 1,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 1,
+            "type": "PLA",
+            "color": "#020200",
+            "color_name": "C2",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 2,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 2,
+            "type": "PLA",
+            "color": "#030300",
+            "color_name": "C3",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 3,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": {
+            "filament_index": 3,
+            "type": "PLA",
+            "color": "#040400",
+            "color_name": "C4",
+            "required_g": null,
+            "stock_count": null,
+            "forced": false
+           }
+          }
+         ],
+         "collapsed": false
+        }
+       ],
+       "unplaced": []
+      }
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "kept_away": {
+  "count": 1,
+  "groups": [
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 150,
+        "name": "Away",
+        "can_start": true,
+        "short_only": true,
+        "short_only_printer_ids": [
+         1,
+         2
+        ],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 1,
+        "name": "X1C-1"
+       },
+       {
+        "id": 2,
+        "name": "X1C-2"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 1,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       },
+       {
+        "printer_id": 2,
+        "state": "replace",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "PLA",
+          "color": "#FF0000",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": 5.0
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 1,
+        "printer_name": "X1C-1",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       },
+       {
+        "printer_id": 2,
+        "printer_name": "X1C-2",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": 5.0,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "out",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PLA",
+             "color": "#FF0000",
+             "color_name": "Red",
+             "required_g": 30.0,
+             "stock_count": null,
+             "forced": false
+            }
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": null
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ },
+ "pinned_busy": {
+  "count": 2,
+  "groups": [
+   {
+    "printer_id": 1,
+    "printer_name": "X1C-1",
+    "target_model": null,
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 160,
+        "name": "PB",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PLA",
+          "color": "#FF0000",
+          "color_name": "Red",
+          "no_stock": false,
+          "nozzle": null,
+          "short": true,
+          "short_trays": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "remaining_grams": 5.0
+           }
+          ],
+          "required_grams": 30.0
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PLA",
+        "color": "#FF0000",
+        "color_name": "Red",
+        "no_stock": false,
+        "nozzle": null,
+        "short": true,
+        "short_trays": [
+         {
+          "ams_id": 0,
+          "tray_id": 0,
+          "remaining_grams": 5.0
+         }
+        ],
+        "required_grams": 30.0
+       }
+      ],
+      "slot_hint": {
+       "state": "replace",
+       "slots": [
+        {
+         "ams_id": 0,
+         "tray_id": 0,
+         "is_ht": false,
+         "is_external": false,
+         "ams_type": 1,
+         "nozzle": null,
+         "type": "PLA",
+         "color": "#FF0000",
+         "tray_info_idx": "",
+         "tray_sub_brands": "",
+         "remaining_grams": 5.0
+        }
+       ],
+       "unknown_jobs": 0,
+       "by_nozzle": []
+      },
+      "ams_picture": {
+       "printer_id": 1,
+       "printer_name": "X1C-1",
+       "compact": false,
+       "units": [
+        {
+         "ams_id": 0,
+         "ams_type": 1,
+         "kind": "ams",
+         "nozzle": "right",
+         "slots": [
+          {
+           "ams_id": 0,
+           "tray_id": 0,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "PLA",
+           "color": "#FF0000",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": 5.0,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "out",
+           "incoming": {
+            "filament_index": 0,
+            "type": "PLA",
+            "color": "#FF0000",
+            "color_name": "Red",
+            "required_g": 30.0,
+            "stock_count": null,
+            "forced": false
+           }
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 1,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "PLA",
+           "color": "#0000FF",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "keep",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 2,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          },
+          {
+           "ams_id": 0,
+           "tray_id": 3,
+           "is_ht": false,
+           "is_external": false,
+           "ams_type": 1,
+           "type": "",
+           "color": "",
+           "rgba": "",
+           "extra_colors": "",
+           "effect_type": "",
+           "subtype": "",
+           "color_name": "",
+           "tray_sub_brands": "",
+           "tray_info_idx": "",
+           "remaining_g": null,
+           "remain_percent": null,
+           "rfid": false,
+           "state": "empty",
+           "incoming": null
+          }
+         ],
+         "collapsed": false
+        }
+       ],
+       "unplaced": []
+      }
+     }
+    ],
+    "prepare": []
+   },
+   {
+    "printer_id": null,
+    "printer_name": "X1C",
+    "target_model": "X1C",
+    "printer_model": "X1C",
+    "entries": [
+     {
+      "kind": "load_filament",
+      "jobs": [
+       {
+        "id": 161,
+        "name": "MB",
+        "can_start": false,
+        "short_only": false,
+        "short_only_printer_ids": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ],
+      "detail": null,
+      "printers": [
+       {
+        "id": 2,
+        "name": "X1C-2"
+       }
+      ],
+      "priority": null,
+      "priority_hours": null,
+      "plate_capacity": null,
+      "more": null,
+      "filaments": [
+       {
+        "type": "PETG",
+        "color": "#00FF00",
+        "color_name": "Green",
+        "no_stock": false,
+        "nozzle": null,
+        "short": false,
+        "short_trays": [],
+        "required_grams": null
+       }
+      ],
+      "slot_hints": [
+       {
+        "printer_id": 2,
+        "state": "free",
+        "slots": [
+         {
+          "ams_id": 0,
+          "tray_id": 3,
+          "is_ht": false,
+          "is_external": false,
+          "ams_type": 1,
+          "nozzle": null,
+          "type": "",
+          "color": "",
+          "tray_info_idx": "",
+          "tray_sub_brands": "",
+          "remaining_grams": null
+         }
+        ],
+        "unknown_jobs": 0,
+        "by_nozzle": []
+       }
+      ],
+      "ams_pictures": [
+       {
+        "printer_id": 2,
+        "printer_name": "X1C-2",
+        "compact": false,
+        "units": [
+         {
+          "ams_id": 0,
+          "ams_type": 1,
+          "kind": "ams",
+          "nozzle": "right",
+          "slots": [
+           {
+            "ams_id": 0,
+            "tray_id": 0,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FF0000",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 1,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#0000FF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 2,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "PLA",
+            "color": "#FFFFFF",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "keep",
+            "incoming": null
+           },
+           {
+            "ams_id": 0,
+            "tray_id": 3,
+            "is_ht": false,
+            "is_external": false,
+            "ams_type": 1,
+            "type": "",
+            "color": "",
+            "rgba": "",
+            "extra_colors": "",
+            "effect_type": "",
+            "subtype": "",
+            "color_name": "",
+            "tray_sub_brands": "",
+            "tray_info_idx": "",
+            "remaining_g": null,
+            "remain_percent": null,
+            "rfid": false,
+            "state": "empty",
+            "incoming": {
+             "filament_index": 0,
+             "type": "PETG",
+             "color": "#00FF00",
+             "color_name": "Green",
+             "required_g": null,
+             "stock_count": null,
+             "forced": false
+            }
+           }
+          ],
+          "collapsed": false
+         }
+        ],
+        "unplaced": [],
+        "filaments": [
+         {
+          "type": "PETG",
+          "color": "#00FF00",
+          "color_name": "Green",
+          "no_stock": false,
+          "nozzle": null,
+          "short": false,
+          "short_trays": [],
+          "required_grams": null
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "prepare": []
+   }
+  ]
+ }
+}

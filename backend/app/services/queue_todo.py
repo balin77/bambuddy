@@ -1446,6 +1446,7 @@ def build_todo(
     printing: Collection[int] = (),
     kept_for: Mapping[int, int] | None = None,
     kept_away: Collection[int] = (),
+    queue_order: Mapping[int, tuple[float, int]] | None = None,
 ) -> dict:
     """The response of GET /queue/todo.
 
@@ -1474,6 +1475,8 @@ def build_todo(
     keeps its load entry, but offers no "Print anyway" there. ``kept_away``: jobs
     that could take a printer the caller does not see that is kept for a job
     queued after them; they get no "Print anyway" without a printer.
+    ``queue_order``: each job's (position, id), also of kept jobs the caller
+    does not see; without it, the order of ``jobs``.
 
     A load entry also carries the AMS picture of its printer, ``ams_picture``
     (a model entry ``ams_pictures``, one per listed printer, the one that
@@ -1506,6 +1509,13 @@ def build_todo(
     slot_hints = slot_hints or {}
     groups: dict[tuple, _Group] = {}
     index_of = {job.id: i for i, job in enumerate(jobs)}
+
+    def queued_after(other: int, job_id: int) -> bool:
+        # ``queue_order`` holds jobs the caller does not see too; one unknown counts as after.
+        if queue_order is not None:
+            return queue_order.get(other, (float("inf"), 0)) > queue_order.get(job_id, (float("inf"), 0))
+        return index_of.get(other, len(jobs)) > index_of[job_id]
+
     # A job whose source file is in the trash is listed on its own and is part
     # of nothing else: no printer-state entry, hold, line or picture.
     trashed_jobs = [job for job in jobs if job.source_trashed]
@@ -1590,9 +1600,7 @@ def build_todo(
                     and (
                         job.id in kept_away
                         or any(
-                            kept != job.id
-                            and pid in job.printer_ids
-                            and index_of.get(kept, len(jobs)) > index_of[job.id]
+                            kept != job.id and pid in job.printer_ids and queued_after(kept, job.id)
                             for pid, kept in (kept_for or {}).items()
                         )
                     )
@@ -1721,6 +1729,12 @@ def build_todo(
             listed_job = next(j for j in entry["jobs"] if j["id"] == job.id)
             listed_job["short_only_printer_ids"] = sorted({*listed_job["short_only_printer_ids"], *more_short})
             listed_job["can_start"] = job.can_start
+            # Named too: a printer whose picture is missing still gets its button.
+            named = {p["id"] for p in listed_job.get("short_only_elsewhere", [])}
+            listed_job["short_only_elsewhere"] = [
+                *listed_job.get("short_only_elsewhere", []),
+                *({"id": pid, "name": printers[pid]} for pid in more_short if pid not in named),
+            ]
         # In queue order: the next job's filaments first.
         known = {_identity(f) for f in fils}
         waiting = [f for f in unique_filaments(*(f for _j, f in bundle.more)) if _identity(f) not in known]
