@@ -3902,8 +3902,9 @@ class PrintScheduler:
                 self._forget_left_jobs(set(self._inflight))
                 # A job sent with "Print anyway" before this pass is gone.
                 self._sent_anyway = {pid: sent for pid, sent in self._sent_anyway.items() if sent[1] >= pass_count}
-                # Nothing waits, so no printer stands idle for it (#3725).
-                self._idle_watch.clear()
+                # Nothing waits, so no printer stands idle for it (#3725). The
+                # short spools told of a job in flight stay told.
+                self._idle_watch.entries = {}
                 await self._idle_watch.save_if_changed(db)
                 return bool(self._inflight)
 
@@ -5435,6 +5436,7 @@ class PrintScheduler:
                 held=set(interlocked) | drying_held,
                 filament_first=filament_first,
                 wakeable_ids=wakeable_printer_ids,
+                sending_to=claimed_printers | {pid for _task, pid in self._inflight.values() if pid is not None},
             )
 
             # Log the decisions BEFORE dispatching. The dispatch below blocks for
@@ -5598,6 +5600,7 @@ class PrintScheduler:
         held: set[int] | None = None,
         filament_first: bool = True,
         wakeable_ids: set[int] | None = None,
+        sending_to: set[int] | None = None,
     ) -> None:
         """Tell the user which printers have stood idle for five minutes with only filament-blocked jobs (#3725).
 
@@ -5637,6 +5640,15 @@ class PrintScheduler:
                 for pid, blocks in qualifying.items()
             }
             frozen = {pid for pid in self._idle_watch.entries if pid not in keys and pid in (held or ())}
+            if sending_to:
+                # A job that waited here is on its way to another printer: the
+                # standstill ends only once that upload is through. Refused, the
+                # job waits here again and the printer is not announced anew.
+                frozen |= {
+                    pid
+                    for pid in self._idle_watch.entries
+                    if pid not in keys and pid not in sending_to and self._is_printer_idle(pid, require_plate_clear)
+                }
             keep = await self._idle_watch_unknown(
                 db, [pid for pid in self._idle_watch.entries if pid not in keys and pid not in frozen]
             )
