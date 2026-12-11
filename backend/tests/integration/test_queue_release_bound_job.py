@@ -50,7 +50,7 @@ async def test_user_binding_after_earlier_match_drops_skip_on_release(
     async_client, db_session, printer_factory, archive_factory
 ):
     left = await printer_factory(name="P1S left", model="P1S")
-    right = await printer_factory(name="P1S right", model="P1S")
+    await printer_factory(name="P1S right", model="P1S")
     archive = await archive_factory(left.id)
     item = await _model_job(db_session, archive.id)
 

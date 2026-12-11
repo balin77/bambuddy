@@ -3858,25 +3858,6 @@ async def start_queue_item(
         busy_check = item.printer_id
     if busy_check is not None and busy_check in _printers_not_free_for_start({busy_check}, item.id):
         raise HTTPException(409, "This printer is busy now — start the job once it is free")
-    # Another job sent there with "Print anyway" goes first, before the next
-    # pass claims the printer for it: this one would follow it unchecked.
-    if (
-        busy_check is not None
-        and skip_filament_check
-        and await db.scalar(
-            select(PrintQueueItem.id)
-            .where(
-                PrintQueueItem.id != item.id,
-                PrintQueueItem.printer_id == busy_check,
-                PrintQueueItem.status == "pending",
-                PrintQueueItem.skip_filament_check.is_(True),
-                PrintQueueItem.manual_start.isnot(True),
-            )
-            .limit(1)
-        )
-        is not None
-    ):
-        raise HTTPException(409, "This printer is busy now — start the job once it is free")
 
     # The printer a model job is bound to by this start, when one is named.
     bind_to: int | None = None
@@ -4034,6 +4015,12 @@ async def start_queue_item(
         item.created_by_id = user.id
     await db.commit()
     _forget_todo_records([item_id])
+    if skip_filament_check and item.printer_id is not None:
+        from backend.app.services.print_scheduler import scheduler as _scheduler
+
+        # Taken for it until the next pass claims it: another job's Print
+        # anyway there would follow it unchecked.
+        _scheduler.note_sent_anyway(item.printer_id, item_id)
     # Print anyway on a named printer, also one the model job already sits on:
     # released to the pool, the job loses the skip again.
     bound_here = bind_to if bind_to is not None else (printer_id if item.target_model else None)

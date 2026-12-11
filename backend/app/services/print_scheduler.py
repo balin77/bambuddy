@@ -558,7 +558,7 @@ def _wait_ask_kinds(waiting_reason: str) -> set[str]:
     body = _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY)
     kinds: set[str] = set()
     for part in (p.strip() for p in re.split(r" \| |; ", body)):
-        if part.endswith(_REFUSED_UPLOAD_TAIL):
+        if not part or part.endswith(_REFUSED_UPLOAD_TAIL):
             # A refused upload sent its own notice.
             continue
         labels = part.split(": ")
@@ -568,6 +568,14 @@ def _wait_ask_kinds(waiting_reason: str) -> set[str]:
             labels.pop()
         kinds.update(label for label in labels if label != "Busy")
     return kinds
+
+
+def _without_filament_wait(waiting_reason: str) -> str:
+    """A model job's reason without its filament waits: what else it asks."""
+    parts = [p.strip() for p in waiting_reason.split(" | ")]
+    return " | ".join(
+        p for p in parts if not p.startswith(_FILAMENT_WAIT_PREFIX) and not p.startswith(_NO_MATCH_PREFIX)
+    )
 
 
 def _without_busy_short(waiting_reason: str) -> str:
@@ -1979,6 +1987,11 @@ class PrintScheduler:
         # post-dispatch window. Idle by their state, but no "Print anyway" goes
         # there in the "To do" list: the job would only wait behind that.
         self._taken_printers: frozenset[int] = frozenset()
+        # Printers a job was sent to with "Print anyway" since the last pass
+        # began, with that job and the pass it was noted in: taken for it until
+        # a pass claims the printer (`note_sent_anyway`).
+        self._sent_anyway: dict[int, tuple[int, int]] = {}
+        self._pass_count = 0
         # Of those, the printers kept free for a job waiting for filament, with
         # that job: for it, the printer is free.
         self._reserved_for: dict[int, int] = {}
@@ -2522,9 +2535,15 @@ class PrintScheduler:
 
         With ``item_id``, without the printers kept free for that job: they are free for it.
         """
+        sent = {pid for pid, (job, _) in self._sent_anyway.items() if job != item_id}
         if item_id is None:
-            return self._taken_printers
-        return self._taken_printers - {pid for pid, kept in self._reserved_for.items() if kept == item_id}
+            return self._taken_printers | sent
+        return (self._taken_printers - {pid for pid, kept in self._reserved_for.items() if kept == item_id}) | sent
+
+    def note_sent_anyway(self, printer_id: int, item_id: int) -> None:
+        """Keep ``printer_id`` taken for ``item_id``, just sent there with "Print anyway", until a pass claims it."""
+        self._sent_anyway[printer_id] = (item_id, self._pass_count)
+        self.wake()
 
     def reserved_for_snapshot(self) -> dict[int, int]:
         """The printers the last pass kept free for a job waiting for filament, with that job's id."""
@@ -3643,6 +3662,7 @@ class PrintScheduler:
         prepare: dict[int, tuple[PrepareEntry, ...]] = {}
         power_failed: set[int] = set()
         priorities: dict[int, tuple[str, int | None]] = {}
+        self._pass_count += 1
         self._pass_holds = holds
         self._pass_priorities = priorities
         self._pass_slot_hints = slot_hints
@@ -3702,6 +3722,8 @@ class PrintScheduler:
         Returns True if this pass dispatched at least one item, so the caller
         can loop again quickly instead of sleeping the full interval (#2555).
         """
+        # Jobs sent with "Print anyway" before this point are seen by this pass.
+        pass_count = self._pass_count
         # Scoped to one pass: a file re-sliced between ticks must be re-read.
         self._filament_req_memo.clear()
         self._unmatched_memo.clear()
@@ -5070,11 +5092,7 @@ class PrintScheduler:
                                 or (
                                     _is_filament_wait(previous_reason)
                                     and not _is_filament_wait(waiting_reason)
-                                    and self._asks_new_kind(
-                                        item.id,
-                                        waiting_reason,
-                                        {previous_reason or "", *self._told_asks.get(item.id, ())},
-                                    )
+                                    and self._asks_new_kind(item.id, waiting_reason, self._told_asks.get(item.id, ()))
                                 )
                                 # A request told before (its file in the trash, its
                                 # printers offline) that gives way to another one:
@@ -5083,8 +5101,15 @@ class PrintScheduler:
                                 # filament wait reworded, ask for nothing new.
                                 or (
                                     previous_reason in self._told_asks.get(item.id, ())
-                                    and not (_is_filament_wait(previous_reason) and _is_filament_wait(waiting_reason))
-                                    and self._asks_new_kind(item.id, waiting_reason, self._told_asks.get(item.id, ()))
+                                    and self._asks_new_kind(
+                                        item.id,
+                                        # A filament wait reworded is no news,
+                                        # what joins it beside the filament is.
+                                        _without_filament_wait(waiting_reason)
+                                        if _is_filament_wait(previous_reason)
+                                        else waiting_reason,
+                                        self._told_asks.get(item.id, ()),
+                                    )
                                 )
                             )
                             and not _asks_nothing_new(waiting_reason)
@@ -5120,12 +5145,16 @@ class PrintScheduler:
                         # so a new request after it is still news.
                         # A request it no longer makes (its printer now
                         # prints) is over: made again later, it is news.
-                        told_asks = self._told_asks.get(item.id)
+                        # So does the same ask kept quiet as told a moment ago.
+                        told_asks = self._told_asks.get(item.id, set())
                         if (
-                            told_asks
-                            and (previous_reason in told_asks or waiting_reason in told_asks)
-                            and waiting_reason
+                            waiting_reason
                             and not self._is_busy_only(waiting_reason)
+                            and (
+                                previous_reason in told_asks
+                                or waiting_reason in told_asks
+                                or not self._waiting_is_news(item.id, waiting_reason)
+                            )
                         ):
                             still_asked = _wait_ask_kinds(waiting_reason)
                             self._told_asks[item.id] = {
@@ -5323,6 +5352,8 @@ class PrintScheduler:
                             await db.commit()
 
             self._taken_printers = frozenset(claimed_printers | reserved_printers | dispatching_printers)
+            # This pass saw the jobs sent with "Print anyway" before it began.
+            self._sent_anyway = {pid: sent for pid, sent in self._sent_anyway.items() if sent[1] >= pass_count}
             self._reserved_for = dict(reserved_for)
 
             # Printers that stand idle because every job waiting for them lacks

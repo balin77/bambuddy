@@ -229,6 +229,19 @@ def reset_archive_work():
 
 
 @pytest.fixture(autouse=True)
+def reset_sent_anyway():
+    """Forget printers jobs were sent to with "Print anyway" between tests.
+
+    The scheduler keeps them until its next pass, which most tests never run,
+    and every test database starts its ids at 1 again."""
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler._sent_anyway.clear()
+    yield
+    scheduler._sent_anyway.clear()
+
+
+@pytest.fixture(autouse=True)
 def reset_printer_file_cache():
     """A fresh file-browser preview cache per test.
 
