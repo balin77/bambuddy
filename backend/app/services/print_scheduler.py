@@ -5258,7 +5258,10 @@ class PrintScheduler:
                                 _candidate_model_label(candidates) or item.target_model or "",
                                 filaments=out_of_stock_filaments,
                             )
-                        elif waiting_reason is None or not self._is_busy_only(waiting_reason):
+                        elif waiting_reason is None:
+                            # Sent to a printer. A reason without the shortage is
+                            # no end of it: the printer that lacks the filament
+                            # may print or be left out beside another request.
                             self._out_of_stock_notified.pop(item.id, None)
 
                     if filament_wait and has_priority:
@@ -12693,7 +12696,9 @@ class PrintScheduler:
         if not out_of_stock:
             self._out_of_stock_notified.pop(item.id, None)
             return
-        shortage = frozenset(out_of_stock)
+        # Read the same whichever path named it: "PLA Lava Red" for a printer
+        # that is on, "PLA (Lava Red)" for one its smart plug switched off.
+        shortage = frozenset(" ".join(text.replace("(", " ").replace(")", " ").split()) for text in out_of_stock)
         if self._out_of_stock_notified.get(item.id) == shortage:
             return
         self._out_of_stock_notified[item.id] = shortage
