@@ -1721,13 +1721,17 @@ def build_todo(
         entry["_filaments"] = fils
         entry["_by_printer"] = by_printer
         entry["_others"] = others
-        # The job's other printers get a picture only, but "Print anyway" is
-        # offered wherever it is short alone, so they count too.
+        # The job's other printers get a picture at most, but "Print anyway" is
+        # offered wherever it is short alone, so they count too: also beside
+        # another job of the entry, where they get no picture.
+        listed_here = {pid} if own_group else set(by_printer)
         for job, _fils in bundle.jobs:
             more_short = sorted(
-                pid
-                for pid in _short_only_printers(job, holds.get(job.id, []))
-                if pid in others and (pid not in printing or (kept_for or {}).get(pid) == job.id)
+                other
+                for other in _short_only_printers(job, holds.get(job.id, []))
+                if other not in listed_here
+                and other in printers
+                and (other not in printing or (kept_for or {}).get(other) == job.id)
             )
             if not more_short:
                 continue
