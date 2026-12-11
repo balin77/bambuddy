@@ -2221,7 +2221,7 @@ class PrintScheduler:
         # What a model job's last Queue Job Waiting asked for, and when.
         self._waiting_notified: dict[int, tuple[str, float]] = {}
         # The kinds of request that notice made (`_wait_ask_kinds`).
-        self._waiting_told_kinds: dict[int, set[str]] = {}
+        self._waiting_told_kinds: dict[int, dict[str, float]] = {}
         # Model jobs the user bound to a printer at start ("Print anyway" there),
         # by printer (`note_bound_at_start`, `_release_model_assignment`).
         self._bound_at_start: dict[int, int] = {}
@@ -5069,6 +5069,10 @@ class PrintScheduler:
                         # and the reason requires user action (not just "all printers busy")
                         # Also when a job that only waited for a busy printer
                         # now waits on something the user has to do.
+                        # What a notice asked for: in this mode, what it asks
+                        # beside the filament.
+                        asked = waiting_reason
+                        tell = False
                         if filament_wait and waiting_reason is not None:
                             # Once, and at the moment that matters, not on every
                             # change of the countdown.
@@ -5080,6 +5084,18 @@ class PrintScheduler:
                                 None,
                                 _candidate_model_label(candidates) or item.target_model or "",
                                 filaments=_notice_filaments(missing_for_notice),
+                            )
+                            # What it asks beside the filament (a printer off, a
+                            # plate changer empty) is told as in the other mode.
+                            asked = _without_filament_wait(
+                                _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY)
+                            )
+                            tell = bool(
+                                asked
+                                and not self._is_busy_only(asked)
+                                and not _asks_nothing_new(asked)
+                                and self._asks_new_kind(item.id, asked, self._told_asks.get(item.id, ()))
+                                and self._waiting_is_news(item.id, asked)
                             )
                         elif (
                             waiting_reason
@@ -5118,8 +5134,12 @@ class PrintScheduler:
                             # once a while has passed since it was told.
                             and self._waiting_is_news(item.id, waiting_reason)
                         ):
-                            self._waiting_notified[item.id] = (_what_wait_asks(waiting_reason), time.monotonic())
-                            self._waiting_told_kinds[item.id] = _wait_ask_kinds(waiting_reason)
+                            tell = True
+                        if tell and waiting_reason and asked:
+                            now = time.monotonic()
+                            self._waiting_notified[item.id] = (_what_wait_asks(asked), now)
+                            told_kinds = self._waiting_told_kinds.setdefault(item.id, {})
+                            told_kinds.update(dict.fromkeys(_wait_ask_kinds(asked), now))
                             self._told_asks.setdefault(item.id, set()).add(waiting_reason)
                             # Copies of a job waiting for the same thing: told once a pass.
                             told_wait = (
@@ -6883,14 +6903,20 @@ class PrintScheduler:
     def _asks_new_kind(self, item_id: int, waiting_reason: str, told: Iterable[str]) -> bool:
         """Whether a model job's reason asks for a kind of thing it was not told of.
 
-        ``told`` are the reasons it stands told of. A kind its last notice made
-        is not new again before ``WAITING_RETELL_SECONDS`` have passed: printers
-        taking turns would otherwise say it every few passes.
+        ``told`` are the reasons it stands told of. A kind a notice made is not
+        new again before ``WAITING_RETELL_SECONDS`` have passed: printers taking
+        turns, or one dropping off and back, would otherwise say it every few
+        passes.
         """
         known = set().union(*map(_wait_ask_kinds, told))
+        now = time.monotonic()
         last = self._waiting_notified.get(item_id)
-        if last is not None and time.monotonic() - last[1] < WAITING_RETELL_SECONDS:
-            known |= self._waiting_told_kinds.get(item_id, set())
+        if last is not None and now - last[1] < WAITING_RETELL_SECONDS:
+            known |= {
+                kind
+                for kind, at in self._waiting_told_kinds.get(item_id, {}).items()
+                if now - at < WAITING_RETELL_SECONDS
+            }
         return not _wait_ask_kinds(waiting_reason) <= known
 
     def _waiting_is_news(self, item_id: int, waiting_reason: str) -> bool:
