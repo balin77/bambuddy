@@ -579,3 +579,17 @@ Tests nach der Runde: Backend-Auswahl 5249 bestanden, Frontend (To-do, Start, Wa
 | (a) Vorprüfung kostet eine Abfrage je Drucker und Auftrag mit „nur nach Erfolg“ pro Durchlauf | gering, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 5263 bestanden (2 rote Tests hatten eine Matcher-Attrappe ohne die neue Klausel; Attrappe angepasst, 9 bestanden), Frontend 1617 bestanden.
+
+## Runde 35
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (d) Seit `01dcca898` ging ein ausgeschalteter Drucker mit fehlgeschlagenem letztem Druck wieder durch den Offline-Zweig: Filament-Wartezeit samt Meldung und Idle-Uhr, oder „Offline“ als neue Bitte bei jedem Ausschalten | schwer, gefixt: auch ausgeschaltete werden ausgelassen und als „Last print failed“ genannt, gelten aber nicht als frei | `22e381735` |
+| (b) Start mit Drucker band einen Modell-Auftrag an einen Drucker mit fehlgeschlagenem letztem Druck; der nächste Durchlauf übersprang ihn | schwer, gefixt: 409 „resume the printer first“ | `cae1e608b` |
+| (a) Vom Scheduler gebundener (gestagter) Modell-Auftrag wurde nach einem Fehldruck auf seinem Drucker übersprungen, obwohl ein anderer frei war | schwer, gefixt: Auftrag geht zurück an sein Modell | `cae1e608b` |
+| (b) To-do-Liste kann bis zum nächsten Durchlauf Print anyway auf einem eben fehlgeschlagenen Drucker anbieten | gering, nicht gefixt (Start antwortet jetzt 409 mit Text) | – |
+| (a) Prepare-Zeilen und Slot-Hinweise beachten das Gate nicht | gering, nicht gefixt | – |
+| (c) Frontend: Bannermodell für alle Grundformen geprüft | nichts Ernstes, Tests übernommen | `8c68ca27d` |
+| (c) Grund ohne Etikett bei Alternativen, deren andere Datei im Papierkorb liegt, landet unter `target_model` | gering, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 5271 bestanden, Frontend 1627 bestanden.
