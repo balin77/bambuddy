@@ -4458,6 +4458,36 @@ class PrintScheduler:
                     skip_reasons["scheduled_future"] = skip_reasons.get("scheduled_future", 0) + 1
                     continue
 
+                # A job for any printer of a model, bound here by the scheduler
+                # or by Start before a print failed here: it goes back to the
+                # model's printers, which the matcher passes this one over
+                # for, rather than being skipped. Before the checks below, so
+                # it does not wait for this printer's plate, power or print
+                # first, nor stay staged there; not while it is being sent.
+                if (
+                    item.printer_id
+                    and item.require_previous_success
+                    and item.target_model
+                    and item.dispatching_at is None
+                    and item.id not in self._inflight
+                    and not await self._check_previous_success(db, item)
+                ):
+                    failed_on = item.printer_id
+                    item.printer_id = None
+                    drop_printer_resolved(item)
+                    item.manual_start = False
+                    item.filament_short = False
+                    item.waiting_reason = None
+                    # "Print anyway" given at Start was for that printer.
+                    if self._bound_at_start.pop(item.id, None) == failed_on:
+                        item.skip_filament_check = False
+                    await db.commit()
+                    self.forget_job(item.id)
+                    logger.info(
+                        "Queue item %s: last print failed on printer %s — back to its model", item.id, failed_on
+                    )
+                    continue
+
                 # Skip items that require manual start, except an "any model"
                 # job held for low filament that another idle printer can now
                 # run: that one is moved there and carries on below (#3137).
@@ -4706,26 +4736,6 @@ class PrintScheduler:
 
                     # Check condition (previous print success)
                     if item.require_previous_success:
-                        if item.target_model and not item.variants and not await self._check_previous_success(db, item):
-                            # A job for any printer of a model, bound here by the
-                            # scheduler or by Start before a print failed here: it
-                            # goes back to the model's printers, as the matcher
-                            # passes this one over, rather than being skipped.
-                            failed_on = item.printer_id
-                            item.printer_id = None
-                            drop_printer_resolved(item)
-                            item.manual_start = False
-                            item.filament_short = False
-                            item.waiting_reason = None
-                            # "Print anyway" given at Start was for that printer.
-                            if self._bound_at_start.pop(item.id, None) == failed_on:
-                                item.skip_filament_check = False
-                            await db.commit()
-                            self.forget_job(item.id)
-                            logger.info(
-                                "Queue item %s: last print failed on printer %s — back to its model", item.id, failed_on
-                            )
-                            continue
                         if not await self._check_previous_success(db, item):
                             item.status = "skipped"
                             item.error_message = "Previous print failed or was aborted"
