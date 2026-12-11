@@ -3858,6 +3858,25 @@ async def start_queue_item(
         busy_check = item.printer_id
     if busy_check is not None and busy_check in _printers_not_free_for_start({busy_check}, item.id):
         raise HTTPException(409, "This printer is busy now — start the job once it is free")
+    # Another job sent there with "Print anyway" goes first, before the next
+    # pass claims the printer for it: this one would follow it unchecked.
+    if (
+        busy_check is not None
+        and skip_filament_check
+        and await db.scalar(
+            select(PrintQueueItem.id)
+            .where(
+                PrintQueueItem.id != item.id,
+                PrintQueueItem.printer_id == busy_check,
+                PrintQueueItem.status == "pending",
+                PrintQueueItem.skip_filament_check.is_(True),
+                PrintQueueItem.manual_start.isnot(True),
+            )
+            .limit(1)
+        )
+        is not None
+    ):
+        raise HTTPException(409, "This printer is busy now — start the job once it is free")
 
     # The printer a model job is bound to by this start, when one is named.
     bind_to: int | None = None
