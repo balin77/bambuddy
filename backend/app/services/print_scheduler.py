@@ -2505,6 +2505,9 @@ class PrintScheduler:
         if kept := {pid for pid, job in self._reserved_for.items() if job == item_id}:
             self._reserved_for = {pid: job for pid, job in self._reserved_for.items() if pid not in kept}
             self._taken_printers = self._taken_printers - kept
+        # So is one it was sent to with "Print anyway": edited, removed or
+        # started again, it is noted anew where it goes (`note_sent_anyway`).
+        self._sent_anyway = {pid: sent for pid, sent in self._sent_anyway.items() if sent[0] != item_id}
         # What was dropped is written again by the next pass: have it run soon.
         self.wake()
 
@@ -3859,6 +3862,8 @@ class PrintScheduler:
                 self._filament_wait_notified.clear()
                 self._waiting_notified.clear()
                 self._waiting_told_kinds.clear()
+                # A job sent with "Print anyway" before this pass is gone.
+                self._sent_anyway = {pid: sent for pid, sent in self._sent_anyway.items() if sent[1] >= pass_count}
                 self._quiet_reason.clear()
                 self._told_asks.clear()
                 self._out_of_stock_notified.clear()
