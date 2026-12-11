@@ -107,6 +107,7 @@ class FilamentIdleWatch:
         keep: Iterable[int] = (),
         hold_back: Iterable[int] = (),
         frozen: Iterable[int] = (),
+        keep_told: Iterable[int] = (),
     ) -> list[int]:
         """One pass: *qualifying* printers with the filaments their jobs lack.
 
@@ -115,7 +116,9 @@ class FilamentIdleWatch:
         unless it was announced) and those in *frozen* (held by a sensor or drying: neither
         a print nor an end of the wait). Returns the printers that are due a message, not
         those in *hold_back*. A message is due for a filament not announced yet; when the
-        filaments only became fewer, that is remembered without one.
+        filaments only became fewer, that is remembered without one, except for
+        those in *keep_told* (a job of theirs is on its way elsewhere and may
+        come back): what they were told stays told.
         """
         now = self.clock()
         keep = set(keep)
@@ -126,6 +129,7 @@ class FilamentIdleWatch:
             if printer_id in self.entries:
                 self.entries[printer_id].unseen = True
         held = set(hold_back)
+        told_kept = set(keep_told)
         due = []
         for printer_id, key in qualifying.items():
             entry = self.entries.get(printer_id)
@@ -136,7 +140,8 @@ class FilamentIdleWatch:
                 if entry.announced is None:
                     entry.since = now
             if entry.announced is not None and not key - entry.announced:
-                entry.announced = key
+                if printer_id not in told_kept:
+                    entry.announced = key
             elif now - entry.since >= IDLE_WAIT and printer_id not in held:
                 due.append(printer_id)
         return due

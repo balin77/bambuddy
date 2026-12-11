@@ -3906,8 +3906,13 @@ class PrintScheduler:
                 # A job sent with "Print anyway" before this pass is gone.
                 self._sent_anyway = {pid: sent for pid, sent in self._sent_anyway.items() if sent[1] >= pass_count}
                 # Nothing waits, so no printer stands idle for it (#3725). The
-                # short spools told of a job in flight stay told.
-                self._idle_watch.entries = {}
+                # short spools told of a job in flight stay told, and so does
+                # the standstill of a printer whose job is on its way elsewhere.
+                self._idle_watch.entries = {
+                    pid: entry
+                    for pid, entry in self._idle_watch.entries.items()
+                    if self._idle_watch_jobs.get(pid, set()) & set(self._inflight)
+                }
                 await self._idle_watch.save_if_changed(db)
                 return bool(self._inflight)
 
@@ -5653,8 +5658,14 @@ class PrintScheduler:
                 and self._idle_watch_jobs.get(pid, set()) & (sending or set())
                 and self._is_printer_idle(pid, require_plate_clear)
             }
+            # A printer still idle for another job: what it was told stays told
+            # while the job on its way elsewhere may come back.
+            away = {
+                pid: self._idle_watch_jobs.get(pid, set()) & (sending or set()) - set(blocks)
+                for pid, blocks in qualifying.items()
+            }
             self._idle_watch_jobs = {pid: jobs for pid, jobs in self._idle_watch_jobs.items() if pid in frozen} | {
-                pid: set(blocks) for pid, blocks in qualifying.items()
+                pid: set(blocks) | away[pid] for pid, blocks in qualifying.items()
             }
             keep = await self._idle_watch_unknown(
                 db, [pid for pid in self._idle_watch.entries if pid not in keys and pid not in frozen]
@@ -5665,7 +5676,9 @@ class PrintScheduler:
                 for pid, blocks in qualifying.items()
                 if any(item_id in self._short_noticed_pass for item_id in blocks)
             }
-            for pid in self._idle_watch.step(keys, keep=keep, hold_back=hold_back, frozen=frozen):
+            for pid in self._idle_watch.step(
+                keys, keep=keep, hold_back=hold_back, frozen=frozen, keep_told={pid for pid, ids in away.items() if ids}
+            ):
                 printer = await self._get_printer(db, pid)
                 jobs = []
                 for item_id, needs in qualifying[pid].items():
