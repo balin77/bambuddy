@@ -1281,6 +1281,13 @@ async def queue_todo(
     creator_scopes: dict[int | None, PrinterScope] = {}
     model_printers: dict[tuple[str, str | None, int | None], set[int]] = {}
 
+    # A printer the caller does not see, kept free for a job queued after one
+    # that may take it: that one is not started without a printer from here.
+    reserved = _scheduler.reserved_for_snapshot()
+    reserved = {pid: job for pid, job in reserved.items() if pid not in _printing_printers(reserved)}
+    queue_index = {item.id: i for i, item in enumerate(items)}
+    kept_away: set[int] = set()
+
     jobs: list[TodoJob] = []
     for item in items:
         if item.created_by_id not in creator_scopes:
@@ -1294,6 +1301,14 @@ async def queue_todo(
         else:
             reachable = await _scheduler._model_job_printer_ids(db, item, creator_scope, model_printers)
             ids = frozenset(row.id for row in printer_rows if row.id in reachable)
+            if any(
+                pid not in printer_names
+                and kept != item.id
+                and queue_index.get(kept, len(items)) > queue_index[item.id]
+                for pid, kept in reserved.items()
+                if pid in reachable
+            ):
+                kept_away.add(item.id)
             key = model_key(item.target_model)
             label = item.target_model
         if scheduled_in_future(item):
@@ -1395,6 +1410,7 @@ async def queue_todo(
         printer_models={row.id: row.model for row in printer_rows},
         printing=_printers_not_free_for_start(printer_names),
         kept_for=_kept_free_for(printer_names),
+        kept_away=kept_away,
     )
 
 

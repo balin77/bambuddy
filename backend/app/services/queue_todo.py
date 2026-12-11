@@ -1445,6 +1445,7 @@ def build_todo(
     printer_models: Mapping[int, str | None] | None = None,
     printing: Collection[int] = (),
     kept_for: Mapping[int, int] | None = None,
+    kept_away: Collection[int] = (),
 ) -> dict:
     """The response of GET /queue/todo.
 
@@ -1470,7 +1471,9 @@ def build_todo(
     claimed for one): the job would be bound there and only wait behind that,
     then print on the short spool, whatever is loaded by then. ``kept_for``
     maps a printer kept free for a job to that job: for it, the printer is free. Such a job's entry
-    keeps its load entry, but offers no "Print anyway" there.
+    keeps its load entry, but offers no "Print anyway" there. ``kept_away``: jobs
+    that could take a printer the caller does not see that is kept for a job
+    queued after them; they get no "Print anyway" without a printer.
 
     A load entry also carries the AMS picture of its printer, ``ams_picture``
     (a model entry ``ams_pictures``, one per listed printer, the one that
@@ -1584,11 +1587,21 @@ def build_todo(
                     short_only
                     and not short_on
                     and job.pinned_id is None
-                    and any(kept != job.id and pid in job.printer_ids for pid, kept in (kept_for or {}).items())
+                    and (
+                        job.id in kept_away
+                        or any(
+                            kept != job.id
+                            and pid in job.printer_ids
+                            and index_of.get(kept, len(jobs)) > index_of[job.id]
+                            for pid, kept in (kept_for or {}).items()
+                        )
+                    )
                 ):
                     # Started without a printer (a job with printer alternatives),
-                    # it could take the printer kept for another job, which the
-                    # start route refuses for a printer chosen here.
+                    # it could take the printer kept for a job queued after it,
+                    # which the start route refuses for a printer chosen here. A
+                    # job queued before keeps its printer: the pass reserves it
+                    # first.
                     short_only = False
             listed: dict = {
                 "id": job.id,
