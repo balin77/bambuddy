@@ -101,6 +101,9 @@ import { formatWaitingReason, isShortFilamentWaitingReason } from '../utils/wait
 
 // The scheduler's MODEL_GATE_WAIT_REASON (print_scheduler.py).
 const MODEL_GATE_WAIT_REASON = 'The last print failed on every free matching printer';
+// The scheduler's LAST_PRINT_FAILED_PREFIX: some free printers' last print
+// failed, named next to what else holds the job.
+const LAST_PRINT_FAILED_PREFIX = 'Last print failed: ';
 
 type QueueFilamentDisplay = {
   slotId: number;
@@ -2729,7 +2732,8 @@ export function QueuePage() {
         item.status === 'pending' &&
         !item.printer_id &&
         item.target_model &&
-        item.waiting_reason === MODEL_GATE_WAIT_REASON
+        (item.waiting_reason === MODEL_GATE_WAIT_REASON ||
+          item.waiting_reason?.includes(LAST_PRINT_FAILED_PREFIX))
       ) {
         counts.set(item.target_model, (counts.get(item.target_model) ?? 0) + 1);
       }

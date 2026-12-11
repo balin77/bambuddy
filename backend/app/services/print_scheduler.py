@@ -812,6 +812,8 @@ def _source_files(item) -> tuple:
 # Why a job for any printer of a model waits when every free one's last print
 # failed. The queue page matches it to offer Resume for the model.
 MODEL_GATE_WAIT_REASON = "The last print failed on every free matching printer"
+# The same, for some of the free printers, next to what else holds the job.
+LAST_PRINT_FAILED_PREFIX = "Last print failed: "
 
 
 def _collapse_waiting_reasons(per_model: list[tuple[str | None, str]]) -> str | None:
@@ -4946,6 +4948,20 @@ class PrintScheduler:
                             self._resolve_variant(item, candidate)
                             return await self._short_filaments_on(db, item, pid)
 
+                        # "Only if the previous print succeeded": a free printer
+                        # whose last print failed is passed over before the
+                        # matcher, so it is not held for filament either.
+                        if item.require_previous_success:
+                            for model_printer in await self._printers_for_model(
+                                db, candidate.target_model, item.target_location, item_scope
+                            ):
+                                if (
+                                    model_printer.id not in gate_blocked
+                                    and model_printer.id not in busy_printers | interlocked.keys() | drying_held
+                                    and not await self._check_previous_success(db, item, printer_id=model_printer.id)
+                                ):
+                                    gate_blocked.add(model_printer.id)
+
                         while True:
                             call_holds: dict[int, list[TodoFilament]] = {}
                             call_notice: dict[int, list[NotificationFilament]] = {}
@@ -4966,6 +4982,7 @@ class PrintScheduler:
                                 drying_ids=drying_held,
                                 unmatched_on=unmatched_on,
                                 refused_uploads={pid: self._upload_refusal_kind.get(pid) for pid in backoff_printers},
+                                failed_last=gate_blocked,
                                 short_is_missing=filament_first,
                                 out_of_stock=out_of_stock,
                                 out_of_stock_filaments=out_of_stock_filaments,
@@ -6438,6 +6455,7 @@ class PrintScheduler:
         drying_ids: set[int] | None = None,
         unmatched_on: Callable[[int], Awaitable[list[str]]] | None = None,
         refused_uploads: Mapping[int, FtpFailureKind | None] | None = None,
+        failed_last: set[int] | None = None,
         short_is_missing: bool = False,
         out_of_stock: list[str] | None = None,
         out_of_stock_filaments: list[NotificationFilament] | None = None,
@@ -6484,6 +6502,9 @@ class PrintScheduler:
             refused_uploads: Excluded printers out of dispatch after a refused upload,
                              with why (#3409). Each is named with the reason its own
                              queue rows show, not as "Busy".
+            failed_last: Excluded printers whose last print failed, for a job that
+                         prints only after a successful one. Named as such, not as
+                         "Busy": they wait for the user, not for a print to end.
             short_is_missing: "Loaded filament first" (#3587). A printer ``is_short`` flags
                               is treated like one missing the filament: named in the
                               reason and never returned as the fallback, so the job
@@ -6530,6 +6551,8 @@ class PrintScheduler:
 
         # Track reasons for skipping printers
         printers_busy = []
+        # Printers passed over because their last print failed.
+        printers_failed: list[str] = []
         # Printers out of dispatch after a refused upload, worded as the
         # printer's own queue rows word it: "Busy" would read as printing (#3409).
         printers_refused: list[str] = []
@@ -6628,6 +6651,9 @@ class PrintScheduler:
                 continue
             if printer.id in exclude_ids and refused_uploads and printer.id in refused_uploads:
                 printers_refused.append(_refused_upload_hold_reason(printer.name, refused_uploads[printer.id]))
+                continue
+            if printer.id in exclude_ids and failed_last and printer.id in failed_last:
+                printers_failed.append(printer.name)
                 continue
             if printer.id in exclude_ids:
                 # Printer is already claimed by another job in this scheduling run.
@@ -6901,6 +6927,8 @@ class PrintScheduler:
         if printers_plate_empty:
             # Needs a person to refill the plate changer, so it never reads as "Busy".
             reasons.append(f"Plate changer empty: {', '.join(printers_plate_empty)}")
+        if printers_failed:
+            reasons.append(f"{LAST_PRINT_FAILED_PREFIX}{', '.join(printers_failed)}")
         if printers_busy:
             reasons.append(f"Busy: {', '.join(printers_busy)}")
         if printers_offline:

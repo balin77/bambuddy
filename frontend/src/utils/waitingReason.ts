@@ -87,7 +87,7 @@ const NEEDS_MORE = ' (needs more filament)';
 // label must be followed by one of the reasons the scheduler writes per model; a
 // refused upload starts with the printer's name (`_refused_upload_hold_reason`).
 const MODEL_SEGMENT =
-  /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |Waiting for plate|Waiting on |No matching|No active|No available|Offline|Plate|File was sliced|The last print failed|[^;:|]+ (?:refused |has no file-transfer|is not accepting files)))/;
+  /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |Waiting for plate|Waiting on |No matching|No active|No available|Offline|Plate|File was sliced|The last print failed|Last print failed: |[^;:|]+ (?:refused |has no file-transfer|is not accepting files)))/;
 // A "<model>: " label in front of a part.
 const MODEL_LABEL = /^[^;:|]+: (?=Busy:|Waiting for filament: )/;
 

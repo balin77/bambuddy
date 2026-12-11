@@ -2625,4 +2625,24 @@ describe('QueuePage: jobs held by failed prints on every printer of their model'
 
     await waitFor(() => expect(resumed).toBe('X1C'));
   });
+
+  it('offers Resume when a failed printer is named next to a filament wait', async () => {
+    server.use(
+      http.get('/api/v1/queue/', () =>
+        HttpResponse.json([
+          {
+            ...mockQueueItems[0],
+            printer_id: null,
+            printer_name: null,
+            target_model: 'X1C',
+            require_previous_success: true,
+            waiting_reason: 'Waiting for filament: X1C-1 (needs more filament) | Last print failed: X1C-2',
+          },
+        ]),
+      ),
+    );
+    render(<QueuePage />);
+
+    expect(await screen.findByRole('button', { name: /resume after failure/i })).toBeInTheDocument();
+  });
 });
