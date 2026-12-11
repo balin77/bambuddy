@@ -141,6 +141,8 @@ class TestStagedHoldReadsLikeTheWriter:
     @pytest.mark.asyncio
     async def test_the_stored_mapping_of_a_pinned_job_is_the_one_read(self):
         scheduler = self._scheduler([{"type": "PLA", "color": "#FF0000", "color_name": "Red"}])
+        # Dispatch keeps it as it is (nothing to fill, nothing that no longer fits).
+        scheduler._planned_mapping = AsyncMock(return_value=[-1, 3])
         with patch("backend.app.services.print_scheduler.printer_manager.get_status", return_value=MagicMock()):
             filaments = await scheduler._staged_hold_filaments(AsyncMock(), self._item("[-1, 3]"), "P")
         assert [f.color_name for f in filaments] == ["Red"]

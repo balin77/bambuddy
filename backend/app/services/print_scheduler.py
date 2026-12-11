@@ -3488,7 +3488,10 @@ class PrintScheduler:
         """
         filaments: list[TodoFilament] = []
         if item.filament_short:
-            deficit = await compute_deficit_for_queue_item(db, item)
+            # On the mapping Start asks it on, when that is not the stored one.
+            deficit = await self.remapped_job_filament_deficit(db, item) if item.printer_id else None
+            if deficit is None:
+                deficit = await compute_deficit_for_queue_item(db, item)
             if deficit:
                 filaments = await self._deficit_todo_filaments(db, item, deficit)
         if not filaments and _is_unmatched_hold_reason(item.waiting_reason, printer_name):
@@ -3505,6 +3508,10 @@ class PrintScheduler:
                         mapping = None
                 if mapping is None:
                     mapping = await self._compute_ams_mapping_for_printer(db, item.printer_id, item, quiet=True)
+                elif not _mapping_is_all_unresolved(mapping):
+                    # As Start and dispatch take it: gaps filled once the filament
+                    # is loaded, matched again when it no longer fits.
+                    mapping = await self._planned_mapping(db, item, item.printer_id, quiet=True) or mapping
                 unmatched = await self._unmatched_requirements(db, item, item.printer_id, mapping)
             else:
                 # A released model job: no printer to ask, so what the plate asks for.
@@ -5037,7 +5044,11 @@ class PrintScheduler:
                         ):
                             self._waiting_notified[item.id] = (_what_wait_asks(waiting_reason), time.monotonic())
                             # Copies of a job waiting for the same thing: told once a pass.
-                            told_wait = (None, _candidate_model_label(candidates) or item.target_model or "", waiting_reason)
+                            told_wait = (
+                                None,
+                                _candidate_model_label(candidates) or item.target_model or "",
+                                waiting_reason,
+                            )
                             if told_wait not in self._wait_told_pass:
                                 self._wait_told_pass.add(told_wait)
                                 await notification_service.on_queue_job_waiting(
