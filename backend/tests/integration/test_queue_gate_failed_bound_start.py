@@ -55,7 +55,7 @@ async def test_print_anyway_own_printer_then_pass_releases_job_without_skip(
             f"/api/v1/queue/{j.id}/start", params={"skip_filament_check": "true", "printer_id": a.id}
         )
     assert r.status_code == 200, r.text
-    launched, skipped = await _pass(test_engine)
+    launched, skipped = await _pass(test_engine, sched=scheduler)
     await db_session.refresh(j)
     assert j.status == "pending" and j.printer_id is None and j.skip_filament_check is False
     launched2, _ = await _pass(test_engine)
@@ -101,14 +101,14 @@ async def test_printer_resume_then_pass_sends_released_job(
 async def test_staged_start_print_anyway_without_printer_drops_skip_after_release(
     async_client, printer_factory, make_item, db_session, test_engine
 ):
-    """The To do 'Start' of a staged job sends no printer_id;
-    when the pass sends the job back to its model (A failed), drop_printer_resolved
-    clears the skip, so Print anyway given for A's spools does not travel to B."""
+    """The To do 'Start' of a staged job sends no printer_id, but its question
+    named A's spools: when the pass sends the job back to its model (A failed),
+    the Print anyway given for them does not travel to B."""
     a, b, j = await _staged_bound(printer_factory, make_item, two=True)
     with _idle(a.id, b.id):
         r = await async_client.post(f"/api/v1/queue/{j.id}/start", params={"skip_filament_check": "true"})
     assert r.status_code == 200, r.text
-    await _pass(test_engine)
+    await _pass(test_engine, sched=scheduler)
     await db_session.refresh(j)
     assert j.printer_id is None
     assert j.skip_filament_check is False, "Print anyway given for A's spools travels to B"

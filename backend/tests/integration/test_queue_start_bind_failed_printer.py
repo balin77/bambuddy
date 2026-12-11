@@ -65,9 +65,9 @@ async def _setup(db_session, printer_factory, make_item):
     return a, b, j
 
 
-async def _pass(test_engine):
+async def _pass(test_engine, sched=None):
     maker = async_sessionmaker(test_engine, class_=AsyncSession, expire_on_commit=False)
-    sched = PrintScheduler()
+    sched = sched or PrintScheduler()
     launched = MagicMock()
     skipped = AsyncMock()
     patches = [

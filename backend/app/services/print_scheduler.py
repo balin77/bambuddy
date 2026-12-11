@@ -4473,9 +4473,19 @@ class PrintScheduler:
                     and not await self._check_previous_success(db, item)
                 ):
                     failed_on = item.printer_id
+                    # Staged by the scheduler for a spool there: that wait ends
+                    # with the printer. A hold the user set stays with the job.
+                    held_on = pinned_printers.get(failed_on, ("", ""))[0]
+                    if item.filament_short or _is_unmatched_hold_reason(item.waiting_reason, held_on):
+                        item.manual_start = False
                     item.printer_id = None
-                    drop_printer_resolved(item)
-                    item.manual_start = False
+                    # Kept, as when the scheduler hands a job back after a
+                    # refused upload: a Print anyway not given for that printer,
+                    # and nozzle positions every printer of the model shares.
+                    keep = ["skip_filament_check"]
+                    if not is_nozzle_rack_model(pinned_printers.get(failed_on, ("", ""))[1]):
+                        keep.append("nozzle_mapping")
+                    drop_printer_resolved(item, keep=keep)
                     item.filament_short = False
                     item.waiting_reason = None
                     # "Print anyway" given at Start was for that printer.
