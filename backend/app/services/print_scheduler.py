@@ -523,6 +523,20 @@ def _asks_nothing_new(waiting_reason: str) -> bool:
     )
 
 
+def _filament_notice_key(printer_id: int | None, target_model: str, reason: str) -> tuple:
+    """What makes a filament wait notice of copies of a job the same in one pass.
+
+    Without the busy printers: the first copy keeps a printer free, which the
+    next copy's reason lists as busy. Gaining priority is one thing for the
+    printer kept free, whatever else the copies' reasons list.
+    """
+    if reason.endswith(_HAS_PRIORITY):
+        return (printer_id, target_model, _HAS_PRIORITY)
+    parts = (p.strip() for p in re.split(r" \| |; ", reason))
+    asks = tuple(p for p in parts if not (p.startswith("Busy:") or p.split(": ", 1)[-1].startswith("Busy:")))
+    return (printer_id, target_model, asks, reason.endswith(_HAS_PRIORITY))
+
+
 _NEEDS = re.compile(r"\(needs (.*)\)$")
 
 
@@ -2249,6 +2263,8 @@ class PrintScheduler:
         # What a pinned job was told since its printer last printed (`hold_item`):
         # coming back to one of those asks is not news.
         self._told_asks: dict[int, set[str]] = {}
+        # Jobs whose saved reason was taken as told after a restart.
+        self._told_restored: set[int] = set()
         # What each printer's waiting jobs lack, collected during a pass (#3725):
         # printer id -> queue item id -> the filaments of its "To do" hold there.
         # Fed by ``_record_hold``, the one place every filament hold goes through.
@@ -5095,6 +5111,16 @@ class PrintScheduler:
                         # now waits on something the user has to do.
                         # What a notice asked for: in this mode, what it asks
                         # beside the filament.
+                        # After a restart the saved reason was told before it:
+                        # what it asks is no news, a request joining it is.
+                        if (
+                            item.id not in self._told_restored
+                            and item.id not in self._told_asks
+                            and previous_reason
+                            and not self._is_busy_only(previous_reason)
+                        ):
+                            self._told_asks[item.id] = {previous_reason}
+                        self._told_restored.add(item.id)
                         asked = waiting_reason
                         tell = False
                         if filament_wait and waiting_reason is not None:
@@ -5127,7 +5153,12 @@ class PrintScheduler:
                             # what follows it is news unless it is a filament wait
                             # again, which changes its words as printers come and go.
                             and (
-                                not was_waiting
+                                # Sent and waiting again (its upload refused): what
+                                # was told a moment ago is no news.
+                                (
+                                    not was_waiting
+                                    and self._asks_new_kind(item.id, waiting_reason, self._told_asks.get(item.id, ()))
+                                )
                                 or self._is_busy_only(previous_reason or "")
                                 or (
                                     _is_filament_wait(previous_reason)
@@ -5176,9 +5207,11 @@ class PrintScheduler:
                             # keeps the countdown.
                             if (
                                 told_wait not in self._wait_told_pass
-                                and (None, told_wait[1], waiting_reason) not in self._wait_told_pass
+                                and _filament_notice_key(None, told_wait[1], waiting_reason) not in self._wait_told_pass
                             ):
                                 self._wait_told_pass.add(told_wait)
+                                # Nor a copy's filament notice after it.
+                                self._wait_told_pass.add(_filament_notice_key(None, told_wait[1], waiting_reason))
                                 await notification_service.on_queue_job_waiting(
                                     job_name=await self._get_job_name(db, item),
                                     target_model=_candidate_model_label(candidates) or item.target_model,
@@ -12162,7 +12195,7 @@ class PrintScheduler:
         if already or saved_shows_it or (state == "start" and item.id in self._short_noticed_pass):
             return
         # Copies of a job waiting for the same filament on the same printer: one thing to do.
-        told = (printer_id, target_model, new_reason)
+        told = _filament_notice_key(printer_id, target_model, new_reason)
         if told in self._wait_told_pass:
             return
         self._wait_told_pass.add(told)
