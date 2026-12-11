@@ -5040,14 +5040,15 @@ class PrintScheduler:
                             # printer whose AMS has not reported yet. Its
                             # filament waits on the other printers still stand,
                             # so they are recorded as on any other pass (#3615).
-                            if not gate_blocked:
-                                self._record_model_holds(item.id, model_holds)
+                            self._record_model_holds(item.id, model_holds)
                             skip_reasons["powered_on_printer"] = skip_reasons.get("powered_on_printer", 0) + 1
                             continue
 
-                    if printer_id is None and gate_blocked:
+                    if printer_id is None and gate_blocked and not model_holds:
                         # The matcher reports the printers passed over as busy;
-                        # what holds the job is their failed last print.
+                        # what holds the job is their failed last print. A
+                        # filament wait on another free printer is something
+                        # the user can act on, so it keeps the matcher's reason.
                         per_model_reasons = [(item.target_model, MODEL_GATE_WAIT_REASON)]
                     waiting_reason = None if printer_id else _collapse_waiting_reasons(per_model_reasons)
 
@@ -5073,7 +5074,7 @@ class PrintScheduler:
                         waiting_reason += suffix
 
                     # Record the filament waits next to the reason they back (#3615).
-                    if printer_id is None and not gate_blocked:
+                    if printer_id is None:
                         self._record_model_holds(item.id, model_holds)
                         # A short spool is told at once, for the first printer that has one (#3725).
                         for held_pid, (_, held_fils) in model_holds.items() if filament_first else ():
@@ -12329,18 +12330,30 @@ class PrintScheduler:
             async def unmatched_on(pid: int) -> list[str]:
                 return await self._unmatched_on(db, item, pid)
 
-            match_id, _ = await self._find_idle_printer_for_model(
-                db,
-                item.target_model,
-                unavailable | {item.printer_id},
-                effective_types,
-                item.target_location,
-                filament_overrides=filament_overrides,
-                require_plate_clear=require_plate_clear,
-                printer_scope=printer_scope,
-                is_short=is_short,
-                unmatched_on=unmatched_on,
-            )
+            # A printer whose last print failed is passed over, as the model
+            # branch does: the job would be skipped there, not printed.
+            gate_blocked: set[int] = set()
+            while True:
+                match_id, _ = await self._find_idle_printer_for_model(
+                    db,
+                    item.target_model,
+                    unavailable | {item.printer_id} | gate_blocked,
+                    effective_types,
+                    item.target_location,
+                    filament_overrides=filament_overrides,
+                    require_plate_clear=require_plate_clear,
+                    printer_scope=printer_scope,
+                    is_short=is_short,
+                    unmatched_on=unmatched_on,
+                )
+                if (
+                    match_id
+                    and item.require_previous_success
+                    and not await self._check_previous_success(db, item, printer_id=match_id)
+                ):
+                    gate_blocked.add(match_id)
+                    continue
+                break
             # Every idle printer short comes back as the first of them.
             if match_id is None or await is_short(match_id):
                 return False
