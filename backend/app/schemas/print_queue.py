@@ -800,6 +800,7 @@ class QueueTodoEntry(BaseModel):
         "start_staged",
         "sensor_interlock",
         "power_on_failed",
+        "previous_failed",
         "source_trashed",
     ]
     jobs: list[QueueTodoJob]

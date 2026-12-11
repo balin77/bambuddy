@@ -22,6 +22,7 @@ KIND_PLATE_CLEAR = "plate_clear"
 KIND_PLATE_CHANGER_EMPTY = "plate_changer_empty"
 KIND_SENSOR_INTERLOCK = "sensor_interlock"
 KIND_POWER_ON_FAILED = "power_on_failed"
+KIND_PREVIOUS_FAILED = "previous_failed"
 KIND_SOURCE_TRASHED = "source_trashed"
 KIND_LOAD_FILAMENT = "load_filament"
 KIND_START_STAGED = "start_staged"
@@ -40,6 +41,7 @@ _KIND_ORDER = (
     KIND_PLATE_CHANGER_EMPTY,
     KIND_SENSOR_INTERLOCK,
     KIND_POWER_ON_FAILED,
+    KIND_PREVIOUS_FAILED,
     KIND_SOURCE_TRASHED,
     KIND_LOAD_FILAMENT,
     KIND_START_STAGED,
@@ -1459,6 +1461,7 @@ def build_todo(
     kept_for: Mapping[int, int] | None = None,
     kept_away: Collection[int] = (),
     queue_order: Mapping[int, tuple] | None = None,
+    gate_failed: Mapping[int, Collection[int]] | None = None,
 ) -> dict:
     """The response of GET /queue/todo.
 
@@ -1489,6 +1492,9 @@ def build_todo(
     queued after them; they get no "Print anyway" without a printer.
     ``queue_order``: each job's place in the pass's order, also of kept jobs the caller
     does not see; without it, the order of ``jobs``.
+    ``gate_failed``: the printers whose failed last print held back a job for
+    any printer of a model, with those jobs' ids. Each gets one entry for
+    those jobs; its Resume clears the gate.
 
     A load entry also carries the AMS picture of its printer, ``ams_picture``
     (a model entry ``ams_pictures``, one per listed printer, the one that
@@ -1669,10 +1675,15 @@ def build_todo(
     printer_kinds += [(KIND_PLATE_CHANGER_EMPTY, pid, None) for pid in (plate_changer_empty or {})]
     printer_kinds += [(KIND_SENSOR_INTERLOCK, pid, reason) for pid, reason in interlock.items()]
     printer_kinds += [(KIND_POWER_ON_FAILED, pid, None) for pid in power_failed_ids]
+    printer_kinds += [(KIND_PREVIOUS_FAILED, pid, None) for pid in (gate_failed or {})]
     for kind, pid, detail in printer_kinds:
         if pid not in printers:
             continue
         waiting = [job for job in jobs if pid in job.printer_ids]
+        if kind == KIND_PREVIOUS_FAILED:
+            # Only the jobs its failed last print held back.
+            held_back = (gate_failed or {})[pid]
+            waiting = [job for job in waiting if job.id in held_back]
         if not waiting:
             continue
         group = group_for(pid, None, None, index_of[waiting[0].id])

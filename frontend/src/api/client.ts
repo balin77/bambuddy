@@ -2887,7 +2887,7 @@ export interface DiscoveredTasmotaDevice {
 // Print Queue types
 // "To do" list of everything the queue waits on (#3615).
 // `source_trashed`: jobs whose library file is in the trash; they wait until it is restored or they are removed.
-export type QueueTodoKind = 'print_paused' | 'plate_clear' | 'plate_changer_empty' | 'source_trashed' | 'load_filament' | 'start_staged' | 'sensor_interlock' | 'power_on_failed';
+export type QueueTodoKind = 'print_paused' | 'plate_clear' | 'plate_changer_empty' | 'source_trashed' | 'load_filament' | 'start_staged' | 'sensor_interlock' | 'power_on_failed' | 'previous_failed';
 export interface QueueTodoFilament {
   type: string;
   color: string;

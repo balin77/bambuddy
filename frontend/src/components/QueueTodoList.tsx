@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
-import { Palette, Pause, Play, ShieldAlert, PowerOff, Loader2, Layers, Trash2 } from 'lucide-react';
+import { Palette, Pause, Play, ShieldAlert, PowerOff, Loader2, Layers, Trash2, RotateCcw } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import type {
   QueueTodo,
@@ -42,6 +42,7 @@ const KIND_ICON: Record<QueueTodoKind, React.ComponentType<{ className?: string 
   start_staged: Play,
   sensor_interlock: ShieldAlert,
   power_on_failed: PowerOff,
+  previous_failed: RotateCcw,
 };
 
 const KIND_TEXT_KEY: Record<QueueTodoKind, string> = {
@@ -53,6 +54,7 @@ const KIND_TEXT_KEY: Record<QueueTodoKind, string> = {
   start_staged: 'queueTodo.kind.startStaged',
   sensor_interlock: 'queueTodo.kind.sensorInterlock',
   power_on_failed: 'queueTodo.kind.powerOnFailed',
+  previous_failed: 'queueTodo.kind.previousFailed',
 };
 
 // How many printers of an "Any <model>" entry show their hint before "+N more".
@@ -388,6 +390,22 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
     },
   });
 
+  // Same call, permission and confirmation as the Resume of the Queue page (#1818).
+  const [showResumeConfirm, setShowResumeConfirm] = useState(false);
+  const resumeGate = useMutation({
+    mutationFn: () => api.resumeQueueAfterFailure(group.printer_id as number),
+    onSuccess: (result) => {
+      showToast(t('queue.toast.resumedModelAfterFailure', { count: result.acknowledged }));
+      queryClient.invalidateQueries({ queryKey: ['queue'] });
+      queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
+    },
+    onError: () => {
+      showToast(t('queue.toast.resumeAfterFailureFailed'), 'error');
+      queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
+    },
+  });
+  const resumeGateGate = usePermissionGate()('queue:update_all');
+
   // Greyed out without the permission, left out when the caller's groups hide
   // what they cannot use (#3639), as the other actions of an entry.
   const clearGate = usePermissionGate()('printers:clear_plate');
@@ -555,6 +573,19 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
       >
         <Layers className="w-4 h-4" />
         {t('printers.plateChanger.refill')}
+      </button>
+    );
+  } else if (entry.kind === 'previous_failed' && group.printer_id != null) {
+    action = !resumeGateGate.render ? null : (
+      <button
+        type="button"
+        onClick={() => setShowResumeConfirm(true)}
+        disabled={!resumeGateGate.allowed || resumeGate.isPending}
+        title={resumeGateGate.allowed ? t('queue.resumeAfterFailure.button') : t('queue.permissions.noEditItems')}
+        className="flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-sm rounded-md bg-bambu-green/20 text-bambu-green hover:bg-bambu-green/30 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {resumeGate.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
+        {t('queue.resumeAfterFailure.button')}
       </button>
     );
   } else if (entry.kind === 'start_staged') {
@@ -775,6 +806,20 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
             free printer this entry does not show, named. */}
         {elsewhere.map((p) => printAnyway(p.id, p.name))}
       </div>
+      {showResumeConfirm && (
+        <ConfirmModal
+          title={t('queue.resumeAfterFailure.confirmTitle')}
+          message={t('queueTodo.resumeGateConfirm', { printer: group.printer_name })}
+          confirmText={t('queue.resumeAfterFailure.button')}
+          variant="warning"
+          overlayZIndex={overlayZIndex}
+          onConfirm={() => {
+            resumeGate.mutate();
+            setShowResumeConfirm(false);
+          }}
+          onCancel={() => setShowResumeConfirm(false)}
+        />
+      )}
       {refillOpen && (
         <ConfirmModal
           title={t('printers.plateChanger.refillConfirmTitle')}

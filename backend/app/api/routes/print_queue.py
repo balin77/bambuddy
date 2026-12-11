@@ -1439,6 +1439,7 @@ async def queue_todo(
         kept_for=_kept_free_for(printer_names),
         kept_away=kept_away,
         queue_order=queue_order,
+        gate_failed=_scheduler.gate_failed_snapshot(),
     )
 
 

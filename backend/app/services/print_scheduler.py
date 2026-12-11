@@ -2041,6 +2041,11 @@ class PrintScheduler:
         # that job: for it, the printer is free.
         self._reserved_for: dict[int, int] = {}
         self._pass_power_failed: set[int] | None = None
+        # The printers whose failed last print held back a job for any printer
+        # of its model, with those jobs' ids, for the "To do" list; swapped like
+        # the holds.
+        self._gate_failed: dict[int, set[int]] = {}
+        self._pass_gate_failed: dict[int, set[int]] | None = None
         # The unmatched filaments ``_unmatched_on`` found, by (item, printer), for the matcher (#3615).
         self._unmatched_todo_memo: dict[tuple, list[TodoFilament]] = {}
         # The same requirements as found, the data behind a notification's filaments (#3641).
@@ -2609,6 +2614,10 @@ class PrintScheduler:
     def prepare_snapshot(self) -> dict[int, tuple[PrepareEntry, ...]]:
         """Copy of what the last queue pass noted for each printer's next jobs, by printer id (#3640)."""
         return dict(self._prepare)
+
+    def gate_failed_snapshot(self) -> dict[int, set[int]]:
+        """The printers whose failed last print held back a model job in the last pass, with those jobs."""
+        return {pid: set(items) for pid, items in self._gate_failed.items()}
 
     def power_on_failed_printers(self) -> set[int]:
         """Printers a power-on failed on: pinned jobs this pass, model wakes while cooling off (#2786, #3615).
@@ -3719,12 +3728,14 @@ class PrintScheduler:
         prepare: dict[int, tuple[PrepareEntry, ...]] = {}
         power_failed: set[int] = set()
         priorities: dict[int, tuple[str, int | None]] = {}
+        gate_failed: dict[int, set[int]] = {}
         self._pass_count += 1
         self._pass_holds = holds
         self._pass_priorities = priorities
         self._pass_slot_hints = slot_hints
         self._pass_prepare = prepare
         self._pass_power_failed = power_failed
+        self._pass_gate_failed = gate_failed
         self._rebuild_seen = set()
         self._carry_checked_seen = set()
         failed = False
@@ -3740,6 +3751,7 @@ class PrintScheduler:
             self._pass_slot_hints = None
             self._pass_prepare = None
             self._pass_power_failed = None
+            self._pass_gate_failed = None
             if failed:
                 # A pass that stopped early did not look at every job: keep what
                 # was known about the rest.
@@ -3748,8 +3760,12 @@ class PrintScheduler:
                 slot_hints = {**self._slot_hints, **slot_hints}
                 prepare = {**self._prepare, **prepare}
                 power_failed |= self._power_failed_pinned
+                for pid, items in self._gate_failed.items():
+                    gate_failed.setdefault(pid, set()).update(items)
             for item_id in self._forgotten_jobs:
                 holds.pop(item_id, None)
+                for items in gate_failed.values():
+                    items.discard(item_id)
                 priorities.pop(item_id, None)
                 self._forget_rebuild_state(item_id)
                 prepare = {
@@ -3767,6 +3783,7 @@ class PrintScheduler:
             self._slot_hints = slot_hints
             self._prepare = prepare
             self._power_failed_pinned = power_failed
+            self._gate_failed = {pid: items for pid, items in gate_failed.items() if items}
             if not failed:
                 self._rebuild_tried &= self._rebuild_seen
                 self._carry_checked = {
@@ -5093,6 +5110,11 @@ class PrintScheduler:
                         self._pass_wake_fits |= wake_fits_for_job
                         if wake_fits_for_job:
                             self._pass_wake_fit_jobs.add(item.id)
+                        # Each printer whose failed last print held the job back
+                        # gets a "To do" entry with its Resume.
+                        if self._pass_gate_failed is not None:
+                            for blocked_pid in gate_blocked:
+                                self._pass_gate_failed.setdefault(blocked_pid, set()).add(item.id)
 
                     # Nothing is available and nothing has been woken this pass:
                     # switch one matching printer on. Assignment is left to the
