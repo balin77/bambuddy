@@ -239,3 +239,18 @@ Nach `7a734fd51`. Reviewer AO–AR.
 | (d) Plattenmeldung nach Löschen/Verschieben des meldenden Auftrags; Kopien einer Papierkorb-Datei | gering, älter | – |
 
 Tests nach der Runde: Backend-Auswahl 3904 bestanden.
+
+## Runde 12
+
+Nach `6e2490489`. Reviewer AS–AV.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (b) „Print anyway“ speicherte eine Zuordnung ohne jedes Fach ([-1]); der Versand verwarf sie und ließ den Auftrag scheitern (Regression aus `6e3919264`) | echt, ernst, gefixt: Slots ohne neues Fach behalten das gespeicherte; nur bei verbundenem Drucker; vor der Prüfung des Versandanspruchs berechnet | `897ab598d` |
+| (d) Kopien eines „Any“-Auftrags meldeten eine Wartesituation ohne Filamentbezug (alle Drucker offline) je Kopie (älter, wie Upstream) | echt, ernst (Flut), gefixt: einmal pro Durchlauf | `e03658f66` |
+| (a) Vorgemerkter Auftrag zeigte „Filament laden“ weiter, obwohl geladen (gespeicherte Teilzuordnung statt der Zuordnung beim Start) | echt, ernst, gefixt | `5933a00ad` |
+| (d) Zweites ausgehendes Filament oder Farbwechsel auf ebenfalls fehlende Farbe: kein zweites „Out of Stock“ | gewollt („einmal pro Auftrag“, #3590, durch bestehenden Test abgesichert), nicht geändert | – |
+| (d) Später angelegte Kopie meldet Filamentwarten bzw. knappe Spule einmal erneut | gering (einmal pro Nutzeraktion), nicht gefixt | – |
+| (c) Launcher schließt vor der Antwort auf „Print anyway“: keine Rückmeldung; Slot-Hinweis nennt den Drucker unter der Drucker-Überschrift noch einmal | gering, nicht gefixt | – |
+
+Tests nach der Runde: siehe Runde 13.
