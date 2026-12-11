@@ -493,3 +493,19 @@ Tests nach der Runde: Backend-Auswahl 4525 bestanden.
 | (d) Upload länger als ein Durchlauf: der Durchlauf vergass alles Gemeldete des Auftrags, nach der Ablehnung kamen Out of Stock und „Job wartet“ erneut | schwer, gefixt | `bb2d9ae9e` |
 
 Tests nach der Runde: Backend-Auswahl 4631 bestanden, Frontend To-do 418 bestanden.
+
+## Runde 29
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)/(b) Ein zweiter Auftrag im Eintrag eines „Any“-Auftrags nahm dessen andere Drucker weg: kein „Print anyway“ mehr auf dem freien Drucker mit knapper Spule | schwer, gefixt: der Knopf wird dort mit Namen angeboten | `294c1b3d7` |
+| (a) Knapper Auftrag im Modell-Eintrag zeigt keinen Slot (Bild ohne seine Spule) | gering, mit dem nächsten Fund behoben | `71dffd74c` |
+| (b) Liste und Start-Route stimmen für die neue Form überein (Integrationstest) | nichts Ernstes | `294c1b3d7` |
+| (c) Knapper Auftrag hinter geschlossenem Eintrag: Eintrag und Bild nannten die knappe Spule nicht, die Zeile las sich wie eine Farbe zum Laden | schwer, gefixt | `71dffd74c` |
+| (c) Einzelner „Print anyway“ in einem Eintrag mit mehreren Aufträgen nennt den Auftrag nicht | gering, gefixt | `aa9b39cd2` |
+| (c) Titel eines gemischten Eintrags zählt die zu ersetzende Spule mit („Load 2 filaments“) | gering, nicht gefixt | – |
+| (d) Einziger Auftrag im Upload: der leere Durchlauf löschte die gemeldeten knappen Spulen, nach der Ablehnung kam die Meldung erneut | schwer, gefixt | `75883ef62` |
+| (d) „Printer idle: waiting for filament“ nach jedem abgelehnten Upload erneut (auch vor diesem Zweig) | schwer, gefixt: der Stillstand endet erst, wenn der Upload durch ist | `75883ef62` |
+| (d) Watchdog-Rückfall (Drucker startet nie) meldet höchstens zweimal erneut | gering, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 4643 bestanden, Frontend To-do 421 bestanden, tsc und eslint sauber.
