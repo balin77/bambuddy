@@ -635,3 +635,17 @@ Tests nach der Runde: Backend-Auswahl 5419 bestanden, Frontend (To-do, Queue, Ut
 | (d) Freigabe und Resume: keine doppelte und keine verlorene Meldung in allen Modi | nichts Ernstes, Test übernommen | `aa91e4b0d` |
 
 Tests nach der Runde: Backend-Auswahl 5445 bestanden, Frontend (To-do, Queue, Utils) 1627 bestanden, tsc, ESLint, `check:i18n` grün.
+
+## Runde 39
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Mit „Loaded filament first“ wartet ein gebundener Modell-Auftrag auf seinem Drucker auf Filament, ohne gestagt zu sein: Print anyway beim Start ohne Drucker galt nicht für diesen Drucker; schlug dessen letzter Druck vor dem nächsten Durchlauf fehl, druckte der Auftrag woanders ohne Filamentprüfung | schwer (enges Fenster von etwa einem Durchlauf), gefixt: Start bindet Print anyway auch bei einem Filament-Wartegrund an den Drucker | `6794151f2` |
+| (a) Nach Resume zeigte das erste Neuladen den Eintrag „Last print failed“ noch | gering, gefixt: Resume streicht den Drucker sofort aus der Notiz | `6794151f2` |
+| (b)+(c) Resume in der To-do-Liste holt auch übersprungene feste Aufträge zurück, die Meldung sagte nur „Gate cleared“ | gering, gefixt: Meldung nennt die zurückgeholten Aufträge wie die Queue-Seite | `de3ccf289` |
+| (c) Rückfrage nennt die zurückgeholten festen Aufträge nicht; übersprungene feste Aufträge haben keinen To-do-Eintrag | gering, nicht gefixt (Umfang von Option B: nur wartende Modell-Aufträge) | – |
+| (b) Modell-Resume beachtet inaktive Drucker nicht | gering, nicht gefixt (wie der Matcher) | – |
+| (b) Resume-Endpunkte: Bereich, Rechte und Wecken | nichts Ernstes, Test übernommen | `de3ccf289` |
+| (d) Meldungen nach Print anyway auf einem gehaltenen Modell-Auftrag, Rückgabe nach Upload-Ablehnung oder Fehldruck, Wecken durch Resume | nichts Ernstes, Test übernommen | `de3ccf289` |
+
+Tests nach der Runde: Backend-Auswahl 5467 bestanden, Frontend (To-do, Queue, Utils) 1630 bestanden, tsc, ESLint, `check:i18n` grün.
