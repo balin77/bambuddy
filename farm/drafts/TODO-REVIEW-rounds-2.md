@@ -329,3 +329,21 @@ Nach `74d7c9aac`. Reviewer BM–BP. Der Meldungs-Reviewer hat ganze Farmtage üb
 | (c) Frontend | nichts Ernstes; Test der Wartegründe übernommen | `a38438e81` |
 
 Tests nach der Runde: Backend-Auswahl 4221 bestanden.
+
+## Runde 18
+
+Nach `c9384a2e1`. Reviewer BQ–BT. Der Meldungs-Reviewer hat einen Farm-Simulator mit falscher Uhr gebaut (3 X1C, 2 P1S, ganze Tage, Neustart); er ist als Test übernommen.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (b) „Print anyway“ wurde dauerhaft abgelehnt, sobald ein anderer Auftrag mit übersprungener Prüfung auf dem Drucker lag, auch einer für morgen; die To-do-Liste bot den Knopf weiter an (Regression aus `4deced761`) | echt, ernst, gefixt: der Drucker gilt nur bis zum nächsten Durchlauf als vergeben, für den Auftrag, der eben dorthin geschickt wurde; Liste und Start sehen dasselbe | `73648a63a` |
+| (a) Forderung, die während eines Filamentwartens dazukommt (Drucker geht offline), wurde nie gemeldet (Regression aus `a38438e81`) | echt, ernst, gefixt | `73648a63a` |
+| (a) Gleiche Forderung, still durch die 10-Minuten-Sperre nach einer Phase „alle beschäftigt“, galt nicht als gemeldet; eine neue Forderung danach ging verloren (schon vorher so) | echt, ernst, gefixt | `73648a63a` |
+| (d) Flut: Untätiger Drucker ohne Farbe mit wackligem WLAN meldete bei jedem Durchlauf (Modus aus) | echt, ernst, gefixt: jede gemeldete Art behält ihre eigene Zeit | `2a8ab4a4d` |
+| (d) Modus „Loaded filament first“ an: Forderungen neben dem Filamentwarten (Drucker aus, Plattenwechsler leer) wurden nie gemeldet (schon auf `farm`) | echt, ernst, gefixt: was neben dem Filament verlangt wird, wird wie im anderen Modus gemeldet | `2a8ab4a4d` |
+| (b) Zweites „Print anyway“: erst Frage, dann Ablehnung; Text sagt nicht, warum | gering, nicht gefixt | – |
+| (b) Ungebundener „Any“-Auftrag mit übersprungener Prüfung wird nicht erkannt | gering, nicht gefixt | – |
+| (d) Modus aus, zwei Drucker abwechselnd: dieselben Forderungen alle 10 Minuten | entspricht der Entscheidung „nach 10 Minuten erneut“ | – |
+| (c) Frontend | nichts Ernstes; Test übernommen | `73648a63a` |
+
+Tests nach der Runde: Backend-Auswahl 4273 bestanden.
