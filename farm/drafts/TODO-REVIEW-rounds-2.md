@@ -407,3 +407,19 @@ Nach `7d8f6b49e`. Reviewer CG–CJ. Kein Rückschritt aus Runde 21 gefunden.
 | (d) Vorrang-Meldungen von Kopien (Bibliothek, Archiv, zwei Modelle) und verschiedenen Aufträgen; Neustart | nichts gefunden; Tests übernommen | `e0745f443` |
 
 Tests nach der Runde: Backend-Auswahl 4427 bestanden.
+
+## Runde 23
+
+Nach `d876b5648`. Reviewer CK–CN. Endpunkte und Frontend diesmal vor allem ausserhalb von „Print anyway“ geprüft (alle Aktionen mit Rechten und Druckerbereich, Launcher, Dialoge, i18n).
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Benutzer, der den frei gehaltenen Drucker nicht sieht, bekam für einen Auftrag mit Drucker-Alternativen trotzdem „Print anyway“ ohne Drucker; der Auftrag nahm den frei gehaltenen Drucker | echt, ernst (selten), gefixt: die Route prüft auch Drucker ausserhalb der Sicht, ohne sie zu nennen | `3f2e178a8` |
+| (a) Derselbe Knopf fehlte, wenn der Auftrag mit Vorrang vor ihm steht (dann ungefährlich) | gering, gefixt: die Reihenfolge zählt | `3f2e178a8` |
+| (d) „Filament Out of Stock“ eines „Any“-Auftrags wurde nach jedem Druck erneut gemeldet, solange anderswo ein Plattenwechsler leer war | echt, ernst, gefixt: vergessen erst, wenn der Auftrag gesendet wird | `67092446e` |
+| (d) „Filament Out of Stock“ eines festen Auftrags wurde bei jedem Ausschalten durch den Smart Plug erneut gemeldet („PLA Lava Red“ gegen „PLA (Lava Red)“) | echt, ernst, gefixt: beide Schreibweisen gelten als dieselbe | `67092446e` |
+| (d) Fester und „Any“-Auftrag melden denselben leeren Plattenwechsler im selben Durchlauf je einmal | gering, nicht gefixt | – |
+| (c) Fokus geht verloren, wenn sich das Panel nach dem letzten Eintrag selbst schliesst; kein Fokus-Fang im Panel; abgelehnte Plattenbestätigung zeigt den englischen Servertext (wie auf der Druckerkarte) | gering, nicht gefixt | – |
+| (b) Alle Aktionen mit Teilrechten und Druckerbereich | nichts gefunden; Test übernommen | `b738d0cea` |
+
+Tests nach der Runde: Backend-Auswahl 4503 bestanden, Frontend To-do 329 bestanden, tsc und eslint sauber.
