@@ -5262,12 +5262,13 @@ class PrintScheduler:
                                 _candidate_model_label(candidates) or item.target_model or "",
                                 filaments=out_of_stock_filaments,
                             )
-                        elif waiting_reason is None or self._names_told_shortage(item.id, waiting_reason):
-                            # Sent to a printer, or still naming the told filament
-                            # without the mark: it is in stock again. A reason
-                            # that no longer names it is no end of the shortage:
-                            # the printer that lacks it may print or be left out
-                            # beside another printer's request.
+                        elif waiting_reason and self._names_told_shortage(item.id, waiting_reason):
+                            # Still naming the told filament without the mark: it
+                            # is in stock again. A reason that no longer names it
+                            # is no end of the shortage: the printer that lacks it
+                            # may print or be left out beside another printer's
+                            # request. A match is none either (an upload may be
+                            # refused); a job sent leaves pending and is pruned.
                             self._out_of_stock_notified.pop(item.id, None)
 
                     if filament_wait and has_priority:
