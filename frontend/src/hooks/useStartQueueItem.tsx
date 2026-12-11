@@ -8,7 +8,9 @@ import { QUEUE_TODO_KEY } from './useQueueTodo';
 
 type Deficit = {
   slot_id: number;
-  required_grams: number;
+  // A slot named as the "To do" list names it ("A2", "A2 + A3"), in place of the file's slot.
+  slot_label?: string | null;
+  required_grams: number | null;
   remaining_grams: number | null;
   filament_type?: string | null;
   printer_name?: string | null;
@@ -79,8 +81,8 @@ export function useStartQueueItem(overlayZIndex?: string) {
     deficit
       .map((d) => {
         const line = t('queue.filamentShort.lineItem', {
-          slot: d.slot_id,
-          required: Math.round(d.required_grams),
+          slot: d.slot_label || d.slot_id,
+          required: d.required_grams == null ? t('queue.filamentShort.unknown') : Math.round(d.required_grams),
           remaining: d.remaining_grams == null ? t('queue.filamentShort.unknown') : Math.round(d.remaining_grams),
         });
         // An "any model" job lists each printer of the model (#3659).

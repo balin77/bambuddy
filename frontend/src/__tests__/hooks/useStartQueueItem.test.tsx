@@ -123,4 +123,25 @@ describe('useStartQueueItem', () => {
     expect(await screen.findByText(/PETG Red/)).toBeInTheDocument();
     expect(screen.getByText(/Slot 2: needs 505 g, 196 g remaining/)).toBeInTheDocument();
   });
+
+  it('names a held short spool by its slot label', async () => {
+    server.use(
+      http.post('/api/v1/queue/14/start', () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: 'insufficient_filament',
+              deficit: [
+                { slot_id: 0, slot_label: 'A2 + A3', required_grams: 40, remaining_grams: 25, printer_name: 'X1C-1' },
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderStarter();
+    fireEvent.click(screen.getByRole('button', { name: 'start' }));
+    expect(await screen.findByText(/X1C-1: Slot A2 \+ A3: needs 40 g, 25 g remaining/)).toBeInTheDocument();
+  });
 });

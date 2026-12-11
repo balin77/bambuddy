@@ -3838,21 +3838,29 @@ async def _held_short_rows(db: AsyncSession, item_id: int, printer_scope: Printe
             await db.execute(select(Printer).where(Printer.id.in_({hold.printer_id for hold in visible})))
         ).scalars()
     }
+    from backend.app.services.print_scheduler import _ams_slot_label
+    from backend.app.services.printer_manager import printer_manager, printer_tray_layout
+
     rows: list[dict] = []
     for hold in visible:
+        layout = printer_tray_layout(hold.printer_id, printer_manager)
         for f in hold.filaments:
-            for tray in f.short_trays or (None,):
-                rows.append(
-                    {
-                        "slot_id": (tray.ams_id * 4 + tray.tray_id + 1) if tray and tray.ams_id < 128 else 0,
-                        "ams_id": tray.ams_id if tray else None,
-                        "tray_id": tray.tray_id if tray else None,
-                        "filament_type": f.type,
-                        "required_grams": f.required_grams or 0.0,
-                        "remaining_grams": tray.remaining_grams if tray else None,
-                        "printer_name": names.get(hold.printer_id, ""),
-                    }
-                )
+            # Named as the "To do" list names it ("A2", "A2 + A3" for a pooled
+            # spool): not the file's filament slot the other rows count by.
+            trays = f.short_trays
+            grams = [t.remaining_grams for t in trays]
+            rows.append(
+                {
+                    "slot_id": 0,
+                    "slot_label": " + ".join(_ams_slot_label(t.ams_id, t.tray_id, layout) for t in trays) or None,
+                    "ams_id": trays[0].ams_id if len(trays) == 1 else None,
+                    "tray_id": trays[0].tray_id if len(trays) == 1 else None,
+                    "filament_type": f.type,
+                    "required_grams": f.required_grams,
+                    "remaining_grams": sum(grams) if grams and None not in grams else None,
+                    "printer_name": names.get(hold.printer_id, ""),
+                }
+            )
     return rows
 
 
