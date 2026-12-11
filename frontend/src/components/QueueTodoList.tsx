@@ -158,7 +158,8 @@ function prepareLines(group: QueueTodoGroup): QueueTodoPrepare[] {
   return (group.prepare ?? []).filter((line) => line.filaments.some((f) => filamentName(f) !== ''));
 }
 
-// A filament as a chip: its colour dot and its name, as an entry lists it.
+// A filament as a chip: its colour dot and its name, as an entry lists it; a
+// short spool says so, it is not a filament to load.
 function FilamentChip({ filament }: { filament: QueueTodoFilament }) {
   const { t } = useTranslation();
   return (
@@ -172,7 +173,11 @@ function FilamentChip({ filament }: { filament: QueueTodoFilament }) {
           style={{ backgroundColor: filament.color }}
         />
       )}
-      <span className="break-words">{filamentText(t, filament)}</span>
+      <span className="break-words">
+        {filament.short
+          ? t('queueTodo.short.plain', { filament: filamentText(t, filament) })
+          : filamentText(t, filament)}
+      </span>
     </span>
   );
 }

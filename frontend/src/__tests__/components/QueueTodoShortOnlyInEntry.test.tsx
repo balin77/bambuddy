@@ -44,7 +44,7 @@ describe('short-only job listed in a closed load entry', () => {
   it('closed bundle: Print anyway names J3 in an entry that lists J1 and J3', () => {
     render(<QueueTodoList todo={all.closed123} />);
     const entry = screen.getByTestId('todo-entry-load_filament');
-    expect(within(entry).getAllByTestId('todo-entry-job').map((li) => li.textContent)).toEqual(['jobPLA Orange'.replace('job', 'job1'), 'job3PLA Red']);
+    expect(within(entry).getAllByTestId('todo-entry-job').map((li) => li.textContent)).toEqual(['job1PLA Orange', 'job3Not enough PLA Red']);
     const buttons = within(entry).getAllByTestId('todo-print-anyway');
     expect(buttons.length).toBe(1);
     expect(buttons[0].getAttribute('aria-label')).toContain('job3');
