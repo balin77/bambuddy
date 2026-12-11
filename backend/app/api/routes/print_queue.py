@@ -3818,6 +3818,10 @@ async def _ensure_model_job_can_take(db: AsyncSession, item: PrintQueueItem, pri
     candidates = await _scheduler._printers_for_model(db, item.target_model, item.target_location, creator_scope)
     if all(printer.id != printer_id for printer in candidates):
         raise HTTPException(400, "This printer cannot take the job")
+    # "Only if the previous print succeeded" is about the printer the job lands
+    # on: bound to one whose last print failed, the next pass would skip it.
+    if item.require_previous_success and not await _scheduler._check_previous_success(db, item, printer_id=printer_id):
+        raise HTTPException(409, "The last print on this printer failed: resume the printer first")
 
 
 async def _held_short_rows(db: AsyncSession, item_id: int, printer_scope: PrinterScope) -> list[dict]:
