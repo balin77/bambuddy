@@ -283,3 +283,17 @@ Nach `dbc06c7ef`. Reviewer BA–BD.
 | (d) Nach Bearbeiten neue fehlende Farbe ohne neue Start-Meldung | gering, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 3946 bestanden.
+
+## Runde 15
+
+Nach `c108c2b20`. Reviewer BE–BH.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)/(d) „Any“-Auftrag: Seit `8e27b2374` meldete jede Änderung der Druckernamen im Grund erneut „Job wartet“ (Drucker kommen einer nach dem anderen beschäftigt zurück, Filamentwarten neu formuliert, Grund mit zwei Modellen bei jedem Durchlauf) | echt, ernst (Meldungsflut), gefixt: neu nur, wenn eine neue Art von Forderung dazukommt (ohne Druckernamen); Filamentwarten → Filamentwarten bleibt still wie vorher | `42d7b6701` |
+| (a)/(b) Start mit Drucker behielt bei einem Drucker mit Düsenwechsler (H2C) die gespeicherte Düsenzuordnung; der Scheduler verwirft sie | gering, eindeutig, gefixt wie im Scheduler | `e6d525de2` |
+| (b) Endpunkte: abgelehnter Start verändert nichts, Frage auf frischer Zuordnung, Zusammenführung in allen Längen richtig | nichts Ernstes | – |
+| (c) Frontend: Startdialog, Überschrift mit einem Drucker, Print anyway, i18n | nichts Ernstes | – |
+| (c) Launcher ausgeblendet, wenn nur Prepare-Zeilen da sind (nicht im Zähler, #3640) | gewollt | – |
+
+Tests nach der Runde: Backend-Auswahl 4071 bestanden, Start-/Anyway-/Meldungstests danach 1156 bestanden.
