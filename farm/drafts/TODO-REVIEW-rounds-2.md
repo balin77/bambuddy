@@ -361,4 +361,4 @@ Nach `0d5fd0eeb`. Reviewer BU–BX.
 | (b) Liste und Start können sich einen Durchlauf lang uneinig sein (Drucker für einen anderen Auftrag freigehalten) | gering, nicht gefixt | – |
 | (c) Frontend: tsc, eslint, i18n, 845 Tests grün | nichts gefunden | – |
 
-Tests nach der Runde: Backend-Auswahl 4295 passed.
+Tests nach der Runde: Backend-Auswahl 4295 bestanden.
