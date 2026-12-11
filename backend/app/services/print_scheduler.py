@@ -4900,6 +4900,8 @@ class PrintScheduler:
                     wakeable_candidates: list[_ModelCandidate] = []
                     # Printers passed over because their last print failed.
                     gate_blocked: set[int] = set()
+                    # Of those, the ones switched off: not "free".
+                    gate_offline: set[int] = set()
                     # What each printer lacks for this job, from the matcher's
                     # filament waits: printer id -> (model, filaments) (#3615).
                     model_holds: dict[int, tuple[str | None, list[TodoFilament]]] = {}
@@ -4958,20 +4960,23 @@ class PrintScheduler:
                             self._resolve_variant(item, candidate)
                             return await self._short_filaments_on(db, item, pid)
 
-                        # "Only if the previous print succeeded": a free printer
-                        # whose last print failed is passed over before the
-                        # matcher, so it is not held for filament either.
+                        # "Only if the previous print succeeded": a printer that
+                        # is not printing and whose last print failed is passed
+                        # over before the matcher, so it is not held for
+                        # filament either; nor is a switched-off one, which
+                        # needs the user's Resume before anything else.
                         if item.require_previous_success:
                             for model_printer in await self._printers_for_model(
                                 db, candidate.target_model, item.target_location, item_scope
                             ):
+                                connected = printer_manager.is_connected(model_printer.id)
                                 if (
                                     model_printer.id not in gate_blocked
                                     and model_printer.id not in busy_printers
-                                    and printer_manager.is_connected(model_printer.id)
-                                    # Free: not printing, whatever else holds it back.
+                                    # Not printing, whatever else holds it back.
                                     and (
-                                        model_printer.id in interlocked.keys() | drying_held
+                                        not connected
+                                        or model_printer.id in interlocked.keys() | drying_held
                                         or self._is_printer_idle(
                                             model_printer.id, require_plate_clear, ignore_plate_clear=True
                                         )
@@ -4979,6 +4984,8 @@ class PrintScheduler:
                                     and not await self._check_previous_success(db, item, printer_id=model_printer.id)
                                 ):
                                     gate_blocked.add(model_printer.id)
+                                    if not connected:
+                                        gate_offline.add(model_printer.id)
 
                         while True:
                             call_holds: dict[int, list[TodoFilament]] = {}
@@ -5082,6 +5089,7 @@ class PrintScheduler:
                     if (
                         printer_id is None
                         and gate_blocked
+                        and not gate_offline
                         and len(per_model_reasons) == 1
                         and _only_failed_or_busy(per_model_reasons[0][1])
                     ):

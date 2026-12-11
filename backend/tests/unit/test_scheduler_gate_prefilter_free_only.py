@@ -1,7 +1,8 @@
 """Only free printers are passed over for a failed last print before the matcher.
 
-A switched-off printer stays "Offline", one printing outside the queue stays
-"Busy": neither reads "The last print failed on every free matching printer".
+A switched-off printer is named for its failed print but is not free, and one
+printing outside the queue stays "Busy": neither reads "The last print failed
+on every free matching printer".
 """
 
 from datetime import datetime, timezone
@@ -39,7 +40,9 @@ async def test_offline_failed_printer_is_not_called_free(ctx):
 
     reason = (await _get(ctx, item_id)).waiting_reason or ""
     assert reason != MODEL_GATE_WAIT_REASON, reason
-    assert "X1C-2" in reason and "Offline" in reason, reason
+    # Switched off, it is not free: named for its failed print, which the
+    # user resumes first, without a filament wait or an Offline ask.
+    assert "Last print failed: X1C-2" in reason, reason
 
 
 @pytest.mark.asyncio
