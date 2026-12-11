@@ -3555,6 +3555,10 @@ async def resume_queue_after_failure(
         skipped_item.completed_at = None
 
     await db.commit()
+    # The jobs it held back start, and the To do entry goes, without waiting for the next pass.
+    from backend.app.services.print_scheduler import scheduler
+
+    scheduler.wake()
 
     logger.info(
         "Resume after failure on printer %s: acknowledged %d failure(s), restored %d skipped item(s)",
@@ -3595,6 +3599,7 @@ async def resume_model_queue_after_failure(
             failed_item.gate_acknowledged = True
             acknowledged += 1
         await db.commit()
+        scheduler.wake()
 
     logger.info(
         "Resume after failure for model %s: acknowledged %d failure(s) on %d printer(s)",
