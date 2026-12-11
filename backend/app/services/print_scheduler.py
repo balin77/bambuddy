@@ -3898,14 +3898,10 @@ class PrintScheduler:
                 await self._check_auto_drying(db, [], inflight_printers)
                 await self._check_filament_low(db)
                 await self._check_stock_forecast(db)
-                self._filament_wait_notified.clear()
-                self._waiting_notified.clear()
-                self._waiting_told_kinds.clear()
+                # A job whose upload is still in flight keeps what it was told.
+                self._forget_left_jobs(set(self._inflight))
                 # A job sent with "Print anyway" before this pass is gone.
                 self._sent_anyway = {pid: sent for pid, sent in self._sent_anyway.items() if sent[1] >= pass_count}
-                self._quiet_reason.clear()
-                self._told_asks.clear()
-                self._out_of_stock_notified.clear()
                 # Nothing waits, so no printer stands idle for it (#3725).
                 self._idle_watch.clear()
                 await self._idle_watch.save_if_changed(db)
@@ -3916,30 +3912,10 @@ class PrintScheduler:
                 len(items),
                 [(i.id, i.printer_id, i.archive_id, i.library_file_id) for i in items],
             )
-            # Forget jobs that left the queue since they were last checked.
-            pending_ids = {i.id for i in items}
-            self._short_hold_checked_at = {
-                item_id: at for item_id, at in self._short_hold_checked_at.items() if item_id in pending_ids
-            }
-            self._filament_wait_notified = {
-                item_id: state for item_id, state in self._filament_wait_notified.items() if item_id in pending_ids
-            }
-            self._waiting_notified = {
-                item_id: reason for item_id, reason in self._waiting_notified.items() if item_id in pending_ids
-            }
-            self._waiting_told_kinds = {
-                item_id: kinds for item_id, kinds in self._waiting_told_kinds.items() if item_id in pending_ids
-            }
-            self._quiet_reason = {
-                item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
-            }
-            self._told_asks = {item_id: asks for item_id, asks in self._told_asks.items() if item_id in pending_ids}
-            # Same for the out-of-stock events, so a job that was dispatched or
-            # cancelled is told afresh should its shortage come back (#3649).
-            self._out_of_stock_notified = {
-                item_id: shortage for item_id, shortage in self._out_of_stock_notified.items() if item_id in pending_ids
-            }
-            self._idle_watch.prune_short(pending_ids)
+            # Forget jobs that left the queue since they were last checked. A job
+            # whose upload is still in flight has not: a refusal hands it back.
+            pending_ids = {i.id for i in items} | set(self._inflight)
+            self._forget_left_jobs(pending_ids)
 
             # Seed busy_printers with printers that already have an item in 'printing'
             # status. _is_printer_idle() alone is not sufficient as a dispatch gate —
@@ -12681,6 +12657,31 @@ class PrintScheduler:
                 text = f"{text}{_NO_STOCK_SUFFIX}"
             parts.append(text)
         return ", ".join(parts), out_of_stock
+
+    def _forget_left_jobs(self, pending_ids: set[int]) -> None:
+        """Drop what was told of jobs that are no longer pending."""
+        self._short_hold_checked_at = {
+            item_id: at for item_id, at in self._short_hold_checked_at.items() if item_id in pending_ids
+        }
+        self._filament_wait_notified = {
+            item_id: state for item_id, state in self._filament_wait_notified.items() if item_id in pending_ids
+        }
+        self._waiting_notified = {
+            item_id: reason for item_id, reason in self._waiting_notified.items() if item_id in pending_ids
+        }
+        self._waiting_told_kinds = {
+            item_id: kinds for item_id, kinds in self._waiting_told_kinds.items() if item_id in pending_ids
+        }
+        self._quiet_reason = {
+            item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
+        }
+        self._told_asks = {item_id: asks for item_id, asks in self._told_asks.items() if item_id in pending_ids}
+        # Same for the out-of-stock events, so a job that was dispatched or
+        # cancelled is told afresh should its shortage come back (#3649).
+        self._out_of_stock_notified = {
+            item_id: shortage for item_id, shortage in self._out_of_stock_notified.items() if item_id in pending_ids
+        }
+        self._idle_watch.prune_short(pending_ids)
 
     def _names_told_shortage(self, item_id: int, reason: str) -> bool:
         """Whether ``reason`` names a filament told out of stock for the job (#3590)."""
