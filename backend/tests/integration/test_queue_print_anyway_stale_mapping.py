@@ -1,10 +1,9 @@
-"""Review AO: Print anyway on a pinned job whose stored mapping no longer fits.
+"""Print anyway on a pinned job whose stored mapping no longer fits.
 
-Start and the busy hold now read the short spool on the mapping dispatch would
-start with (196458699, e3a7bf628). But Print anyway sets skip_filament_check,
-and `_ensure_ams_mapping` then returns before its fit check: the stale stored
-mapping (tray 0, now PETG) is what goes to the printer, not the mapping the
-person was shown and acknowledged (tray 1, the job's PLA).
+Start reads the short spool on the mapping dispatch would start with. Print
+anyway sets skip_filament_check, and `_ensure_ams_mapping` then keeps a stored
+mapping without its fit check, so Start stores the mapping the person was
+asked about (the job's PLA in tray 1), not the stale one (tray 0, now PETG).
 """
 
 from __future__ import annotations

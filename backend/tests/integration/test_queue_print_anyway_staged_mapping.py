@@ -1,11 +1,8 @@
-"""Review AP: Print anyway answered on the dispatch mapping keeps the stale stored one.
+"""Print anyway on a staged pinned job releases it on the mapping it was asked about.
 
-A staged pinned job stored mapping [1]; tray 1 now holds PETG (conflict), so
-dispatch would match again and use tray 3 (PLA). Tray 3 is short too. Start
-asks the short spool on [3] (since d675c8ead/e3a7bf628) and the user answers
-Print anyway for tray 3. skip_filament_check then makes _ensure_ams_mapping
-keep the stored [1] unchecked, so slot 1 prints PETG from tray 1: the job goes
-out on a mapping nobody was asked about.
+The stored mapping [1] no longer fits (tray 1 now holds PETG), so dispatch
+would match again and use tray 3 (PLA), which is short too. Start asks about
+tray 3; its Print anyway stores [3], which dispatch then keeps.
 """
 
 from __future__ import annotations

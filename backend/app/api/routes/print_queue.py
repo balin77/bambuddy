@@ -3923,7 +3923,15 @@ async def start_queue_item(
             # was printing or waits for its plate) is worked out, not stored.
             remapped = await _scheduler.remapped_job_filament_deficit(db, item)
             if remapped is None:
-                deficit_rows = [d.to_dict() for d in await compute_deficit_for_queue_item(db, item)]
+                # Raised only by a broken file or spool record: the missing
+                # filament is still asked, and dispatch checks again.
+                try:
+                    deficit_rows = [d.to_dict() for d in await compute_deficit_for_queue_item(db, item)]
+                except Exception:
+                    if not missing:
+                        raise
+                    logger.exception("Queue item %s: filament check before start failed", item_id)
+                    deficit_rows = []
             else:
                 deficit_rows = [d.to_dict() for d in remapped]
         # Print anyway answers both questions at once (skip_filament_check), so
@@ -3972,6 +3980,15 @@ async def start_queue_item(
     # "scheduler re-blocked on same deficit" forever.
     if skip_filament_check:
         item.skip_filament_check = True
+        # The question was asked on the mapping dispatch would start with; the
+        # skip makes dispatch keep the stored one, so store the one asked about.
+        release_on = item.printer_id
+        if release_on is not None:
+            from backend.app.services.print_scheduler import scheduler as _scheduler
+
+            remapped = await _scheduler.mapping_for_print_anyway(db, item, release_on)
+            if remapped is not None:
+                item.ams_mapping = json.dumps(remapped)
     # Credit the clicker as the item's owner when no prior owner is set —
     # VP-uploaded queue items arrive over FTP unattributed, so without this
     # the print log's User column stays blank even when auth is on

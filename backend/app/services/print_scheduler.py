@@ -12179,6 +12179,30 @@ class PrintScheduler:
         """
         return await self.remapped_job_filament_deficit(db, item, any_mapping=True) or []
 
+    async def mapping_for_print_anyway(self, db: AsyncSession, item: PrintQueueItem, printer_id: int) -> list | None:
+        """The mapping to store when "Print anyway" releases a pinned job, None to keep its own.
+
+        Print anyway keeps a resolved stored mapping unchecked at dispatch
+        (``_ensure_ams_mapping``), but the question was asked on the mapping
+        dispatch would start with: when the stored one no longer fits the
+        printer that is a different one, and it is what the user agreed to.
+        """
+        try:
+            stored = json.loads(item.ams_mapping) if item.ams_mapping else None
+        except (json.JSONDecodeError, TypeError):
+            return None
+        if not isinstance(stored, list) or not stored or _mapping_is_all_unresolved(stored):
+            return None
+        self._filament_req_memo.clear()
+        try:
+            planned = await self._planned_mapping(db, item, printer_id, quiet=True)
+        except Exception as e:
+            logger.warning("Queue item %s: mapping for Print anyway not read: %s", item.id, e)
+            return None
+        if not planned or planned == stored:
+            return None
+        return planned
+
     async def remapped_job_filament_deficit(
         self, db: AsyncSession, item: PrintQueueItem, *, any_mapping: bool = False
     ) -> list[FilamentDeficit] | None:
