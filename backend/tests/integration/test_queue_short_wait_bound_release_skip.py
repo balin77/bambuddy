@@ -52,3 +52,17 @@ async def test_printer_resume_drops_the_last_print_failed_entry_at_once(async_cl
         assert all(e["kind"] != "previous_failed" for e in _only_entries(body))
     finally:
         scheduler._gate_failed = {}
+
+
+async def test_model_resume_drops_the_last_print_failed_entries_at_once(async_client, printer_factory, make_item):
+    a = await printer_factory(name="X1C-A", model="X1C")
+    b = await printer_factory(name="X1C-B", model="X1C")
+    held = await make_item(None, name="Held", target_model="X1C")
+    scheduler._gate_failed = {a.id: {held.id}, b.id: {held.id}}
+    try:
+        r = await async_client.post("/api/v1/queue/model/X1C/resume")
+        assert r.status_code == 200, r.text
+        body = (await async_client.get(URL)).json()
+        assert all(e["kind"] != "previous_failed" for e in _only_entries(body))
+    finally:
+        scheduler._gate_failed = {}

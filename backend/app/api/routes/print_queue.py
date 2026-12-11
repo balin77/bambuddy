@@ -3600,6 +3600,8 @@ async def resume_model_queue_after_failure(
             failed_item.gate_acknowledged = True
             acknowledged += 1
         await db.commit()
+        for pid in printer_ids:
+            scheduler.forget_gate_failed(pid)
         scheduler.wake()
 
     logger.info(

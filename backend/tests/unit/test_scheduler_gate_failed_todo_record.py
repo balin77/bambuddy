@@ -109,3 +109,25 @@ async def test_forget_job_drops_it_from_the_note_at_once(ctx):
     scheduler.forget_job(item_id)
 
     assert scheduler.gate_failed_snapshot() == {}
+
+
+@pytest.mark.asyncio
+async def test_a_resume_during_a_pass_is_not_undone_by_that_pass(ctx):
+    """The pass read the failed print before Resume committed: its note for that printer is stale."""
+    await _mode(ctx, on=True)
+    await _fail_last_print(ctx, 2)
+    await _add_item(ctx, require_previous_success=True)
+    scheduler = PrintScheduler()
+    resumed = False
+
+    async def resume_meanwhile(*_args, **_kwargs):
+        nonlocal resumed
+        if not resumed:
+            resumed = True
+            scheduler.forget_gate_failed(2)
+        return [PLA]
+
+    with patch.object(scheduler, "_short_filaments_on", AsyncMock(side_effect=resume_meanwhile)):
+        await _run(ctx, scheduler, short={1, 3})
+
+    assert scheduler.gate_failed_snapshot() == {}

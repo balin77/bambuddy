@@ -2046,6 +2046,8 @@ class PrintScheduler:
         # the holds.
         self._gate_failed: dict[int, set[int]] = {}
         self._pass_gate_failed: dict[int, set[int]] | None = None
+        # Printers resumed while a pass ran: what that pass noted for them is stale.
+        self._gate_resumed: set[int] = set()
         # The unmatched filaments ``_unmatched_on`` found, by (item, printer), for the matcher (#3615).
         self._unmatched_todo_memo: dict[tuple, list[TodoFilament]] = {}
         # The same requirements as found, the data behind a notification's filaments (#3641).
@@ -2625,6 +2627,7 @@ class PrintScheduler:
         self._gate_failed.pop(printer_id, None)
         if self._pass_gate_failed is not None:
             self._pass_gate_failed.pop(printer_id, None)
+            self._gate_resumed.add(printer_id)
 
     def power_on_failed_printers(self) -> set[int]:
         """Printers a power-on failed on: pinned jobs this pass, model wakes while cooling off (#2786, #3615).
@@ -3790,7 +3793,10 @@ class PrintScheduler:
             self._slot_hints = slot_hints
             self._prepare = prepare
             self._power_failed_pinned = power_failed
-            self._gate_failed = {pid: items for pid, items in gate_failed.items() if items}
+            self._gate_failed = {
+                pid: items for pid, items in gate_failed.items() if items and pid not in self._gate_resumed
+            }
+            self._gate_resumed.clear()
             if not failed:
                 self._rebuild_tried &= self._rebuild_seen
                 self._carry_checked = {
