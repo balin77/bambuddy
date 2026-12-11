@@ -606,3 +606,17 @@ Tests nach der Runde: Backend-Auswahl 5271 bestanden, Frontend 1627 bestanden.
 | (d) Freigegebener Auftrag: eine Zuweisungsmeldung, keine Wartemeldung; Drucker an/aus: eine Meldung | nichts Ernstes, Tests übernommen | `15cd7c210` |
 
 Tests nach der Runde: Backend-Auswahl 5405 bestanden.
+
+## Runde 37
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (b) Rückgabe an das Modell löschte „Auf manuellen Start warten“, das der Nutzer gesetzt hatte: Auftrag druckte ohne Start auf einem anderen Drucker | schwer, gefixt: nur ein Halt des Schedulers für eine Spule dort endet mit dem Drucker | `6d9eabdd0` |
+| (a) Rückgabe verwarf Print anyway und die Düsenzuordnung (nicht Rack-Modelle) | gering, gefixt: bleiben, wie bei der Rückgabe nach abgelehntem Upload; Print anyway auf den gestagten Drucker (knappe Spule dort) geht weiter mit dem Drucker | `6d9eabdd0` |
+| (c)+(d) Zwangsfarbe nur auf einem Drucker mit fehlgeschlagenem letztem Druck: Grund und Meldung „No matching material/color“ ohne „Last print failed“, der Nutzer soll Farbe woanders laden | schwer, gefixt: Grund nennt „Last print failed: …“ | `a0ffab700` |
+| (c) Bekannter geringer Fund: `model_job_filament_deficit` nennt die knappe Spule eines fehlgeschlagenen Druckers | gering, nicht gefixt | – |
+| (d) Freigegebener, für eine Farbe gestagter Auftrag meldet die Farbe einmal erneut (Modus aus) | gering, nicht gefixt (seltene Folge) | – |
+| (d) Freigegebener Auftrag wartet einen Durchlauf; `forget_job` weckt den Scheduler | gering, nicht gefixt | – |
+| Entscheidung des Nutzers (Option B) zu Runde 36 (c): neuer To-do-Eintrag „Last print failed“ je Drucker mit Resume | gebaut | `b45f8fa70` |
+
+Tests nach der Runde: Backend-Auswahl 5419 bestanden, Frontend (To-do, Queue, Utils) 1625 bestanden, tsc, ESLint, `check:i18n` grün.
