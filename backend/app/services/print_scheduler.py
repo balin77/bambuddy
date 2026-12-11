@@ -2333,6 +2333,8 @@ class PrintScheduler:
         self._waiting_notified: dict[int, tuple[str, float]] = {}
         # The kinds of request that notice made (`_wait_ask_kinds`).
         self._waiting_told_kinds: dict[int, dict[str, float]] = {}
+        # What each of its notices asked for (`_what_wait_asks`), and when.
+        self._waiting_told_asks: dict[int, dict[str, float]] = {}
         # Model jobs the user bound to a printer at start ("Print anyway" there),
         # by printer (`note_bound_at_start`, `_release_model_assignment`).
         self._bound_at_start: dict[int, int] = {}
@@ -5147,7 +5149,7 @@ class PrintScheduler:
                                     self._unmatched_key(item, pid), []
                                 ),
                                 wake_fits_out=wake_fits_for_job,
-                                about_to_print=dispatching_printers | claimed_printers,
+                                about_to_print=dispatching_printers | claimed_printers | reserved_printers,
                             )
                             # "Only if the previous print succeeded" is about the
                             # printer the job lands on: one whose last print failed
@@ -5365,6 +5367,7 @@ class PrintScheduler:
                             self._waiting_notified[item.id] = (_what_wait_asks(asked), now)
                             told_kinds = self._waiting_told_kinds.setdefault(item.id, {})
                             told_kinds.update(dict.fromkeys(_wait_ask_kinds(asked), now))
+                            self._waiting_told_asks.setdefault(item.id, {})[_what_wait_asks(asked)] = now
                             self._told_asks.setdefault(item.id, set()).add(waiting_reason)
                             # Copies of a job waiting for the same thing: told once a pass.
                             # Without the countdown, which differs between copies queued apart.
@@ -6638,8 +6641,8 @@ class PrintScheduler:
             exclude_ids: Printer IDs to exclude (already busy)
             about_to_print: Excluded printers that are printing or about to (claimed
                             in this pass, in their post-dispatch hold window, upload in
-                            flight). Their state may still read idle, but a colour is
-                            never named for them to load.
+                            flight, kept free for a job waiting for filament). Their state
+                            may still read idle, but a colour is never named for them to load.
             required_filament_types: Optional list of filament types needed (e.g., ["PLA", "PETG"])
                                      If provided, only printers with all required types loaded will match.
             target_location: Optional location filter. If provided, only printers in this location are considered.
@@ -7221,12 +7224,19 @@ class PrintScheduler:
         Something else than it last asked for is. The same ask is, once
         ``WAITING_RETELL_SECONDS`` have passed since it was told: printers that
         take turns standing idle repeat it every few minutes, while a printer
-        that drops off again an hour later is worth saying again.
+        that drops off again an hour later is worth saying again. Nor is an ask
+        told before the last one while that one is recent: two printers lacking
+        different things that take turns standing idle ask for each in turn.
         """
         told = self._waiting_notified.get(item_id)
-        if told is None or told[0] != _what_wait_asks(waiting_reason):
+        if told is None:
             return True
-        return time.monotonic() - told[1] >= WAITING_RETELL_SECONDS
+        now = time.monotonic()
+        asks = _what_wait_asks(waiting_reason)
+        if told[0] != asks:
+            told_at = self._waiting_told_asks.get(item_id, {}).get(asks)
+            return told_at is None or now - told_at >= WAITING_RETELL_SECONDS
+        return now - told[1] >= WAITING_RETELL_SECONDS
 
     @staticmethod
     def _is_busy_only(waiting_reason: str) -> bool:
@@ -12929,6 +12939,9 @@ class PrintScheduler:
         }
         self._waiting_told_kinds = {
             item_id: kinds for item_id, kinds in self._waiting_told_kinds.items() if item_id in pending_ids
+        }
+        self._waiting_told_asks = {
+            item_id: asks for item_id, asks in self._waiting_told_asks.items() if item_id in pending_ids
         }
         self._quiet_reason = {
             item_id: reason for item_id, reason in self._quiet_reason.items() if item_id in pending_ids
