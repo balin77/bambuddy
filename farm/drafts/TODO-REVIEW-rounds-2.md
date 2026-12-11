@@ -223,3 +223,19 @@ Nach `6df6d02d7`. Reviewer AK–AN.
 | (d) Druck außerhalb von Bambuddy hebt die Plattensperre nicht auf | gering, älter, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 3901 bestanden (mit `test_print_queue_api.py`), Frontend (Hooks, To do, Queue, Utils) 116 Dateien, 1794 Tests bestanden.
+
+## Runde 11
+
+Nach `7a734fd51`. Reviewer AO–AR.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)/(b) „Print anyway“ druckte mit der alten gespeicherten Zuordnung, nicht mit der, nach der gefragt wurde (der Versand prüft sie mit Skip nicht mehr); ein Slot konnte aus einem Fach mit anderem Filament drucken (AO und AP unabhängig) | echt, ernst, gefixt: „Print anyway“ speichert die gefragte Zuordnung | `6e3919264` |
+| (d) Fester Auftrag: zweiter Papierkorb in derselben Plattenwartezeit nicht gemeldet | echt, ernst, gefixt | `f439b7baa` |
+| (c) Fehler beim Lesen der gespeicherten Zuordnung verdeckte die Frage nach fehlendem Filament (500) | gering, gefixt | `6e3919264` |
+| (b) Vorgemerkter Auftrag wird schon während des Drucks gefragt | gering, nicht gefixt | – |
+| (b) Modell-Auftrag mit gespeicherter Zuordnung beim Binden; gebundener Drucker ohne einen Typ: knappe Spule nicht genannt (Wettlauf) | gering, nicht gefixt | – |
+| (c) Kombinierter Dialog: zweimal „Print anyway“ im Text | gering, nur Text | – |
+| (d) Plattenmeldung nach Löschen/Verschieben des meldenden Auftrags; Kopien einer Papierkorb-Datei | gering, älter | – |
+
+Tests nach der Runde: Backend-Auswahl 3904 bestanden.
