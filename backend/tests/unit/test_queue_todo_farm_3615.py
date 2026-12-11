@@ -279,7 +279,7 @@ class TestMatcherShortRecords:
     async def test_every_short_printer_has_its_filaments(self, ctx):
         (printer_id, reason), holds = await self._find(ctx, PrintScheduler(), {1, 2, 3})
         assert printer_id is None
-        assert reason.startswith("Waiting for filament: X1C-1 (needs more filament)")
+        assert reason.startswith("Not enough PETG Slate on X1C-1 | ")
         assert holds == {pid: [TodoFilament("PETG", "#112233", "Slate")] for pid in (1, 2, 3)}
 
     @pytest.mark.asyncio

@@ -1466,6 +1466,14 @@ export default {
       priorityIn: 'prioridad en {{hours}} h',
       hasPriority: 'tiene prioridad',
       sourceTrashed: "El archivo de origen está en la papelera de la biblioteca: restáuralo o elimina el trabajo",
+      short: {
+        plain: "No hay suficiente {{filament}} en {{printer}}",
+        in: "No hay suficiente {{filament}} en {{slots}} de {{printer}}",
+        hasGrams: "No hay suficiente {{filament}} en {{printer}}: {{slots}} tiene {{remaining}} g",
+        haveGrams: "No hay suficiente {{filament}} en {{printer}}: {{slots}} tienen {{remaining}} g en total",
+        hasGramsNeeds: "No hay suficiente {{filament}} en {{printer}}: {{slots}} tiene {{remaining}} g, el trabajo necesita {{required}} g",
+        haveGramsNeeds: "No hay suficiente {{filament}} en {{printer}}: {{slots}} tienen {{remaining}} g en total, el trabajo necesita {{required}} g",
+      },
     },
     filamentShort: {
       rowBadge: 'Filamento insuficiente para la bobina asignada',

@@ -39,10 +39,59 @@ const CLAUSE = new RegExp(
 // The whole reason of a job whose library file is in the trash (print_scheduler._SOURCE_TRASHED_REASON).
 const SOURCE_TRASHED_REASON = 'Source file is in the library trash — restore it or remove the job';
 
+// A model job's short spool, one clause per printer and filament
+// (print_scheduler._short_wait_clauses, in the words of
+// _describe_deficit_for_notification): "Not enough PLA Lava Red on P1: A2 has
+// 12 g, the job needs 40 g", "Not enough PLA Lava Red on P1: A2 has 12 g",
+// "Not enough PLA Lava Red in A2 on P1" or "Not enough PLA Lava Red on P1".
+// It never holds "; ", so it runs to the next "; <model>: " or the end.
+const SHORT_LEAD = 'Not enough ';
+const SHORT_CLAUSE = /(^|; )((?:[^;]*?: )?)Not enough (.*?)(?=; [^;:|]+: |$)/gs;
+const SHORT_GRAMS = /^Not enough (.+?) on (.+): (.+?) (has|have) ([\d,]+) g(?:, the job needs ([\d,]+) g)?$/s;
+// Slot labels never hold " on ", a printer name may.
+const SHORT_IN = /^Not enough (.+?) in (.+?) on (.+)$/s;
+const SHORT_PLAIN = /^Not enough (.+?) on (.+)$/s;
+
+interface ShortClause {
+  filament: string;
+  printer: string;
+  slots?: string;
+  pooled?: boolean;
+  remaining?: string;
+  required?: string;
+}
+
+/** A short-spool clause's parts, or null for text that is not one. */
+function parseShortClause(clause: string): ShortClause | null {
+  let m = SHORT_GRAMS.exec(clause);
+  // Grams as plain digits: the scheduler's thousands comma reads as a decimal one in most languages.
+  const grams = (g?: string) => g?.replace(/,/g, '');
+  if (m) return { filament: m[1], printer: m[2], slots: m[3], pooled: m[4] === 'have', remaining: grams(m[5]), required: grams(m[6]) };
+  m = SHORT_IN.exec(clause);
+  if (m) return { filament: m[1], printer: m[3], slots: m[2] };
+  m = SHORT_PLAIN.exec(clause);
+  return m ? { filament: m[1], printer: m[2] } : null;
+}
+
+function translateShortClause(clause: string, t: Translate): string {
+  const c = parseShortClause(clause);
+  if (!c) return clause;
+  const values = { filament: c.filament, printer: c.printer, slots: c.slots, remaining: c.remaining, required: c.required };
+  if (c.remaining === undefined) return t(c.slots === undefined ? 'queue.waiting.short.plain' : 'queue.waiting.short.in', values);
+  const key = `${c.pooled ? 'have' : 'has'}Grams${c.required === undefined ? '' : 'Needs'}`;
+  return t(`queue.waiting.short.${key}`, values);
+}
+
 const translateClauses = (t: Translate) => (part: string): string =>
-  part === SOURCE_TRASHED_REASON ? t('queue.waiting.sourceTrashed') : part.replace(CLAUSE, (_m, lead: string, label: string, prefix: string, what: string) =>
-    `${lead}${label}${t(prefix === FILAMENT_PREFIX ? 'queue.waiting.filament' : 'queue.waiting.noMatch', { what })}`,
-  );
+  part === SOURCE_TRASHED_REASON
+    ? t('queue.waiting.sourceTrashed')
+    : part
+        .replace(CLAUSE, (_m, lead: string, label: string, prefix: string, what: string) =>
+          `${lead}${label}${t(prefix === FILAMENT_PREFIX ? 'queue.waiting.filament' : 'queue.waiting.noMatch', { what })}`,
+        )
+        .replace(SHORT_CLAUSE, (_m, lead: string, label: string, rest: string) =>
+          `${lead}${label}${translateShortClause(`${SHORT_LEAD}${rest}`, t)}`,
+        );
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -51,8 +100,9 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
  *
  * Wire format: " | "-separated parts, optionally followed (at the very end of
  * the whole string) by " · priority in N h" or " · has priority". Only the
- * "Waiting for filament: " prefix and that suffix are translated; every other
- * part (Busy, offline, matcher text) stays as the backend wrote it.
+ * "Waiting for filament: " prefix, the short-spool clause ("Not enough ...")
+ * and that suffix are translated; every other part (Busy, offline, matcher
+ * text) stays as the backend wrote it.
  */
 export function formatWaitingReason(reason: string, t: Translate): string {
   let body = reason;
@@ -75,10 +125,12 @@ export function formatWaitingReason(reason: string, t: Translate): string {
 }
 
 // A short spool in a "Waiting for filament: " clause (#3659), as the scheduler
-// words it: "P1 (needs more filament)" for a printer of an "any model" job
-// (`_SHORT_FILAMENT_NEED`), "PLA (20 g left, needs 300 g)" or "PLA (needs 300 g)"
-// on a job's own printer (`_describe_deficit`). A filament not loaded at all
-// reads "PLA #FFFFFF" or "P1 (needs PLA #FFFFFF)" and is not one.
+// words it on a job's own printer (`_describe_deficit`): "PLA (20 g left, needs
+// 300 g)" or "PLA (needs 300 g)". A printer of an "any model" job has a clause of
+// its own ("Not enough PLA on P1: ...", SHORT_CLAUSE above); reasons saved
+// before it read "P1 (needs more filament)" (`_SHORT_FILAMENT_NEED`) and are
+// still read so. A filament not loaded at all reads "PLA #FFFFFF" or
+// "P1 (needs PLA #FFFFFF)" and is not one.
 const SHORT_SPOOL = /\(needs more filament\)|\(\d+ g left, needs \d+ g\)|\(needs \d+ g\)/;
 
 const NEEDS_MORE = ' (needs more filament)';
@@ -87,7 +139,7 @@ const NEEDS_MORE = ' (needs more filament)';
 // label must be followed by one of the reasons the scheduler writes per model; a
 // refused upload starts with the printer's name (`_refused_upload_hold_reason`).
 const MODEL_SEGMENT =
-  /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |Waiting for plate|Waiting on |No matching|No active|No available|Offline|Plate|File was sliced|The last print failed|Last print failed: |[^;:|]+ (?:refused |has no file-transfer|is not accepting files)))/;
+  /; (?=[^;:|]+: (?:Busy:|Waiting for filament: |Not enough |Waiting for plate|Waiting on |No matching|No active|No available|Offline|Plate|File was sliced|The last print failed|Last print failed: |[^;:|]+ (?:refused |has no file-transfer|is not accepting files)))/;
 // The scheduler's LAST_PRINT_FAILED_PREFIX: free printers whose last print
 // failed, named next to what else holds the job.
 const LAST_PRINT_FAILED_PREFIX = 'Last print failed: ';
@@ -108,7 +160,7 @@ export function modelsWithFailedLastPrint(reason: string | null | undefined, tar
 }
 
 // A "<model>: " label in front of a part.
-const MODEL_LABEL = /^[^;:|]+: (?=Busy:|Waiting for filament: )/;
+const MODEL_LABEL = /^[^;:|]+: (?=Busy:|Waiting for filament: |Not enough )/;
 
 /**
  * Does this reason say the job waits because a spool is too short (#3659)?
@@ -135,6 +187,11 @@ export function isShortFilamentWaitingReason(reason: string | null | undefined):
     const printing = (name: string) =>
       busy.some(list => [`, ${name}, `, `, ${name} (drying)`, `, ${name} (kept free`].some(form => list.includes(form)));
     return parts.some(part => {
+      if (part.startsWith(SHORT_LEAD)) {
+        // An "any model" job's short printer, named in the clause.
+        const printer = parseShortClause(part)?.printer;
+        return printer === undefined ? busy.length === 0 : !printing(printer);
+      }
       if (!part.startsWith(FILAMENT_PREFIX) || !SHORT_SPOOL.test(part)) return false;
       const entries = part.slice(FILAMENT_PREFIX.length).split('; ');
       return entries.some(entry => {

@@ -1478,6 +1478,14 @@ export default {
       priorityIn: 'prioritet om {{hours}} h',
       hasPriority: 'har prioritet',
       sourceTrashed: "Källfilen ligger i bibliotekets papperskorg: återställ den eller ta bort jobbet",
+      short: {
+        plain: "För lite {{filament}} på {{printer}}",
+        in: "För lite {{filament}} i {{slots}} på {{printer}}",
+        hasGrams: "För lite {{filament}} på {{printer}}: {{slots}} har {{remaining}} g",
+        haveGrams: "För lite {{filament}} på {{printer}}: {{slots}} har tillsammans {{remaining}} g",
+        hasGramsNeeds: "För lite {{filament}} på {{printer}}: {{slots}} har {{remaining}} g, jobbet behöver {{required}} g",
+        haveGramsNeeds: "För lite {{filament}} på {{printer}}: {{slots}} har tillsammans {{remaining}} g, jobbet behöver {{required}} g",
+      },
     },
     filamentShort: {
       rowBadge: 'Otillräckligt filament för den tilldelade rullen',

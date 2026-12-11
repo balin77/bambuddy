@@ -1466,6 +1466,14 @@ export default {
       priorityIn: 'Vorrang in {{hours}} Std.',
       hasPriority: 'hat Vorrang',
       sourceTrashed: "Quelldatei liegt im Papierkorb der Bibliothek: wiederherstellen oder den Auftrag entfernen",
+      short: {
+        plain: "Nicht genug {{filament}} auf {{printer}}",
+        in: "Nicht genug {{filament}} in {{slots}} auf {{printer}}",
+        hasGrams: "Nicht genug {{filament}} auf {{printer}}: {{slots}} hat noch {{remaining}} g",
+        haveGrams: "Nicht genug {{filament}} auf {{printer}}: {{slots}} haben zusammen {{remaining}} g",
+        hasGramsNeeds: "Nicht genug {{filament}} auf {{printer}}: {{slots}} hat noch {{remaining}} g, der Auftrag braucht {{required}} g",
+        haveGramsNeeds: "Nicht genug {{filament}} auf {{printer}}: {{slots}} haben zusammen {{remaining}} g, der Auftrag braucht {{required}} g",
+      },
     },
     filamentShort: {
       rowBadge: 'Filament fuer die zugewiesene Spule reicht nicht',

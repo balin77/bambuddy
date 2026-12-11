@@ -1466,6 +1466,14 @@ export default {
       priorityIn: 'priorité dans {{hours}} h',
       hasPriority: 'est prioritaire',
       sourceTrashed: "Le fichier source est dans la corbeille de la bibliothèque : restaurez-le ou supprimez la tâche",
+      short: {
+        plain: "Pas assez de {{filament}} sur {{printer}}",
+        in: "Pas assez de {{filament}} dans {{slots}} sur {{printer}}",
+        hasGrams: "Pas assez de {{filament}} sur {{printer}} : {{slots}} contient {{remaining}} g",
+        haveGrams: "Pas assez de {{filament}} sur {{printer}} : {{slots}} contiennent {{remaining}} g au total",
+        hasGramsNeeds: "Pas assez de {{filament}} sur {{printer}} : {{slots}} contient {{remaining}} g, la tâche en demande {{required}} g",
+        haveGramsNeeds: "Pas assez de {{filament}} sur {{printer}} : {{slots}} contiennent {{remaining}} g au total, la tâche en demande {{required}} g",
+      },
     },
     filamentShort: {
       rowBadge: 'Filament insuffisant pour la bobine assignee',

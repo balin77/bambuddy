@@ -41,4 +41,4 @@ async def test_failed_printer_does_not_hide_the_short_printers(ctx):
     item = await _get(ctx, item_id)
     holds = scheduler.filament_holds_snapshot().get(item_id, [])
     assert {h.printer_id for h in holds} == {1, 3}, (item.waiting_reason, holds)
-    assert item.waiting_reason.startswith("Waiting for filament"), item.waiting_reason
+    assert item.waiting_reason.startswith("Not enough PLA on X1C-1 | Not enough PLA on X1C-3"), item.waiting_reason

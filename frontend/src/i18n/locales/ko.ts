@@ -1732,6 +1732,14 @@ export default {
       priorityIn: '{{hours}}시간 후 우선',
       hasPriority: '우선권 있음',
       sourceTrashed: "원본 파일이 라이브러리 휴지통에 있습니다: 복원하거나 작업을 삭제하세요",
+      short: {
+        plain: "{{printer}}의 {{filament}}이(가) 부족합니다",
+        in: "{{printer}} {{slots}}의 {{filament}}이(가) 부족합니다",
+        hasGrams: "{{printer}}의 {{filament}}이(가) 부족합니다: {{slots}}에 {{remaining}} g 남음",
+        haveGrams: "{{printer}}의 {{filament}}이(가) 부족합니다: {{slots}} 합계 {{remaining}} g 남음",
+        hasGramsNeeds: "{{printer}}의 {{filament}}이(가) 부족합니다: {{slots}}에 {{remaining}} g 남음, 작업에 {{required}} g 필요",
+        haveGramsNeeds: "{{printer}}의 {{filament}}이(가) 부족합니다: {{slots}} 합계 {{remaining}} g 남음, 작업에 {{required}} g 필요",
+      },
     },
     filamentShort: {
       rowBadge: '할당된 스풀의 필라멘트가 부족합니다',

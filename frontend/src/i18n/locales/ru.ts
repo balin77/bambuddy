@@ -1417,6 +1417,14 @@ export default {
       priorityIn: 'приоритет через {{hours}} ч',
       hasPriority: 'имеет приоритет',
       sourceTrashed: "Исходный файл в корзине библиотеки: восстановите его или удалите задание",
+      short: {
+        plain: "Недостаточно филамента {{filament}} на {{printer}}",
+        in: "Недостаточно филамента {{filament}} в {{slots}} на {{printer}}",
+        hasGrams: "Недостаточно филамента {{filament}} на {{printer}}: в {{slots}} осталось {{remaining}} г",
+        haveGrams: "Недостаточно филамента {{filament}} на {{printer}}: в {{slots}} вместе осталось {{remaining}} г",
+        hasGramsNeeds: "Недостаточно филамента {{filament}} на {{printer}}: в {{slots}} осталось {{remaining}} г, заданию нужно {{required}} г",
+        haveGramsNeeds: "Недостаточно филамента {{filament}} на {{printer}}: в {{slots}} вместе осталось {{remaining}} г, заданию нужно {{required}} г",
+      },
     },
     filamentShort: {
       rowBadge: "Для назначенной катушки недостаточно филамента",

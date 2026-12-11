@@ -1477,6 +1477,14 @@ export default {
       priorityIn: 'пріоритет через {{hours}} год',
       hasPriority: 'має пріоритет',
       sourceTrashed: "Вихідний файл у кошику бібліотеки: відновіть його або видаліть завдання",
+      short: {
+        plain: "Недостатньо філаменту {{filament}} на {{printer}}",
+        in: "Недостатньо філаменту {{filament}} у {{slots}} на {{printer}}",
+        hasGrams: "Недостатньо філаменту {{filament}} на {{printer}}: у {{slots}} залишилось {{remaining}} г",
+        haveGrams: "Недостатньо філаменту {{filament}} на {{printer}}: у {{slots}} разом залишилось {{remaining}} г",
+        hasGramsNeeds: "Недостатньо філаменту {{filament}} на {{printer}}: у {{slots}} залишилось {{remaining}} г, завданню потрібно {{required}} г",
+        haveGramsNeeds: "Недостатньо філаменту {{filament}} на {{printer}}: у {{slots}} разом залишилось {{remaining}} г, завданню потрібно {{required}} г",
+      },
     },
     filamentShort: {
       rowBadge: "Недостатньо філаменту для призначеної котушки",

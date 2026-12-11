@@ -1466,6 +1466,14 @@ export default {
       priorityIn: '{{hours}} 小時後優先',
       hasPriority: '已獲優先權',
       sourceTrashed: "來源檔案在資料庫回收筒中：請還原它或移除該工作",
+      short: {
+        plain: "{{printer}} 上的{{filament}}不足",
+        in: "{{printer}} 上 {{slots}} 中的{{filament}}不足",
+        hasGrams: "{{printer}} 上的{{filament}}不足：{{slots}} 剩餘 {{remaining}} g",
+        haveGrams: "{{printer}} 上的{{filament}}不足：{{slots}} 合計剩餘 {{remaining}} g",
+        hasGramsNeeds: "{{printer}} 上的{{filament}}不足：{{slots}} 剩餘 {{remaining}} g，工作需要 {{required}} g",
+        haveGramsNeeds: "{{printer}} 上的{{filament}}不足：{{slots}} 合計剩餘 {{remaining}} g，工作需要 {{required}} g",
+      },
     },
     filamentShort: {
       rowBadge: '所分配料盤的線材不足',

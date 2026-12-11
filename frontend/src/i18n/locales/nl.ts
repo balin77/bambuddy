@@ -1478,6 +1478,14 @@ export default {
       priorityIn: 'voorrang over {{hours}} u',
       hasPriority: 'heeft voorrang',
       sourceTrashed: "Bronbestand staat in de prullenbak van de bibliotheek: herstel het of verwijder de taak",
+      short: {
+        plain: "Te weinig {{filament}} op {{printer}}",
+        in: "Te weinig {{filament}} in {{slots}} op {{printer}}",
+        hasGrams: "Te weinig {{filament}} op {{printer}}: {{slots}} heeft {{remaining}} g",
+        haveGrams: "Te weinig {{filament}} op {{printer}}: {{slots}} hebben samen {{remaining}} g",
+        hasGramsNeeds: "Te weinig {{filament}} op {{printer}}: {{slots}} heeft {{remaining}} g, de opdracht heeft {{required}} g nodig",
+        haveGramsNeeds: "Te weinig {{filament}} op {{printer}}: {{slots}} hebben samen {{remaining}} g, de opdracht heeft {{required}} g nodig",
+      },
     },
     filamentShort: {
       rowBadge: 'Onvoldoende filament op de toegewezen spoel',

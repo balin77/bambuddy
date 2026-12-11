@@ -25,7 +25,9 @@ async def _pink(f: MFarm):
 
 def _short_notices(f: MFarm):
     t0 = f.log[0][0]
-    return [(t - t0, r) for t, _, told in f.log for r in told if r.startswith("Not enough")]
+    # The short-spool notice itself; the job gaining priority is told with its whole
+    # reason, which names the short spool in the same words but ends with the suffix.
+    return [(t - t0, r) for t, _, told in f.log for r in told if r.startswith("Not enough") and " · " not in r]
 
 
 @pytest.mark.asyncio

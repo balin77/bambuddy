@@ -532,7 +532,7 @@ def _filament_notice_key(printer_id: int | None, target_model: str, reason: str,
     """
     if reason.endswith(_HAS_PRIORITY):
         return (printer_id, target_model, _HAS_PRIORITY, item.library_file_id, item.archive_id)
-    parts = (p.strip() for p in re.split(r" \| |; ", reason))
+    parts = (p.strip() for p in re.split(r" \| |; ", _SHORT_GRAMS_RE.sub("", reason)))
     asks = tuple(p for p in parts if not (p.startswith("Busy:") or p.split(": ", 1)[-1].startswith("Busy:")))
     return (printer_id, target_model, asks, reason.endswith(_HAS_PRIORITY))
 
@@ -546,9 +546,9 @@ def _what_wait_asks(waiting_reason: str) -> str:
     What the user has to do is the same whichever of two printers lacking the
     same colour stands idle in a pass, so it is told once (#3641): the busy
     printers, the printer names in front of a filament they need and the
-    priority suffix are left out.
+    priority suffix are left out, and so are the grams of a short spool.
     """
-    body = _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY)
+    body = _short_clauses_as_placeholder(_PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY))
     asks: list[str] = []
     for part in (p.strip() for p in body.split(" | ")):
         if part.startswith("Busy:"):
@@ -557,7 +557,8 @@ def _what_wait_asks(waiting_reason: str) -> str:
             entries = part[len(_FILAMENT_WAIT_PREFIX) :].split("; ")
             needs = sorted({m.group(1) if (m := _NEEDS.search(e)) else e for e in entries})
             part = _FILAMENT_WAIT_PREFIX + "; ".join(needs)
-        asks.append(part)
+        if part not in asks:
+            asks.append(part)
     return " | ".join(asks)
 
 
@@ -568,8 +569,9 @@ def _wait_ask_kinds(waiting_reason: str) -> set[str]:
     gives the labels in front of its printers; a filament a printer needs gives
     that filament; a part without printers is a kind of its own. Busy printers
     ask for nothing. A printer joining or leaving a list asks for nothing new.
+    A short spool asks what the old "(needs more filament)" did, whatever its grams.
     """
-    body = _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY)
+    body = _short_clauses_as_placeholder(_PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY))
     kinds: set[str] = set()
     for part in (p.strip() for p in re.split(r" \| |; ", body)):
         if not part or part.endswith(_REFUSED_UPLOAD_TAIL):
@@ -598,7 +600,11 @@ def _without_filament_wait(waiting_reason: str) -> str:
     def rest(reason: str) -> str:
         parts = [p.strip() for p in reason.split(" | ")]
         return " | ".join(
-            p for p in parts if not p.startswith(_FILAMENT_WAIT_PREFIX) and not p.startswith(_NO_MATCH_PREFIX)
+            p
+            for p in parts
+            if not p.startswith(_FILAMENT_WAIT_PREFIX)
+            and not p.startswith(_NO_MATCH_PREFIX)
+            and not p.startswith(_SHORT_WAIT_LEAD)
         )
 
     model_parts = _NEXT_MODEL_PART.split(waiting_reason)
@@ -923,8 +929,40 @@ _PRIORITY_IN = " · priority in {hours} h"
 _HAS_PRIORITY = " · has priority"
 _PRIORITY_IN_RE = re.compile(r" · priority in \d+ h$")
 # What a short printer "needs" in the matcher's reason when short counts as
-# missing: reads "P1 (needs more filament)".
+# missing. The matcher used to word it "P1 (needs more filament)"; it now names
+# the filament, slot and grams (``_short_wait_clauses``), but reasons saved
+# before still read so and are understood until they are rewritten.
 _SHORT_FILAMENT_NEED = "more filament"
+_OLD_SHORT_ENTRY = f"(needs {_SHORT_FILAMENT_NEED})"
+# The lead of a model job's short-spool clause: "Not enough PLA Lava Red on P1:
+# A2 has 12 g, the job needs 40 g" (`_describe_deficit_for_notification`). One
+# clause per printer and filament, " | "-joined, so it never holds "; ".
+# Wire format, parsed by the queue page (frontend/src/utils/waitingReason.ts).
+_SHORT_WAIT_LEAD = "Not enough "
+# Such a clause in a reason: at the start of a part, or after a "<model>: "
+# label (not a busy printer's name). It runs to the next part, the next model
+# or the priority suffix.
+_SHORT_CLAUSE_RE = re.compile(r"(^|\| |; |(?<!Busy): )Not enough (?:(?! \| |; | · ).)*")
+
+
+# The amounts at the end of such a clause, which change while a printer prints.
+_SHORT_GRAMS_RE = re.compile(r" ha(?:s|ve) [\d,]+ g(?:, the job needs [\d,]+ g)?(?= \| |; | · |$)")
+
+
+def _names_short_spool(reason: str | None) -> bool:
+    """True when a model job's reason names a printer whose spool is too short, in either wording."""
+    return bool(reason) and (_OLD_SHORT_ENTRY in reason or _SHORT_CLAUSE_RE.search(reason) is not None)
+
+
+def _short_clauses_as_placeholder(reason: str) -> str:
+    """``reason`` with each short-spool clause as the old placeholder entry.
+
+    For the comparisons that tell whether a wait asks something new: the grams
+    of a printing printer's spool change from pass to pass, and what is asked
+    (a spool somewhere is too short) is the same as before the clause named them.
+    """
+    return _SHORT_CLAUSE_RE.sub(lambda m: f"{m.group(1)}{_FILAMENT_WAIT_PREFIX}{_OLD_SHORT_ENTRY}", reason)
+
 
 # Appended to a forced filament in a waiting reason when the built-in inventory
 # knows the filament and has no spool of it left (#3590). Stable text, no grams,
@@ -964,8 +1002,11 @@ def _is_filament_wait(reason: str | None) -> bool:
 
     Busy-only and offline-only reasons are not: nothing needs loading there.
     Cross-model reasons carry a "<model>: " prefix, hence "in" and not startswith.
+    A short-spool clause ("Not enough PLA on P1: ...") is one too.
     """
-    return bool(reason) and (_FILAMENT_WAIT_PREFIX in reason or _NO_MATCH_PREFIX in reason)
+    return bool(reason) and (
+        _FILAMENT_WAIT_PREFIX in reason or _NO_MATCH_PREFIX in reason or _SHORT_CLAUSE_RE.search(reason) is not None
+    )
 
 
 def _todo_with_stock(unmatched: list[dict], out_of_stock: list[str]) -> list[TodoFilament]:
@@ -1047,6 +1088,21 @@ def _describe_deficit_for_notification(
         else:
             parts.append(f"{filament} {where} {amounts}")
     return f"Not enough filament{on}: " + "; ".join(parts)
+
+
+def _short_wait_clauses(
+    printer_name: str, short: Sequence[TodoFilament], layout: TrayLayout | None = None
+) -> list[str]:
+    """A model job's short-spool wait on one printer, as its queue row names it.
+
+    In the words of the short-spool notification, one clause per filament:
+    "Not enough PLA Lava Red on Workshop: A2 has 12 g, the job needs 40 g". From
+    the filaments the matcher's short check found short there; when it could not
+    tell which, the printer alone: "Not enough filament on Workshop".
+    """
+    if not short:
+        return [f"{_SHORT_WAIT_LEAD}filament on {printer_name}"]
+    return [_describe_deficit_for_notification([todo], printer_name, layout) for todo in short]
 
 
 def _short_notification_filaments(
@@ -5208,7 +5264,7 @@ class PrintScheduler:
                                     item,
                                     held_pid,
                                     short,
-                                    saved_shows=_SHORT_FILAMENT_NEED in (item.waiting_reason or ""),
+                                    saved_shows=_names_short_spool(item.waiting_reason),
                                 )
                                 break
 
@@ -6946,14 +7002,25 @@ class PrintScheduler:
         reasons = []
         if printers_missing_filament:
             # A printer that is only short (#3587) is not a colour mismatch: it
-            # belongs in the "Waiting for filament" clause, not in the list of
-            # colours to load.
-            short_only = [(n, m) for n, m in printers_missing_filament if m == [_SHORT_FILAMENT_NEED]]
-            colour_missing = [(n, m) for n, m in printers_missing_filament if m != [_SHORT_FILAMENT_NEED]]
+            # gets a clause of its own naming the filament, slot and grams, not
+            # an entry in the list of colours to load.
+            entries_with_ids = list(zip(printers_missing_filament, missing_filament_ids, strict=True))
+            short_only = [pid for _, pid in entries_with_ids if pid in short_ids]
+            colour_missing = [entry for entry, pid in entries_with_ids if pid not in short_ids]
 
             def _waiting_clause(entries: list[tuple[str, list[str]]]) -> str:
                 names_and_missing = [f"{name} (needs {', '.join(missing)})" for name, missing in entries]
                 return f"Waiting for filament: {'; '.join(names_and_missing)}"
+
+            def _short_clauses(printer_ids: Iterable[int]) -> list[str]:
+                # From what the short check found on each printer (``missing_todo``).
+                return [
+                    clause
+                    for pid in printer_ids
+                    for clause in _short_wait_clauses(
+                        names_by_id[pid], missing_todo.get(pid, []), printer_tray_layout(pid, printer_manager)
+                    )
+                ]
 
             # A printer that has the forced colour but is busy, offline (Bambuddy
             # switches it on by itself, #2876), out after a refused upload or
@@ -6982,16 +7049,16 @@ class PrintScheduler:
                         holds_out.update(missing_todo)
                     publish_notice(missing_todo)
                     no_match = f"No matching material/color. Waiting on {', '.join(all_missing)}"
-                    if short_only:
-                        no_match += f" | {_waiting_clause(short_only)}"
+                    for clause in _short_clauses(short_only):
+                        no_match += f" | {clause}"
                     if printers_failed:
                         # Skipped before their trays were read: one of them may
                         # have the colour, and a Resume may be all the job needs.
                         no_match += f" | {LAST_PRINT_FAILED_PREFIX}{', '.join(printers_failed)}"
                     return None, no_match
-                reasons.append(_waiting_clause(short_only))
+                reasons.extend(_short_clauses(short_only))
             else:
-                named = printers_missing_filament
+                named_pairs = entries_with_ids
                 named_ids: set[int] = set(missing_todo)
                 if force_overrides and not pref_overrides:
                     # A forced-colour job with a printer that resolves by itself:
@@ -7001,12 +7068,13 @@ class PrintScheduler:
                     # be loaded on behind a busy one that has it. A colour mismatch
                     # on a printer that is printing or off stays out, as before; a
                     # busy printer whose spool is too short is named.
-                    named = [
-                        entry
-                        for entry, pid in zip(printers_missing_filament, missing_filament_ids, strict=True)
-                        if pid in idle_ids or pid in short_ids
+                    named_pairs = [
+                        (entry, pid) for entry, pid in entries_with_ids if pid in idle_ids or pid in short_ids
                     ]
                     named_ids = {pid for pid in missing_todo if pid in idle_ids or pid in short_ids}
+                # The short printers get clauses of their own, after the colours.
+                named = [entry for entry, pid in named_pairs if pid not in short_ids]
+                named_short = [pid for _, pid in named_pairs if pid in short_ids]
                 if force_overrides and named:
                     marked_list: list[tuple[str, list[str]]] = []
                     for name, missing in named:
@@ -7027,6 +7095,7 @@ class PrintScheduler:
                     named = marked_list
                 if named:
                     reasons.append(_waiting_clause(named))
+                reasons.extend(_short_clauses(named_short))
                 if holds_out is not None:
                     holds_out.update({pid: todo for pid, todo in missing_todo.items() if pid in named_ids})
                 publish_notice(named_ids)
@@ -7827,7 +7896,7 @@ class PrintScheduler:
         """
         if item.skip_filament_check or item.printer_id is not None or not item.target_model or item.variants:
             return []
-        if printer_id is None and f"(needs {_SHORT_FILAMENT_NEED})" not in (item.waiting_reason or ""):
+        if printer_id is None and not _names_short_spool(item.waiting_reason):
             return []
         from backend.app.core.auth import is_auth_enabled
 
@@ -12877,6 +12946,9 @@ class PrintScheduler:
         told = self._out_of_stock_notified.get(item_id)
         if not told:
             return False
+        # A short-spool clause names its filament too ("Not enough PLA Red on P1: ..."):
+        # a spool of it is loaded, which says nothing about the stock (#3590).
+        reason = _short_clauses_as_placeholder(reason)
         text = " ".join(reason.replace("(", " ").replace(")", " ").split())
         return any(shortage in text for shortage in told)
 

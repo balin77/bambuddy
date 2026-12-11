@@ -1468,6 +1468,14 @@ export default {
       priorityIn: '{{hours}} sa sonra öncelik',
       hasPriority: 'önceliği var',
       sourceTrashed: "Kaynak dosya kitaplık çöp kutusunda: geri yükleyin veya işi kaldırın",
+      short: {
+        plain: "{{printer}} üzerinde yeterli {{filament}} yok",
+        in: "{{printer}} üzerinde {{slots}} içinde yeterli {{filament}} yok",
+        hasGrams: "{{printer}} üzerinde yeterli {{filament}} yok: {{slots}} içinde {{remaining}} g var",
+        haveGrams: "{{printer}} üzerinde yeterli {{filament}} yok: {{slots}} içinde toplam {{remaining}} g var",
+        hasGramsNeeds: "{{printer}} üzerinde yeterli {{filament}} yok: {{slots}} içinde {{remaining}} g var, iş {{required}} g gerektiriyor",
+        haveGramsNeeds: "{{printer}} üzerinde yeterli {{filament}} yok: {{slots}} içinde toplam {{remaining}} g var, iş {{required}} g gerektiriyor",
+      },
     },
     filamentShort: {
       rowBadge: 'Atanan makara için yetersiz filament',

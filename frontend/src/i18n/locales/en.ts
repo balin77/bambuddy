@@ -1480,6 +1480,14 @@ export default {
       priorityIn: 'priority in {{hours}} h',
       hasPriority: 'has priority',
       sourceTrashed: "Source file is in the library trash: restore it or remove the job",
+      short: {
+        plain: "Not enough {{filament}} on {{printer}}",
+        in: "Not enough {{filament}} in {{slots}} on {{printer}}",
+        hasGrams: "Not enough {{filament}} on {{printer}}: {{slots}} has {{remaining}} g",
+        haveGrams: "Not enough {{filament}} on {{printer}}: {{slots}} have {{remaining}} g",
+        hasGramsNeeds: "Not enough {{filament}} on {{printer}}: {{slots}} has {{remaining}} g, the job needs {{required}} g",
+        haveGramsNeeds: "Not enough {{filament}} on {{printer}}: {{slots}} have {{remaining}} g, the job needs {{required}} g",
+      },
     },
     filamentShort: {
       rowBadge: 'Insufficient filament for the assigned spool',

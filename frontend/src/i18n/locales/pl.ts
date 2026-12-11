@@ -1480,6 +1480,14 @@ export default {
       priorityIn: 'priorytet za {{hours}} godz.',
       hasPriority: 'ma priorytet',
       sourceTrashed: "Plik źródłowy jest w koszu biblioteki: przywróć go lub usuń zadanie",
+      short: {
+        plain: "Za mało filamentu {{filament}} na {{printer}}",
+        in: "Za mało filamentu {{filament}} w {{slots}} na {{printer}}",
+        hasGrams: "Za mało filamentu {{filament}} na {{printer}}: {{slots}} ma {{remaining}} g",
+        haveGrams: "Za mało filamentu {{filament}} na {{printer}}: {{slots}} mają razem {{remaining}} g",
+        hasGramsNeeds: "Za mało filamentu {{filament}} na {{printer}}: {{slots}} ma {{remaining}} g, zadanie potrzebuje {{required}} g",
+        haveGramsNeeds: "Za mało filamentu {{filament}} na {{printer}}: {{slots}} mają razem {{remaining}} g, zadanie potrzebuje {{required}} g",
+      },
     },
     filamentShort: {
       rowBadge: 'Za mało filamentu na przypisanej szpuli',

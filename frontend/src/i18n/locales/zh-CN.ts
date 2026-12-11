@@ -1466,6 +1466,14 @@ export default {
       priorityIn: '{{hours}} 小时后优先',
       hasPriority: '已获优先权',
       sourceTrashed: "源文件在库回收站中：请恢复它或移除该任务",
+      short: {
+        plain: "{{printer}} 上的{{filament}}不足",
+        in: "{{printer}} 上 {{slots}} 中的{{filament}}不足",
+        hasGrams: "{{printer}} 上的{{filament}}不足：{{slots}} 剩余 {{remaining}} g",
+        haveGrams: "{{printer}} 上的{{filament}}不足：{{slots}} 合计剩余 {{remaining}} g",
+        hasGramsNeeds: "{{printer}} 上的{{filament}}不足：{{slots}} 剩余 {{remaining}} g，任务需要 {{required}} g",
+        haveGramsNeeds: "{{printer}} 上的{{filament}}不足：{{slots}} 合计剩余 {{remaining}} g，任务需要 {{required}} g",
+      },
     },
     filamentShort: {
       rowBadge: '所分配料盘的耀丝不足',

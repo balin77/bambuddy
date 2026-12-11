@@ -576,8 +576,8 @@ class TestModelJobs:
         assert item.manual_start is False
         assert item.filament_short is False
         assert item.waiting_reason == (
-            "Waiting for filament: X1C-1 (needs more filament); X1C-2 (needs more filament); "
-            "X1C-3 (needs more filament) · priority in 38 h"
+            "Not enough filament on X1C-1 | Not enough filament on X1C-2 | "
+            "Not enough filament on X1C-3 · priority in 38 h"
         )
         result.waiting.assert_not_awaited()
 
@@ -601,8 +601,7 @@ class TestModelJobs:
 
         reason = (await _get(ctx, item_id)).waiting_reason
         assert reason == (
-            "Waiting for filament: X1C-1 (needs more filament); X1C-2 (needs more filament)"
-            " | Busy: X1C-3 · priority in 38 h"
+            "Not enough filament on X1C-1 | Not enough filament on X1C-2 | Busy: X1C-3 · priority in 38 h"
         )
 
     @pytest.mark.asyncio
@@ -669,8 +668,8 @@ class TestModelJobs:
         # start by itself when one is free, so the short spools are named next to
         # "Busy". No printer is kept free: none is idle.
         assert (await _get(ctx, waiting_item)).waiting_reason == (
-            "Waiting for filament: X1C-1 (needs more filament); X1C-2 (needs more filament);"
-            " X1C-3 (needs more filament) | Busy: X1C-1, X1C-2, X1C-3 · has priority"
+            "Not enough filament on X1C-1 | Not enough filament on X1C-2 | Not enough filament on X1C-3"
+            " | Busy: X1C-1, X1C-2, X1C-3 · has priority"
         )
         assert (await _get(ctx, second)).waiting_reason == "Busy: X1C-1"
 
@@ -959,10 +958,7 @@ class TestMatcherShortIsMissing:
     async def test_short_printers_are_missing_not_a_fallback(self, ctx):
         printer_id, reason = await self._find(ctx, PrintScheduler(), {1, 2, 3}, short_is_missing=True)
         assert printer_id is None
-        assert reason == (
-            "Waiting for filament: X1C-1 (needs more filament); X1C-2 (needs more filament); "
-            "X1C-3 (needs more filament)"
-        )
+        assert reason == ("Not enough filament on X1C-1 | Not enough filament on X1C-2 | Not enough filament on X1C-3")
 
     @pytest.mark.asyncio
     async def test_a_full_printer_still_wins(self, ctx):
@@ -977,7 +973,7 @@ class TestMatcherShortIsMissing:
                 ctx, scheduler, {1, 2, 3}, short_is_missing=True, filament_overrides=overrides
             )
         assert printer_id is None
-        assert reason.startswith("Waiting for filament: ")
+        assert reason.startswith("Not enough filament on X1C-1")
 
 
 # ---------------------------------------------------------------------------
@@ -1389,17 +1385,14 @@ class TestMatcherShortWording:
         assert printer_id is None
         assert reason == (
             "No matching material/color. Waiting on PLA (Red) | "
-            "Waiting for filament: X1C-2 (needs more filament); X1C-3 (needs more filament)"
+            "Not enough filament on X1C-2 | Not enough filament on X1C-3"
         )
 
     @pytest.mark.asyncio
     async def test_only_short_printers_read_as_waiting_for_filament(self, ctx):
         printer_id, reason = await self._find(ctx, PrintScheduler(), short={1, 2, 3}, colour_missing=set())
         assert printer_id is None
-        assert reason == (
-            "Waiting for filament: X1C-1 (needs more filament); X1C-2 (needs more filament); "
-            "X1C-3 (needs more filament)"
-        )
+        assert reason == ("Not enough filament on X1C-1 | Not enough filament on X1C-2 | Not enough filament on X1C-3")
 
     @pytest.mark.asyncio
     async def test_colours_alone_read_as_before(self, ctx):
@@ -1715,7 +1708,7 @@ class TestEveryFilamentWaitNamesItsFilaments:
     @pytest.mark.asyncio
     async def test_the_short_only_wait(self, ctx):
         # Farm: the short spool itself is told once per job in the To do list's
-        # sentence (#3725); the matcher's "needs more filament" wait is sent when
+        # sentence (#3725); the matcher's short-spool wait is sent when
         # the job gains priority, and carries the short spools as that notice does.
         await _mode(ctx)
         await _add_item(ctx, age_hours=49)
@@ -1733,7 +1726,7 @@ class TestEveryFilamentWaitNamesItsFilaments:
 
         kwargs = result.waiting.await_args.kwargs
         assert kwargs["waiting_reason"].startswith(
-            "Waiting for filament: " + "; ".join(f"X1C-{i} (needs more filament)" for i in (1, 2, 3))
+            " | ".join(f"Not enough PLA on X1C-{i}: A1 has 40 g, the job needs 120 g" for i in (1, 2, 3))
         )
         assert kwargs["waiting_reason"].endswith(" · has priority")
         # The three printers' A1 spools read the same: named once, as the pinned short wait names it,
@@ -1791,7 +1784,9 @@ class TestOnlyTheNamedPrintersFilaments:
         result = await _run(ctx, scheduler, short={3}, idle=lambda pid: pid == 3, extra_patches=patches)
 
         kwargs = result.waiting.await_args.kwargs
-        assert kwargs["waiting_reason"].startswith("Waiting for filament: X1C-3 (needs more filament) | Busy: X1C-2")
+        assert kwargs["waiting_reason"].startswith(
+            "Not enough PLA Red on X1C-3: A1 has 40 g, the job needs 120 g | Busy: X1C-2"
+        )
         assert kwargs["waiting_reason"].endswith(" · has priority")
         # The refill on X1C-3, not the red X1C-1 lacks: that printer is not in the reason.
         # Named as farm's short notice names it, with the job's colour.

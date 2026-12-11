@@ -1465,6 +1465,14 @@ export default {
       priorityIn: '{{hours}}時間後に優先',
       hasPriority: '優先中',
       sourceTrashed: "元のファイルがライブラリのゴミ箱にあります：復元するか、ジョブを削除してください",
+      short: {
+        plain: "{{printer}}の{{filament}}が足りません",
+        in: "{{printer}}の{{slots}}の{{filament}}が足りません",
+        hasGrams: "{{printer}}の{{filament}}が足りません: {{slots}}に {{remaining}} g",
+        haveGrams: "{{printer}}の{{filament}}が足りません: {{slots}}の合計 {{remaining}} g",
+        hasGramsNeeds: "{{printer}}の{{filament}}が足りません: {{slots}}に {{remaining}} g、ジョブには {{required}} g 必要です",
+        haveGramsNeeds: "{{printer}}の{{filament}}が足りません: {{slots}}の合計 {{remaining}} g、ジョブには {{required}} g 必要です",
+      },
     },
     filamentShort: {
       rowBadge: '割り当てられたスプールのフィラメントが不足しています',

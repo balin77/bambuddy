@@ -106,7 +106,8 @@ class TestMatcher:
 
         assert printer_id is None
         assert reason == (
-            "Waiting for filament: X1C-2 (needs more filament); X1C-3 (needs PLA (Sakura Pink)) | Busy: X1C-1, X1C-2"
+            "Waiting for filament: X1C-3 (needs PLA (Sakura Pink)) | "
+            "Not enough PLA Sakura Pink on X1C-2: A4 has 0 g, the job needs 260 g | Busy: X1C-1, X1C-2"
         )
         assert holds[2] == [_pink_short(2)]
         assert holds[2][0].short
@@ -117,7 +118,7 @@ class TestMatcher:
         # A1 Links (X1C-3 here) prints without the pink, A1 rechts (X1C-2) prints with an empty pink spool.
         (_, reason), holds, _ = await self._find(ctx, idle=lambda pid: False, short={2}, exclude={1})
 
-        assert reason == "Waiting for filament: X1C-2 (needs more filament) | Busy: X1C-1, X1C-2"
+        assert reason == "Not enough PLA Sakura Pink on X1C-2: A4 has 0 g, the job needs 260 g | Busy: X1C-1, X1C-2"
         assert set(holds) == {2}
 
     @pytest.mark.asyncio
@@ -142,7 +143,8 @@ class TestMatcher:
         (_, reason), holds, _ = await self._find(ctx, idle=lambda pid: pid == 3, short={1})
 
         assert reason == (
-            "Waiting for filament: X1C-1 (needs more filament); X1C-3 (needs PLA (Sakura Pink)) | Busy: X1C-1, X1C-2"
+            "Waiting for filament: X1C-3 (needs PLA (Sakura Pink)) | "
+            "Not enough PLA Sakura Pink on X1C-1: A4 has 0 g, the job needs 260 g | Busy: X1C-1, X1C-2"
         )
         assert set(holds) == {1, 3}
         assert holds[1][0].short and not holds[3][0].short
@@ -151,7 +153,9 @@ class TestMatcher:
     async def test_a_job_without_forced_colours_names_a_busy_short_printer_too(self, ctx):
         (_, reason), holds, _ = await self._find(ctx, idle=lambda pid: False, short={1}, overrides=())
 
-        assert reason == "Waiting for filament: X1C-1 (needs more filament) | Busy: X1C-1, X1C-2, X1C-3"
+        assert (
+            reason == "Not enough PLA Sakura Pink on X1C-1: A4 has 0 g, the job needs 260 g | Busy: X1C-1, X1C-2, X1C-3"
+        )
         assert set(holds) == {1}
 
     @pytest.mark.asyncio
@@ -256,9 +260,18 @@ class TestNotifications:
         short = {item_id: {2}}
         phases = [
             # X1C-3 prints without the pink: it stays out of the reason (#3641).
-            (lambda pid: pid == 2, "Waiting for filament: X1C-2 (needs more filament) | Busy: X1C-1"),
-            (lambda pid: False, "Waiting for filament: X1C-2 (needs more filament) | Busy: X1C-1, X1C-2"),
-            (lambda pid: pid == 2, "Waiting for filament: X1C-2 (needs more filament) | Busy: X1C-1"),
+            (
+                lambda pid: pid == 2,
+                "Not enough PLA Sakura Pink on X1C-2: A4 has 0 g, the job needs 260 g | Busy: X1C-1",
+            ),
+            (
+                lambda pid: False,
+                "Not enough PLA Sakura Pink on X1C-2: A4 has 0 g, the job needs 260 g | Busy: X1C-1, X1C-2",
+            ),
+            (
+                lambda pid: pid == 2,
+                "Not enough PLA Sakura Pink on X1C-2: A4 has 0 g, the job needs 260 g | Busy: X1C-1",
+            ),
         ]
         for idle, expected in phases:
             for _ in range(3):
@@ -303,7 +316,7 @@ class TestNotifications:
             )
         assert (
             await _get(ctx, item_id)
-        ).waiting_reason == "Waiting for filament: X1C-2 (needs more filament) | Busy: X1C-1, X1C-2"
+        ).waiting_reason == "Not enough PLA Sakura Pink on X1C-2: A4 has 0 g, the job needs 260 g | Busy: X1C-1, X1C-2"
         assert waiting.await_count == 1
         assert "Not enough PLA Sakura Pink on X1C-2" in waiting.await_args.kwargs["waiting_reason"]
 
