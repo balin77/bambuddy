@@ -6949,6 +6949,9 @@ class PrintScheduler:
                     no_match = f"No matching material/color. Waiting on {', '.join(all_missing)}"
                     if short_only:
                         no_match += f" | {_waiting_clause(short_only)}"
+                    if printers_failed:
+                        # Resuming one may be all the job needs.
+                        no_match += f" | {LAST_PRINT_FAILED_PREFIX}{', '.join(printers_failed)}"
                     return None, no_match
                 reasons.append(_waiting_clause(short_only))
             else:

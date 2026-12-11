@@ -64,4 +64,3 @@ async def test_offline_failed_printer_gets_no_filament_wait(ctx):
     if filament_notice.await_count:
         problems.append(("notice", filament_notice.await_args_list))
     assert not problems, problems
-

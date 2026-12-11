@@ -72,7 +72,9 @@ async def test_start_route_bind_refuses_failed_printer(ctx):
 
             item = (
                 await db.execute(
-                    select(PrintQueueItem).where(PrintQueueItem.id == item_id).options(selectinload(PrintQueueItem.variants))
+                    select(PrintQueueItem)
+                    .where(PrintQueueItem.id == item_id)
+                    .options(selectinload(PrintQueueItem.variants))
                 )
             ).scalar_one()
             with pytest.raises(HTTPException):
