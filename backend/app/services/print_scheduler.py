@@ -2620,6 +2620,12 @@ class PrintScheduler:
         """The printers whose failed last print held back a model job in the last pass, with those jobs."""
         return {pid: set(items) for pid, items in self._gate_failed.items()}
 
+    def forget_gate_failed(self, printer_id: int) -> None:
+        """Drop a printer whose gate was just resumed from the "Last print failed" note."""
+        self._gate_failed.pop(printer_id, None)
+        if self._pass_gate_failed is not None:
+            self._pass_gate_failed.pop(printer_id, None)
+
     def power_on_failed_printers(self) -> set[int]:
         """Printers a power-on failed on: pinned jobs this pass, model wakes while cooling off (#2786, #3615).
 

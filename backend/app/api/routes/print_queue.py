@@ -3558,6 +3558,7 @@ async def resume_queue_after_failure(
     # The jobs it held back start, and the To do entry goes, without waiting for the next pass.
     from backend.app.services.print_scheduler import scheduler
 
+    scheduler.forget_gate_failed(printer_id)
     scheduler.wake()
 
     logger.info(
@@ -4102,10 +4103,14 @@ async def start_queue_item(
         item.printer_id = bind_to
         item.waiting_reason = None
 
-    # A model job held on its printer (staged for a short or missing spool, or
-    # set to wait for a manual start): its question named that printer's
-    # spools, so a Print anyway is for that printer.
-    staged_on = item.printer_id if item.target_model and (item.filament_short or item.manual_start) else None
+    # A model job held on its printer (staged for a short or missing spool, set
+    # to wait for a manual start, or waiting there for filament with "Loaded
+    # filament first" on): its question named that printer's spools, so a
+    # Print anyway is for that printer.
+    from backend.app.services.print_scheduler import _is_filament_wait
+
+    held_on_printer = item.filament_short or item.manual_start or _is_filament_wait(item.waiting_reason)
+    staged_on = item.printer_id if item.target_model and held_on_printer else None
     # Print Anyway / no deficit: clear the flags and let the scheduler dispatch.
     item.manual_start = False
     item.filament_short = False
