@@ -554,6 +554,9 @@ def _wait_ask_kinds(waiting_reason: str) -> set[str]:
     body = _PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY)
     kinds: set[str] = set()
     for part in (p.strip() for p in re.split(r" \| |; ", body)):
+        if part.endswith(_REFUSED_UPLOAD_TAIL):
+            # A refused upload sent its own notice.
+            continue
         labels = part.split(": ")
         if labels[-1] and (m := _NEEDS.search(labels[-1])):
             labels[-1] = m.group(1)
@@ -5095,6 +5098,17 @@ class PrintScheduler:
                                         else ()
                                     ),
                                 )
+                        # A rewording of what it was told (printers coming and
+                        # going) counts as told: the next pass keeps its asks,
+                        # so a new request after it is still news.
+                        told_asks = self._told_asks.get(item.id)
+                        if (
+                            told_asks
+                            and previous_reason in told_asks
+                            and waiting_reason
+                            and not self._is_busy_only(waiting_reason)
+                        ):
+                            told_asks.add(waiting_reason)
                         # Once per job and shortage, when the reason names a
                         # filament the inventory has none left of (#3590). Kept
                         # per job: while the printer that lacks it prints, the

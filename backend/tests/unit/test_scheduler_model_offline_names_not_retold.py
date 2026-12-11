@@ -45,3 +45,12 @@ async def test_printers_coming_back_busy_one_by_one_do_not_retell_offline(ctx):
     assert len(_reasons(waiting)) == 1, (
         f"nothing new was asked (the same printers are still to be switched on), told {_reasons(waiting)}"
     )
+
+
+def test_a_refused_upload_is_no_request_of_its_own():
+    """A printer refusing an upload sent its own notice: another one asks nothing new."""
+    from backend.app.services.print_scheduler import _REFUSED_UPLOAD_TAIL, _wait_ask_kinds
+
+    one = f"Offline: X1C-1 | X1C-2 is not accepting files — {_REFUSED_UPLOAD_TAIL}"
+    two = f"Offline: X1C-1 | X1C-2 is not accepting files — {_REFUSED_UPLOAD_TAIL} | X1C-3 is not accepting files — {_REFUSED_UPLOAD_TAIL}"
+    assert _wait_ask_kinds(two) <= _wait_ask_kinds(one)
