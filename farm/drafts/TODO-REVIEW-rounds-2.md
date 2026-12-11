@@ -649,3 +649,17 @@ Tests nach der Runde: Backend-Auswahl 5445 bestanden, Frontend (To-do, Queue, Ut
 | (d) Meldungen nach Print anyway auf einem gehaltenen Modell-Auftrag, Rückgabe nach Upload-Ablehnung oder Fehldruck, Wecken durch Resume | nichts Ernstes, Test übernommen | `de3ccf289` |
 
 Tests nach der Runde: Backend-Auswahl 5467 bestanden, Frontend (To-do, Queue, Utils) 1630 bestanden, tsc, ESLint, `check:i18n` grün.
+
+## Runde 40
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Alle Zustände eines gebundenen Modell-Auftrags bei Print anyway und Rückgabe an das Modell durchgeprüft | nichts Ernstes: ein Print anyway erreicht nur den Drucker, nach dem gefragt wurde; #3210 bleibt | – |
+| (a)+(b)+(c)+(d) Modell-Resume liess die Einträge „Last print failed“ bis zum geweckten Durchlauf stehen | gering, gefixt | `a4add1c72` |
+| (a)+(b)+(d) Ein laufender Durchlauf schrieb einen eben fortgesetzten Drucker wieder in den Eintrag | gering, gefixt | `a4add1c72` |
+| (c) Erfolgsmeldung „0“, wenn ein anderer Nutzer schon fortgesetzt hatte | gering, nicht gefixt (wie die Queue-Seite) | – |
+| (d) Wiederholte Fehldrucke und Resume des einzigen Druckers mit der Farbe, beide Modi | nichts Ernstes, Test übernommen | `a4add1c72` |
+
+Keine schwerwiegenden Funde mehr: die Review-Runden sind abgeschlossen.
+
+Tests nach der Runde: Backend-Auswahl 5487 bestanden.
