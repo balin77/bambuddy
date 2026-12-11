@@ -4097,9 +4097,10 @@ async def start_queue_item(
         item.printer_id = bind_to
         item.waiting_reason = None
 
-    # A model job staged on its printer for a short spool: its question named
-    # that printer's spools, so a Print anyway is for that printer.
-    staged_short_on = item.printer_id if item.target_model and item.filament_short else None
+    # A model job held on its printer (staged for a short or missing spool, or
+    # set to wait for a manual start): its question named that printer's
+    # spools, so a Print anyway is for that printer.
+    staged_on = item.printer_id if item.target_model and (item.filament_short or item.manual_start) else None
     # Print Anyway / no deficit: clear the flags and let the scheduler dispatch.
     item.manual_start = False
     item.filament_short = False
@@ -4129,7 +4130,7 @@ async def start_queue_item(
         _scheduler.note_sent_anyway(item.printer_id, item_id)
     # Print anyway on a named printer, also one the model job already sits on:
     # released to the pool, the job loses the skip again.
-    bound_here = bind_to if bind_to is not None else (printer_id if item.target_model else None) or staged_short_on
+    bound_here = bind_to if bind_to is not None else (printer_id if item.target_model else None) or staged_on
     if bound_here is not None and skip_filament_check:
         from backend.app.services.print_scheduler import scheduler as _scheduler
 
