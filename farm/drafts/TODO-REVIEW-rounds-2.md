@@ -509,3 +509,17 @@ Tests nach der Runde: Backend-Auswahl 4631 bestanden, Frontend To-do 418 bestand
 | (d) Watchdog-Rückfall (Drucker startet nie) meldet höchstens zweimal erneut | gering, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 4643 bestanden, Frontend To-do 421 bestanden, tsc und eslint sauber.
+
+## Runde 30
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Zusammengeführte knappe Spule ohne Slot (laufender Druck hält sie) liess jeden späteren Auftrag in „more“ fallen | schwer, gefixt: `unplaced` neu gezählt | `fcdab63d1` |
+| (b) Endpunkte: jedes namentlich angebotene „Print anyway“ startet dort, wo es angeboten wird; Bereich ohne fremde Namen | nichts Ernstes, Test übernommen | `297a70f32` |
+| (b) Drucker geht nach dem Durchlauf offline; Kostenstellen-Budget kann einen angebotenen Start ablehnen | gering, nicht gefixt | – |
+| (c) Frontend: knapp 3000 Nutzlasten, keine fehlenden, doppelten oder falsch beschrifteten Knöpfe | nichts Ernstes | – |
+| (c) Zwei Kopien derselben Datei in einem Eintrag tragen gleiche Beschriftung | gering, nicht gefixt | – |
+| (d) Stillstand wurde gehalten, sobald irgendwo etwas gesendet wurde: ein neuer Stillstand mit demselben Filament wurde nie gemeldet | schwer, gefixt: nur solange ein eigener Auftrag des Druckers gesendet wird | `e68b1f1b5` |
+| (d) SQLite vergibt die Nummer eines gelöschten letzten Auftrags neu: der Stillstand kann für einen Upload lang gehalten werden | gering, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 4972 bestanden.
