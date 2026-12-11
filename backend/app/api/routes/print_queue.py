@@ -1291,15 +1291,27 @@ async def queue_todo(
     # kept job no longer pending counts as after (the safe side).
     # A printer just sent a job with Print anyway is taken for it as well, seen or not.
     sent_anyway = _scheduler.sent_anyway_snapshot()
-    queue_order = {item.id: (item.position, item.id) for item in items}
+    # The pass's own order: with shortest-job-first, jumped jobs, then by print time.
+    shortest_first = setting_is_true(await get_setting(db, "queue_shortest_first"))
+
+    def order_key(row) -> tuple:
+        if not shortest_first:
+            return (row.position, row.id)
+        time_s = row.print_time_seconds
+        return (not row.been_jumped, time_s is None, time_s or 0, row.position, row.id)
+
+    queue_order = {item.id: order_key(item) for item in items}
     if unseen := {*reserved.values(), *sent_anyway.values()} - queue_order.keys():
         rows = await db.execute(
-            select(PrintQueueItem.id, PrintQueueItem.position).where(
-                PrintQueueItem.id.in_(unseen), PrintQueueItem.status == "pending"
-            )
+            select(
+                PrintQueueItem.id,
+                PrintQueueItem.position,
+                PrintQueueItem.been_jumped,
+                PrintQueueItem.print_time_seconds,
+            ).where(PrintQueueItem.id.in_(unseen), PrintQueueItem.status == "pending")
         )
-        queue_order.update({row.id: (row.position, row.id) for row in rows})
-    last = (float("inf"), 0)
+        queue_order.update({row.id: order_key(row) for row in rows})
+    last = (float("inf"),)
     kept_away: set[int] = set()
 
     jobs: list[TodoJob] = []

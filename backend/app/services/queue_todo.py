@@ -1446,7 +1446,7 @@ def build_todo(
     printing: Collection[int] = (),
     kept_for: Mapping[int, int] | None = None,
     kept_away: Collection[int] = (),
-    queue_order: Mapping[int, tuple[float, int]] | None = None,
+    queue_order: Mapping[int, tuple] | None = None,
 ) -> dict:
     """The response of GET /queue/todo.
 
@@ -1475,7 +1475,7 @@ def build_todo(
     keeps its load entry, but offers no "Print anyway" there. ``kept_away``: jobs
     that could take a printer the caller does not see that is kept for a job
     queued after them; they get no "Print anyway" without a printer.
-    ``queue_order``: each job's (position, id), also of kept jobs the caller
+    ``queue_order``: each job's place in the pass's order, also of kept jobs the caller
     does not see; without it, the order of ``jobs``.
 
     A load entry also carries the AMS picture of its printer, ``ams_picture``
@@ -1513,7 +1513,7 @@ def build_todo(
     def queued_after(other: int, job_id: int) -> bool:
         # ``queue_order`` holds jobs the caller does not see too; one unknown counts as after.
         if queue_order is not None:
-            return queue_order.get(other, (float("inf"), 0)) > queue_order.get(job_id, (float("inf"), 0))
+            return queue_order.get(other, (float("inf"),)) > queue_order.get(job_id, (float("inf"),))
         return index_of.get(other, len(jobs)) > index_of[job_id]
 
     # A job whose source file is in the trash is listed on its own and is part
