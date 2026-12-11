@@ -5262,11 +5262,12 @@ class PrintScheduler:
                                 _candidate_model_label(candidates) or item.target_model or "",
                                 filaments=out_of_stock_filaments,
                             )
-                        elif waiting_reason is None or _is_filament_wait(waiting_reason):
-                            # Sent to a printer, or waiting for a filament that is
-                            # in stock again. Another reason without the shortage
-                            # is no end of it: the printer that lacks the filament
-                            # may print or be left out beside another request.
+                        elif waiting_reason is None or self._names_told_shortage(item.id, waiting_reason):
+                            # Sent to a printer, or still naming the told filament
+                            # without the mark: it is in stock again. A reason
+                            # that no longer names it is no end of the shortage:
+                            # the printer that lacks it may print or be left out
+                            # beside another printer's request.
                             self._out_of_stock_notified.pop(item.id, None)
 
                     if filament_wait and has_priority:
@@ -12679,6 +12680,14 @@ class PrintScheduler:
                 text = f"{text}{_NO_STOCK_SUFFIX}"
             parts.append(text)
         return ", ".join(parts), out_of_stock
+
+    def _names_told_shortage(self, item_id: int, reason: str) -> bool:
+        """Whether ``reason`` names a filament told out of stock for the job (#3590)."""
+        told = self._out_of_stock_notified.get(item_id)
+        if not told:
+            return False
+        text = " ".join(reason.replace("(", " ").replace(")", " ").split())
+        return any(shortage in text for shortage in told)
 
     async def _notify_out_of_stock_once(
         self,
