@@ -551,3 +551,18 @@ Tests nach der Runde: Backend-Auswahl 5053 bestanden, Frontend To-do 423 bestand
 | (d) Neue Farbe während ein Auftrag unterwegs ist, danach abgelehnter Upload: Drucker einmal erneut gemeldet | gering, gefixt (billig) | `4ed67acba` |
 
 Tests nach der Runde: Backend-Auswahl 5223 bestanden, Idle/Meldungen 358 bestanden, Frontend To-do 424 bestanden.
+
+## Runde 33
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)+(d) Seit `f7a708f7a` hiess ein freier Drucker mit fehlgeschlagenem letztem Druck neben einer Filament-Wartezeit „Busy“; das Resume-Banner der Warteschlange fehlte | schwer, gefixt: eigene Klausel „Last print failed: …“, Banner und Modell-Trennung erkennen sie | `1f43cba70` |
+| (a) Knapper oder farbloser freier Drucker mit fehlgeschlagenem letztem Druck bekam einen Filament-Hold und „Print anyway“; dort gebunden wurde der Auftrag übersprungen (schon vorher so) | schwer, gefixt: freie Drucker werden vor dem Matcher geprüft und ausgelassen | `1f43cba70` |
+| (a) Einschalten per Smart Plug fragt den letzten Druck nicht; Weckzweig zeigt einen Durchlauf lang Holds neben altem Grund | gering, nicht gefixt | – |
+| (b) Endpunkte: Bereich, 409-Form, gepoolte Spule mit unbekannter Menge | nichts Ernstes, Tests übernommen | `9c294067c` |
+| (b)+(c) Startfrage eines „Any“- oder festen Auftrags nennt den Dateislot („Slot 1“), die Frage mit Alternativen den AMS-Slot | gering, nicht gefixt (Text) | – |
+| (b) Frage mit Alternativen liest Holds des letzten Durchlaufs (bis 30 s alt) | gering, nicht gefixt | – |
+| (c) „needs unknown g“ praktisch unerreichbar | gering, nicht gefixt | – |
+| (d) Wechsel zwischen Gate-Grund und Filament-Wartezeit: kein Meldungssturm | nichts Ernstes, Test übernommen | `1f43cba70` |
+
+Tests nach der Runde: Backend-Auswahl 5249 bestanden, Frontend (To-do, Start, Warteschlange, Utils) 1586 bestanden.
