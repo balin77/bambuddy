@@ -313,3 +313,19 @@ Nach `f2dd2c0b6`. Reviewer BI–BL.
 | (c) Knöpfe Plate is clear/Refill/Start/Print anyway am Handy 36 statt 44 px; abgeschnittene Namen; Überschrift sieht nicht wie ein Link aus | gering, schon auf `farm`, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 4085 bestanden.
+
+## Runde 17
+
+Nach `74d7c9aac`. Reviewer BM–BP. Der Meldungs-Reviewer hat ganze Farmtage über viele Durchläufe simuliert.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (b) Zweites „Print anyway“ auf denselben Drucker wurde angenommen, bis der nächste Durchlauf ihn beanspruchte; der zweite Auftrag druckte danach ohne Filamentprüfung | echt, ernst, gefixt: abgelehnt, solange ein anderer wartender Auftrag mit übersprungener Prüfung dorthin geht | `4deced761` |
+| (a) „Any“-Auftrag: Solange ein Drucker des Modells aus war, endeten die gemeldeten Forderungen nie; dieselbe Forderung Stunden später (Plattenwechsler wieder leer, Filament wieder fehlend) wurde nie mehr gemeldet | echt, ernst (verlorene Meldung), gefixt: Forderungen enden, wenn der Grund sie nicht mehr stellt | `a38438e81` |
+| (d) Flut: Filamentwarten wich einem anderen Grund und meldete Bekanntes erneut (morgens, und tagsüber bei abwechselnden Druckern innert Sekunden) | echt, ernst, gefixt: die 10-Minuten-Sperre gilt je Art der Forderung, nicht nur für den genauen Text | `a38438e81` |
+| (d) Datei eines „Any“-Auftrags ein zweites Mal im Papierkorb, Drucker aus: nicht gemeldet | echt, ernst, gefixt (mit demselben Commit) | `a38438e81` |
+| (a) Grund mit zwei Modellen und abgelehntem Upload galt als „fragt nichts“ (schon auf `farm`) | ernst, selten, gefixt | `a38438e81` |
+| (d) Plattenwechsler leert sich zum zweiten Mal: keine „Job wartet“ | gering, mit demselben Commit gefixt | `a38438e81` |
+| (c) Frontend | nichts Ernstes; Test der Wartegründe übernommen | `a38438e81` |
+
+Tests nach der Runde: Backend-Auswahl 4221 bestanden.
