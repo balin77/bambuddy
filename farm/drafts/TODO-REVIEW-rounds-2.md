@@ -466,3 +466,16 @@ Tests nach der Runde: Backend-Auswahl 4523 bestanden.
 | (d) Out of Stock bei zwei ausverkauften Farben, wenn Drucker mit je anderem Mangel abwechselnd frei werden | schwer, gefixt: gemeldete Knappheit als Vereinigung, Teilmengen still | `51f67d2fd` |
 
 Tests nach der Runde: Frontend To-do 418 bestanden.
+
+## Runde 27
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a) Backend: Reihenfolge, Reservierungen, Prepare, Print anyway gegen Start-Route | nichts Ernstes | – |
+| (a) Fester Auftrag, dessen Ersteller den Zugriff verlor, kann einen Durchlauf lang aus altem Halt „Print anyway“ zeigen | gering, nicht gefixt (der Durchlauf schickt nichts) | – |
+| (b) Endpunkte: Bereiche, Namen, Schema, 400/409 | nichts Ernstes | – |
+| (c) Frontend: Fuzz mit 1500 Nutzlasten, keine doppelten oder fehlenden Knöpfe | nichts Ernstes | – |
+| (d) Out of Stock nach jedem abgelehnten Upload erneut (Zuordnung leerte den Grund, der Mangel galt als vorbei) | schwer, gefixt: vergessen nur bei Nachschub; ein geschickter Auftrag fällt aus pending heraus | `c1efbf5f1` |
+| (d) Ein fehlgeschlagener Lagerabruf lässt den Mangel einmal vergessen | gering, nicht gefixt | – |
+
+Tests nach der Runde: Backend-Auswahl 4525 bestanden.
