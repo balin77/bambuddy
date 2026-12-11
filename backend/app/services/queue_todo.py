@@ -1567,6 +1567,11 @@ def build_todo(
                 if short_only and held_here and held_here <= busy:
                     short_only = False
                 short_on = [pid for pid in short_on if pid not in busy]
+                if not short_on and not short_only and job.pinned_id is None and short_ids - busy:
+                    # A model job listed only where it is busy (beside a job the
+                    # printer is kept for) but short on a free one too: started
+                    # without a printer, the scheduler takes that one.
+                    short_only = _waits_only_for_short_spool(job, holds.get(job.id, []))
             entry["jobs"].append(
                 {
                     "id": job.id,
