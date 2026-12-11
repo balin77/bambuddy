@@ -347,3 +347,18 @@ Nach `c9384a2e1`. Reviewer BQ–BT. Der Meldungs-Reviewer hat einen Farm-Simulat
 | (c) Frontend | nichts Ernstes; Test übernommen | `73648a63a` |
 
 Tests nach der Runde: Backend-Auswahl 4273 bestanden.
+
+## Runde 19
+
+Nach `0d5fd0eeb`. Reviewer BU–BX.
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)/(d) Modus „Loaded filament first“ an: Auftrag mit Dateien für zwei Modelle meldete sein Filamentwarten sofort (trotz Frist) und nach jeder Rückkehr erneut; ein knapper Spulen-Zusatz zählte als neue Forderung (Regression aus `2a8ab4a4d`) | echt, ernst, gefixt: jeder Modellteil wird für sich gelesen | `35d544bde` |
+| (d) Modus an mit Frist: Kopien eines Auftrags wurden je einzeln gemeldet, weil sich nur ihr Countdown unterscheidet | echt, ernst, gefixt: Countdown beim Vergleich weggelassen | `35d544bde` |
+| (a)/(b) Für „Print anyway“ vermerkter Drucker blieb nach Löschen des Auftrags vergeben, solange die Warteschlange leer war | gering, gefixt | `f24d9f0f3` |
+| (b) Auftrag, der beim Anlegen oder Bearbeiten die Prüfung übersprungen bekommt, sperrt den Drucker erst ab dem nächsten Durchlauf | gering, Abwägung (ein Durchlauf); nicht gefixt | – |
+| (b) Liste und Start können sich einen Durchlauf lang uneinig sein (Drucker für einen anderen Auftrag freigehalten) | gering, nicht gefixt | – |
+| (c) Frontend: tsc, eslint, i18n, 845 Tests grün | nichts gefunden | – |
+
+Tests nach der Runde: Backend-Auswahl 4295 passed.
