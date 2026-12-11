@@ -593,3 +593,16 @@ Tests nach der Runde: Backend-Auswahl 5263 bestanden (2 rote Tests hatten eine M
 | (c) Grund ohne Etikett bei Alternativen, deren andere Datei im Papierkorb liegt, landet unter `target_model` | gering, nicht gefixt | – |
 
 Tests nach der Runde: Backend-Auswahl 5271 bestanden, Frontend 1627 bestanden.
+
+## Runde 36
+
+| Fund | Bewertung | Commit |
+|------|-----------|--------|
+| (a)+(d) Rückgabe eines gebundenen Modell-Auftrags kam erst nach den Prüfungen des Druckers: Auftrag wartete auf Plattenbestätigung oder Einschalten des fehlgeschlagenen Druckers (Meldung „Offline“/Platte, Drucker per Smart Plug eingeschaltet), obwohl ein anderer frei war | schwer, gefixt: Rückgabe vor allen Druckerprüfungen und vor dem Staging, nie während des Sendens | `15cd7c210` |
+| (a) Gebundener Auftrag mit Druckeralternativen wurde weiter übersprungen | gering, gefixt | `15cd7c210` |
+| (b) Gestagter Auftrag auf eben fehlgeschlagenem Drucker zeigte weiter „Load filament“ dort | gering, gefixt | `15cd7c210` |
+| (b) Start mit eigenem Drucker (nur per API) bekommt kein 409; Resume weckt den Scheduler nicht | gering, nicht gefixt | – |
+| (c) Auftrag, den nur „last print failed“ aufhält, erscheint nicht in der To-do-Liste; Resume-Banner nur im Queue-Tab, To-do sagt „Nothing to do“ | offen: neue Eintragsart wäre eine Produktentscheidung, dem Nutzer vorgelegt | – |
+| (d) Freigegebener Auftrag: eine Zuweisungsmeldung, keine Wartemeldung; Drucker an/aus: eine Meldung | nichts Ernstes, Tests übernommen | `15cd7c210` |
+
+Tests nach der Runde: Backend-Auswahl 5405 bestanden.
