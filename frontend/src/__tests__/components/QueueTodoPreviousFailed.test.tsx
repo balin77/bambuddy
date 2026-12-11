@@ -115,3 +115,15 @@ describe('Last print failed', () => {
     expect(screen.getByTestId('todo-entry-previous_failed')).toBeInTheDocument();
   });
 });
+
+describe('Last print failed: restored jobs', () => {
+  it('names the skipped jobs that came back, as the Queue page does', async () => {
+    perms.granted = new Set(['queue:update_all']);
+    vi.spyOn(api, 'resumeQueueAfterFailure').mockResolvedValue({ acknowledged: 1, restored: 2 } as never);
+    renderList();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume after failure' }));
+    const buttons = screen.getAllByRole('button', { name: 'Resume after failure' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    expect(await screen.findByText(/2 job\(s\) restored to pending/)).toBeInTheDocument();
+  });
+});

@@ -395,7 +395,12 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
   const resumeGate = useMutation({
     mutationFn: () => api.resumeQueueAfterFailure(group.printer_id as number),
     onSuccess: (result) => {
-      showToast(t('queue.toast.resumedModelAfterFailure', { count: result.acknowledged }));
+      // The printer's skipped jobs come back too, as on the Queue page: say so.
+      showToast(
+        result.restored > 0
+          ? t('queue.toast.resumedAfterFailure', { restored: result.restored, acknowledged: result.acknowledged })
+          : t('queue.toast.resumedModelAfterFailure', { count: result.acknowledged }),
+      );
       queryClient.invalidateQueries({ queryKey: ['queue'] });
       queryClient.invalidateQueries({ queryKey: QUEUE_TODO_KEY });
     },
