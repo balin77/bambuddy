@@ -5035,6 +5035,13 @@ class PrintScheduler:
                                 not was_waiting
                                 or self._is_busy_only(previous_reason or "")
                                 or (_is_filament_wait(previous_reason) and not _is_filament_wait(waiting_reason))
+                                # A request told before (its file in the trash, its
+                                # printers offline) that gives way to another one:
+                                # the new one is news, one told before is not.
+                                or (
+                                    previous_reason in self._told_asks.get(item.id, ())
+                                    and waiting_reason not in self._told_asks.get(item.id, ())
+                                )
                             )
                             and not _asks_nothing_new(waiting_reason)
                             # The same wait coming back after a printer was busy
@@ -5043,6 +5050,7 @@ class PrintScheduler:
                             and self._waiting_is_news(item.id, waiting_reason)
                         ):
                             self._waiting_notified[item.id] = (_what_wait_asks(waiting_reason), time.monotonic())
+                            self._told_asks.setdefault(item.id, set()).add(waiting_reason)
                             # Copies of a job waiting for the same thing: told once a pass.
                             told_wait = (
                                 None,
