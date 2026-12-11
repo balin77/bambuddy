@@ -12215,13 +12215,17 @@ class PrintScheduler:
         except Exception as e:
             logger.warning("Queue item %s: mapping for Print anyway not read: %s", item.id, e)
             return None
-        if not planned or len(planned) < len(stored):
+        if not planned:
             return None
         # A slot the new match leaves without a tray keeps its stored one: the
         # question named that filament missing, and the answer was to print
         # anyway, as on the stored mapping before (an all-unresolved mapping
         # would be cleared at dispatch and fail the job).
-        padded = stored + [-1] * (len(planned) - len(stored))
+        # Either may be the longer one (a slicer-sent mapping covers the project's
+        # filaments, the matcher only the plate's): the shorter reads -1 past its end.
+        size = max(len(planned), len(stored))
+        planned = planned + [-1] * (size - len(planned))
+        padded = stored + [-1] * (size - len(stored))
         # Never one tray for two slots: that would print one slot's filament twice.
         used = {tray for tray in planned if tray != -1}
         merged = [
