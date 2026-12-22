@@ -1020,8 +1020,15 @@ async def _running_print_needs(db: AsyncSession, printer_id: int) -> dict[int, T
     print the queue did not start, its archive's file and plate. Empty when
     the mapping or the file cannot be read: the picture then falls back to
     what the tray reports.
+
+    What a tray really held while the print ran (``print_tray_memory``) wins
+    over the file and the job: the matcher may have put a slot on a spool of
+    another colour, or the trays were picked by hand, and the runout asks for
+    the spool that ran out. Without a mapping, what the trays held is all
+    there is.
     """
     from backend.app.main import running_print_archive
+    from backend.app.services import print_tray_memory
     from backend.app.services.print_scheduler import scheduler as _scheduler
     from backend.app.services.printer_manager import print_ams_mapping, resolve_plate_id
 
@@ -1040,8 +1047,9 @@ async def _running_print_needs(db: AsyncSession, printer_id: int) -> dict[int, T
             mapping = json.loads(item.ams_mapping)
         except (json.JSONDecodeError, TypeError):
             mapping = []
+    held = print_tray_memory.loaded_during_print(printer_id)
     if not isinstance(mapping, list) or not mapping:
-        return {}
+        return held
     requirements: list[dict] | None = None
     if item is not None:
         requirements = await _scheduler._get_filament_requirements(db, item)
@@ -1059,6 +1067,12 @@ async def _running_print_needs(db: AsyncSession, printer_id: int) -> dict[int, T
             continue
         if isinstance(tray, int) and not isinstance(tray, bool) and tray >= 0 and requirement.get("type"):
             needs.setdefault(tray, todo_filament_from_requirement(requirement))
+    for tray, filament in held.items():
+        need = needs.get(tray)
+        # The same filament keeps the job's name for it ("Cotton White").
+        if need is None or (need.type, need.color) != (filament.type, filament.color):
+            if need is not None or tray in mapping:
+                needs[tray] = filament
     return needs
 
 

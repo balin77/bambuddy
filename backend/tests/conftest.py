@@ -242,6 +242,19 @@ def reset_sent_anyway():
 
 
 @pytest.fixture(autouse=True)
+def reset_print_tray_memory():
+    """Forget what trays held during a print between tests.
+
+    Test databases start their printer ids at 1 again, so a tray noted by one
+    test would be another test's printer 1."""
+    from backend.app.services import print_tray_memory
+
+    print_tray_memory.forget()
+    yield
+    print_tray_memory.forget()
+
+
+@pytest.fixture(autouse=True)
 def reset_printer_file_cache():
     """A fresh file-browser preview cache per test.
 
