@@ -4718,6 +4718,18 @@ export interface SlotMaterial {
 }
 
 /** Display identity of an inventory-bound slot. See `SlotMaterial.spool`. */
+/** A filament loaded on some printer of a model (`GET /printers/available-filaments`). */
+export interface AvailableFilament {
+  type: string;
+  color: string;
+  tray_info_idx: string;
+  tray_sub_brands: string;
+  extruder_id: number | null;
+  /** The colour name of the inventory spool bound to the tray, if any: a third-party
+   *  spool reports only a hex, which reads as Bambu's nearest catalogue colour. */
+  color_name?: string | null;
+}
+
 export interface SlotSpoolIdentity {
   brand: string | null;
   material: string | null;
@@ -5835,7 +5847,7 @@ export const api = {
   getAvailableFilaments: (model: string, location?: string) => {
     const params = new URLSearchParams({ model });
     if (location) params.set('location', location);
-    return request<Array<{ type: string; color: string; tray_info_idx: string; tray_sub_brands: string; extruder_id: number | null }>>(`/printers/available-filaments?${params}`);
+    return request<AvailableFilament[]>(`/printers/available-filaments?${params}`);
   },
   // Built-in inventory grouped by type + colour (+ variant) for the override picker (#3590).
   getInventoryFilaments: () => request<InventoryFilamentsResponse>('/printers/inventory-filaments'),

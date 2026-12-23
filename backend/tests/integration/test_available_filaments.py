@@ -290,3 +290,102 @@ class TestExternalSpoolsOnADualNozzlePrinterWithoutAms:
             response = await async_client.get("/api/v1/printers/available-filaments?model=X1C")
 
         assert [f["extruder_id"] for f in response.json()] == [None]
+
+
+def _bound(ams_id: int, tray_id: int, color_name: str | None):
+    from backend.app.services.filament_deficit import SlotMaterial, SlotSpoolIdentity
+
+    spool = SlotSpoolIdentity(
+        brand="Polymaker",
+        material="PLA",
+        subtype="Matte",
+        color_name=color_name,
+        rgba="2F2E30FF",
+        extra_colors=None,
+        effect_type=None,
+    )
+    return SlotMaterial(
+        ams_id=ams_id,
+        tray_id=tray_id,
+        global_tray_id=ams_id * 4 + tray_id,
+        material_key="k",
+        remaining_grams=500.0,
+        extruder=0,
+        spool=spool,
+    )
+
+
+def _charcoal_tray(tray_id: int, color: str = "2F2E30FF") -> dict:
+    return {"id": tray_id, "tray_type": "PLA", "tray_color": color, "tray_info_idx": "GFL99", "tray_sub_brands": ""}
+
+
+class TestBoundSpoolColourName:
+    """A third-party spool reports only a hex, which reads as Bambu's nearest
+    catalogue colour: a PolyTerra Charcoal Black was offered as "Dark Gray", and
+    the colour the user looked for was not in the "Any <model>" override list."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.integration
+    async def test_names_a_tray_after_its_bound_spool(self, async_client: AsyncClient, printer_factory):
+        from unittest.mock import AsyncMock
+
+        await printer_factory(name="A1", model="A1")
+        status = _make_mock_status(
+            ams_data=[{"id": 0, "tray": [_charcoal_tray(0), _charcoal_tray(1, "F4EFEBFF")]}],
+        )
+        with (
+            patch("backend.app.api.routes.printers.printer_manager") as mock_pm,
+            patch(
+                "backend.app.services.filament_deficit.build_slot_materials",
+                new=AsyncMock(return_value=[_bound(0, 0, "Charcoal Black")]),
+            ),
+        ):
+            mock_pm.get_status.return_value = status
+            response = await async_client.get("/api/v1/printers/available-filaments?model=A1")
+
+        assert response.status_code == 200
+        assert [(f["color"], f["color_name"]) for f in response.json()] == [
+            ("#2F2E30FF", "Charcoal Black"),
+            ("#F4EFEBFF", None),
+        ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.integration
+    async def test_takes_the_name_from_another_printer_of_the_model(self, async_client: AsyncClient, printer_factory):
+        from unittest.mock import AsyncMock
+
+        first = await printer_factory(name="A1 left", model="A1")
+        await printer_factory(name="A1 right", model="A1")
+        status = _make_mock_status(ams_data=[{"id": 0, "tray": [_charcoal_tray(2)]}])
+        names = {first.id: [], first.id + 1: [_bound(0, 2, "Charcoal Black")]}
+        with (
+            patch("backend.app.api.routes.printers.printer_manager") as mock_pm,
+            patch(
+                "backend.app.services.filament_deficit.build_slot_materials",
+                new=AsyncMock(side_effect=lambda _db, printer_id: names.get(printer_id, [])),
+            ),
+        ):
+            mock_pm.get_status.return_value = status
+            response = await async_client.get("/api/v1/printers/available-filaments?model=A1")
+
+        assert [f["color_name"] for f in response.json()] == ["Charcoal Black"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.integration
+    async def test_a_binding_that_cannot_be_read_keeps_the_list(self, async_client: AsyncClient, printer_factory):
+        from unittest.mock import AsyncMock
+
+        await printer_factory(name="A1", model="A1")
+        status = _make_mock_status(ams_data=[{"id": 0, "tray": [_charcoal_tray(0)]}])
+        with (
+            patch("backend.app.api.routes.printers.printer_manager") as mock_pm,
+            patch(
+                "backend.app.services.filament_deficit.build_slot_materials",
+                new=AsyncMock(side_effect=RuntimeError("Spoolman unreachable")),
+            ),
+        ):
+            mock_pm.get_status.return_value = status
+            response = await async_client.get("/api/v1/printers/available-filaments?model=A1")
+
+        assert response.status_code == 200
+        assert [f["color_name"] for f in response.json()] == [None]

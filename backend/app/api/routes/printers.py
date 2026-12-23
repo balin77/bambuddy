@@ -126,6 +126,7 @@ from backend.app.utils.tray_ids import (
     AMS_HT_IDS,
     EXTERNAL_AMS_ID,
     TrayLayout,
+    external_slot_index,
     external_tray_id,
     global_tray_id as studio_global_tray_id,
     is_ams_ht_id,
@@ -393,10 +394,27 @@ async def get_available_filaments(
     seen: set[tuple[str, str, str, int | None]] = set()  # (type_upper, color_normalized, sub_brands_upper, extruder_id)
     filaments = []
 
+    def _add(entry: dict, key: tuple[str, str, str, int | None]) -> None:
+        if key not in seen:
+            seen.add(key)
+            filaments.append(entry)
+            return
+        # The same filament on another printer may be the one bound to a spool.
+        if entry["color_name"]:
+            for existing in filaments:
+                if not existing["color_name"] and _available_key(existing) == key:
+                    existing["color_name"] = entry["color_name"]
+
     for printer in printers_list:
         status = printer_manager.get_status(printer.id)
         if not status:
             continue
+
+        # The colour name of the spool bound to each slot: a third-party spool
+        # reports only a hex, which reads as Bambu's nearest catalogue colour
+        # ("Dark Gray" for a PolyTerra Charcoal Black), so the colour the user
+        # looks for was not in the list.
+        bound_names = await _bound_color_names(db, printer.id)
 
         # Get ams_extruder_map for dual-nozzle printers
         ams_extruder_map = status.raw_data.get("ams_extruder_map", {})
@@ -425,17 +443,17 @@ async def get_available_filaments(
                 tray_sub_brands = tray.get("tray_sub_brands", "") or ""
 
                 key = (tray_type.upper(), rgb, tray_sub_brands.upper(), extruder_id)
-                if key not in seen:
-                    seen.add(key)
-                    filaments.append(
-                        {
-                            "type": tray_type,
-                            "color": color,
-                            "tray_info_idx": tray_info_idx,
-                            "tray_sub_brands": tray_sub_brands,
-                            "extruder_id": extruder_id,
-                        }
-                    )
+                _add(
+                    {
+                        "type": tray_type,
+                        "color": color,
+                        "tray_info_idx": tray_info_idx,
+                        "tray_sub_brands": tray_sub_brands,
+                        "extruder_id": extruder_id,
+                        "color_name": bound_names.get((int(ams_id), int(tray.get("id", 0)))),
+                    },
+                    key,
+                )
 
         # External spools (vt_tray)
         for vt in status.raw_data.get("vt_tray") or []:
@@ -453,19 +471,45 @@ async def get_available_filaments(
             extruder_id = (255 - vt_id) if is_dual_nozzle else None
 
             key = (vt_type.upper(), rgb, tray_sub_brands.upper(), extruder_id)
-            if key not in seen:
-                seen.add(key)
-                filaments.append(
-                    {
-                        "type": vt_type,
-                        "color": color,
-                        "tray_info_idx": tray_info_idx,
-                        "tray_sub_brands": tray_sub_brands,
-                        "extruder_id": extruder_id,
-                    }
-                )
+            _add(
+                {
+                    "type": vt_type,
+                    "color": color,
+                    "tray_info_idx": tray_info_idx,
+                    "tray_sub_brands": tray_sub_brands,
+                    "extruder_id": extruder_id,
+                    "color_name": bound_names.get((EXTERNAL_AMS_ID, external_slot_index(vt_id))),
+                },
+                key,
+            )
 
     return filaments
+
+
+def _available_key(entry: dict) -> tuple[str, str, str, int | None]:
+    """The dedup key of an ``available-filaments`` entry."""
+    return (
+        entry["type"].upper(),
+        entry["color"].replace("#", "")[:6].lower() or "808080",
+        entry["tray_sub_brands"].upper(),
+        entry["extruder_id"],
+    )
+
+
+async def _bound_color_names(db: AsyncSession, printer_id: int) -> dict[tuple[int, int], str]:
+    """``(ams_id, tray_id)`` -> colour name of the inventory spool bound to that slot.
+
+    Display only: a slot without a binding, or a binding that cannot be read
+    (Spoolman unreachable), keeps the name the hex resolves to.
+    """
+    from backend.app.services.filament_deficit import build_slot_materials
+
+    try:
+        materials = await build_slot_materials(db, printer_id)
+    except Exception as e:  # noqa: BLE001 - a missing name must not hide the list
+        logger.debug("No spool colour names for printer %s: %s", printer_id, e)
+        return {}
+    return {(m.ams_id, m.tray_id): m.spool.color_name for m in materials if m.spool is not None and m.spool.color_name}
 
 
 @router.get("/developer-mode-warnings")

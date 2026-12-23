@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Circle, RotateCcw, Palette, AlertTriangle } from 'lucide-react';
-import type { InventoryFilament } from '../../api/client';
+import type { AvailableFilament, InventoryFilament } from '../../api/client';
 import { getColorName } from '../../utils/colors';
 import { canonicalFilamentType, normalizeColorForCompare } from '../../utils/amsHelpers';
 import { SlotPicker } from './SlotPicker';
@@ -23,7 +23,7 @@ export type { FilamentOverrideEntry };
 
 interface FilamentOverrideProps {
   filamentReqs: FilamentReqsData | undefined;
-  availableFilaments: Array<{ type: string; color: string; tray_info_idx: string; tray_sub_brands: string; extruder_id: number | null }>;
+  availableFilaments: AvailableFilament[];
   overrides: Record<number, FilamentOverrideEntry>;
   onChange: (overrides: Record<number, FilamentOverrideEntry>) => void;
   /** Built-in inventory entries (#3590). Omitted/empty (e.g. Spoolman mode) = only "Loaded now". */
@@ -106,7 +106,7 @@ export function FilamentOverride({
   // Index available filaments by canonical type for per-slot filtering.
   // Types in the same equivalence group (e.g. PA-CF / PA12-CF / PAHT-CF) share one bucket.
   const filamentsByType = useMemo(() => {
-    const map: Record<string, Array<{ type: string; color: string; tray_info_idx: string; tray_sub_brands: string; extruder_id: number | null }>> = {};
+    const map: Record<string, AvailableFilament[]> = {};
     for (const f of availableFilaments) {
       const key = canonicalFilamentType(f.type);
       if (!map[key]) map[key] = [];
@@ -129,7 +129,8 @@ export function FilamentOverride({
     return null;
   }
 
-  const handleChange = (slotId: number, value: string, inventoryEntry?: InventoryFilament) => {
+  // `loadedName`: the colour name of the spool bound to a loaded row's tray, kept with the pick.
+  const handleChange = (slotId: number, value: string, inventoryEntry?: InventoryFilament, loadedName?: string) => {
     if (value === '') {
       // Reset to original
       const next = { ...overrides };
@@ -137,7 +138,8 @@ export function FilamentOverride({
       onChange(next);
       onAutoForceColorRelease?.(slotId);
     } else {
-      onChange({ ...overrides, [slotId]: overrideFromPickerValue(value, inventoryEntry) });
+      const picked = overrideFromPickerValue(value, inventoryEntry);
+      onChange({ ...overrides, [slotId]: loadedName && !inventoryEntry ? { ...picked, colorName: loadedName } : picked });
       // Stock is about a colour, so an inventory pick forces it by default; the box can be unticked (#3590).
       // Only when the box is not ticked already: a manual tick must survive a later reset.
       if (inventoryEntry && inventoryEnabled) {
@@ -282,6 +284,7 @@ export function FilamentOverride({
                       req.slot_id,
                       next,
                       inventoryRows.find((f) => inventoryValue(f) === next),
+                      compatible.find((f) => `${f.type}|${f.color}` === next && f.color_name)?.color_name ?? undefined,
                     )
                   }
                   placeholder={`${t('printModal.originalFilament')}: ${resolvedName} (${colorLabel})`}
@@ -302,7 +305,10 @@ export function FilamentOverride({
                       // keeps the sub-brand and the index as it did before.
                       value: `${f.type}|${f.color}`,
                       key: `${f.type}-${f.color}-${f.tray_sub_brands}-${idx}`,
-                      label: `${f.tray_sub_brands || f.type} (${getColorName(f.color, f.tray_sub_brands, f.tray_info_idx)})`,
+                      // Named after the spool bound to the tray when there is one: a third-party
+                      // spool's hex reads as Bambu's nearest catalogue colour ("Dark Gray" for a
+                      // Charcoal Black), and the colour the user looked for was not in the list.
+                      label: `${f.tray_sub_brands || f.type} (${f.color_name?.trim() || getColorName(f.color, f.tray_sub_brands, f.tray_info_idx)})`,
                       rgba: f.color,
                       hex: displayHex(f.color),
                       group: loadedGroup,
