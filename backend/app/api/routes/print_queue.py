@@ -1,5 +1,6 @@
 """API routes for print queue management."""
 
+import asyncio
 import json
 import logging
 import re
@@ -65,6 +66,7 @@ from backend.app.schemas.print_queue import (
     QueueVariantCreate,
     QueueVariantSummary,
 )
+from backend.app.services.external_spool import external_spool_file_refusal
 from backend.app.services.filament_deficit import compute_deficit_for_queue_item
 from backend.app.services.filament_requirements import overrides_for_plate
 from backend.app.services.finance_budget import release_budget_reservation, validate_print_budget
@@ -135,6 +137,7 @@ def _variant_summaries(item: PrintQueueItem) -> list[QueueVariantSummary]:
             target_model=v.target_model,
             position=v.position,
             clears_plate=bool(v.clears_plate),
+            external_spool_only=bool(v.external_spool_only),
         )
         for v in item.variants
     ]
@@ -510,6 +513,73 @@ def _apply_clears_plate_update(item: PrintQueueItem, update_data: dict) -> None:
         variant.clears_plate = bool(sent)
 
 
+def _effective_external_spool_only(item: PrintQueueItem) -> bool:
+    """What a job's "External spool only" reads as (#4128), per alternative like ``_effective_clears_plate``."""
+    if item.status == "pending" and "variants" not in inspect(item).unloaded and item.variants:
+        return all(bool(v.external_spool_only) for v in item.variants)
+    return bool(item.external_spool_only)
+
+
+def _apply_external_spool_only_update(item: PrintQueueItem, update_data: dict) -> None:
+    """``_apply_clears_plate_update`` for "External spool only" (#4128)."""
+    if not item.variants or "external_spool_only" not in update_data:
+        return
+    sent = update_data.pop("external_spool_only")
+    if sent is None or all(bool(v.external_spool_only) == bool(sent) for v in item.variants):
+        return
+    item.external_spool_only = bool(sent)
+    for variant in item.variants:
+        variant.external_spool_only = bool(sent)
+
+
+async def _external_spool_edit_refusal(
+    db: AsyncSession, item: PrintQueueItem, update_data: dict, printer_model: str | None
+) -> str | None:
+    """Why the job as edited could never print from its external spools only (#4128), or None.
+
+    Only asked when the edit touches what decides it, so an edit of something
+    else is not refused for how the job already is. ``printer_model`` is the
+    model of the printer it ends up on, None for a job on no printer.
+    """
+    if not {"external_spool_only", "printer_id", "target_model", "plate_id"} & set(update_data):
+        return None
+    sent = update_data.get("external_spool_only")
+    if item.variants:
+        for v in item.variants:
+            on = bool(v.external_spool_only) if sent is None else bool(sent)
+            file = await db.get(LibraryFile, v.library_file_id) if on else None
+            if file is not None and (
+                refusal := await asyncio.to_thread(
+                    external_spool_file_refusal, [v.target_model], library_file_disk_path(file), v.plate_id
+                )
+            ):
+                return refusal
+        return None
+    if not (bool(item.external_spool_only) if sent is None else sent):
+        return None
+    if printer_model:
+        models: list[str | None] = [printer_model]
+    else:
+        models = [update_data.get("target_model", item.target_model) or await _queue_item_sliced_for(db, item)]
+    return await asyncio.to_thread(
+        external_spool_file_refusal,
+        models,
+        await _resolve_source_path(db, item),
+        update_data.get("plate_id", item.plate_id),
+    )
+
+
+async def _queue_item_sliced_for(db: AsyncSession, item: PrintQueueItem) -> str | None:
+    """The printer model the job's file was sliced for, or None when it does not say."""
+    if item.archive_id:
+        archive = await db.get(PrintArchive, item.archive_id)
+        return archive.sliced_for_model if archive is not None else None
+    if item.library_file_id:
+        file = await db.get(LibraryFile, item.library_file_id)
+        return (file.file_metadata or {}).get("sliced_for_model") if file is not None else None
+    return None
+
+
 def _archive_display_name(archive: PrintArchive) -> str:
     """What the queue row calls an archive's job: its print name, else its file."""
     return archive.print_name or archive.filename
@@ -637,6 +707,7 @@ def _enrich_response(item: PrintQueueItem) -> PrintQueueItemResponse:
         "nozzle_offset_cali": item.nozzle_offset_cali,
         "confirm_outcome": item.confirm_outcome,
         "clears_plate": _effective_clears_plate(item),
+        "external_spool_only": _effective_external_spool_only(item),
         "preheat_override": item.preheat_override,
         "preheat_chamber_target_override": item.preheat_chamber_target_override,
         "status": item.status,
@@ -1853,6 +1924,10 @@ def _variant_values(
     return {
         "position": position,
         "clears_plate": clears_plate,
+        # The candidate's own "External spool only", resolved the same way (#4128).
+        "external_spool_only": (
+            spec.external_spool_only if spec.external_spool_only is not None else bool(library_file.external_spool_only)
+        ),
         "library_file_id": library_file.id,
         "target_model": model,
         "plate_id": spec.plate_id,
@@ -2012,6 +2087,45 @@ async def add_to_queue(
     elif archive is not None:
         ensure_sliced(file_path, archive.filename)
     plate_id = data.plate_id or printed_plate_of_multi_plate_file(file_path)
+
+    # "External spool only" (#4128): an explicit value wins, else the library
+    # file's flag, else all the alternatives', else the archive's, as for
+    # clears_plate below. Refused now where the printer could never print the
+    # file that way, rather than queued to wait forever.
+    external_checks: list[tuple[list[str | None], Path | None, int | None]] = []
+    if variant_specs:
+        variant_external = [
+            data.external_spool_only
+            if data.external_spool_only is not None
+            else spec.external_spool_only
+            if spec.external_spool_only is not None
+            else bool(variant_file.external_spool_only)
+            for spec, variant_file, _ in variant_specs
+        ]
+        external_spool_only = all(variant_external)
+        external_checks = [
+            ([model], library_file_disk_path(variant_file), spec.plate_id)
+            for (spec, variant_file, model), on in zip(variant_specs, variant_external, strict=True)
+            if on
+        ]
+    else:
+        source = library_file or archive
+        external_spool_only = (
+            data.external_spool_only
+            if data.external_spool_only is not None
+            else bool(source is not None and source.external_spool_only)
+        )
+        if external_spool_only:
+            pinned = await db.get(Printer, data.printer_id) if data.printer_id is not None else None
+            model = target_model_norm or (pinned.model if pinned is not None else None)
+            if not model and archive:
+                model = archive.sliced_for_model
+            elif not model and library_file:
+                model = (library_file.file_metadata or {}).get("sliced_for_model")
+            external_checks = [([model], file_path, plate_id)]
+    for check in external_checks:
+        if refusal := await asyncio.to_thread(external_spool_file_refusal, *check):
+            raise HTTPException(400, refusal)
     if target_model_norm:
         if file_path and file_path.exists():
             filament_types = _extract_filament_types_from_3mf(file_path, plate_id)
@@ -2253,6 +2367,7 @@ async def add_to_queue(
             nozzle_offset_cali=data.nozzle_offset_cali,
             confirm_outcome=data.confirm_outcome,
             clears_plate=clears_plate,
+            external_spool_only=external_spool_only,
             preheat_override=data.preheat_override,
             preheat_chamber_target_override=data.preheat_chamber_target_override,
             gcode_injection=data.gcode_injection,
@@ -2276,6 +2391,9 @@ async def add_to_queue(
             # An explicit job-level value applies to every alternative (#3576).
             for values in variant_values:
                 values["clears_plate"] = data.clears_plate
+        if data.external_spool_only is not None:
+            for values in variant_values:
+                values["external_spool_only"] = data.external_spool_only  # likewise (#4128)
         # SJF orders pending items before any printer is known, so the row carries
         # the shortest candidate's estimate. Resolution replaces it with the one
         # that actually runs.
@@ -2375,6 +2493,8 @@ async def bulk_update_queue_items(
     updated_count = 0
     updated_ids: list[int] = []
     skipped_count = 0
+    # Left where they are: can't print from the external spools only (#4128)
+    external_refused_count = 0
     validates_billing_fields = "cost_center_id" in update_data or "estimated_cost" in update_data
 
     for item in items:
@@ -2414,6 +2534,14 @@ async def bulk_update_queue_items(
         if rebinds and item.variants:
             skipped_count += 1
             continue
+        # The job could never print from its external spools that way (#4128).
+        kept_printer_id = item_update_data.get("printer_id", item.printer_id)
+        kept_printer = await db.get(Printer, kept_printer_id) if kept_printer_id else None
+        if await _external_spool_edit_refusal(
+            db, item, item_update_data, kept_printer.model if kept_printer is not None else None
+        ):
+            external_refused_count += 1
+            continue
         if validates_billing_fields:
             trusted_estimated_cost = await _trusted_item_estimated_cost(
                 db,
@@ -2451,6 +2579,7 @@ async def bulk_update_queue_items(
             item.target_location = None
             drop_printer_resolved(item)
         _apply_clears_plate_update(item, item_update_data)
+        _apply_external_spool_only_update(item, item_update_data)
         for field, value in item_update_data.items():
             setattr(item, field, value)
         updated_count += 1
@@ -2462,9 +2591,14 @@ async def bulk_update_queue_items(
     logger.info("Bulk updated %s queue items, skipped %s", updated_count, skipped_count)
     return PrintQueueBulkUpdateResponse(
         updated_count=updated_count,
-        skipped_count=skipped_count,
+        skipped_count=skipped_count + external_refused_count,
         message=f"Updated {updated_count} items"
-        + (f", skipped {skipped_count} non-pending/not-owned" if skipped_count else ""),
+        + (f", skipped {skipped_count} non-pending/not-owned" if skipped_count else "")
+        + (
+            f", skipped {external_refused_count} that can't print from the external spool only"
+            if external_refused_count
+            else ""
+        ),
     )
 
 
@@ -3259,6 +3393,13 @@ async def update_queue_item(
                 f"File was sliced for {sliced_for} and cannot be dispatched to {update_data['target_model']} printers",
             )
 
+    # Refused where the job could never print from its external spools only (#4128).
+    final_printer = await db.get(Printer, new_printer_id) if new_printer_id else None
+    if refusal := await _external_spool_edit_refusal(
+        db, item, update_data, final_printer.model if final_printer is not None else None
+    ):
+        raise HTTPException(400, refusal)
+
     # A job that now waits for any printer of a model keeps nothing that was
     # resolved against one printer: the scheduler picks the printer and maps
     # its trays then (#3239). The edit dialog omits both fields on such a move.
@@ -3340,6 +3481,7 @@ async def update_queue_item(
         raise HTTPException(409, "Item is being dispatched — cancel it first to make changes")
 
     _apply_clears_plate_update(item, update_data)
+    _apply_external_spool_only_update(item, update_data)
     for field, value in update_data.items():
         setattr(item, field, value)
 

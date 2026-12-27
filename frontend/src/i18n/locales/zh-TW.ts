@@ -1675,6 +1675,10 @@ export default {
       clearsPlateTitle: '自行清空熱床：列印成功後無需熱床確認，除非該印表機已開啟熱床確認',
       clearsPlatePartial: '自動清空熱床（部分印表機）',
       clearsPlatePartialTitle: '僅這些備選會自行清空熱床：{{models}}',
+      externalSpool: '外部料卷',
+      externalSpoolTitle: '僅從外部料卷列印，絕不使用 AMS',
+      externalSpoolPartial: '外部料卷（部分印表機）',
+      externalSpoolPartialTitle: '只有這些備選僅從外部料卷列印：{{models}}',
     },
     // Empty state
     empty: {
@@ -1719,6 +1723,8 @@ export default {
       confirmOutcome: '詢問列印結果',
       clearsPlate: '自動清空熱床',
       clearsPlateHint: '適用於工作的每個備選列印機',
+      externalSpool: '僅外部料卷',
+      externalSpoolHint: '適用於工作的每個備選印表機。所需線材數多於印表機外部料卷數的工作會被略過。',
       nozzleOffsetCali: '噴嘴偏移校準',
       applyChanges: '套用更改',
       selectAll: '全選',
@@ -4358,6 +4364,8 @@ export default {
     uploadFiles: '上傳檔案',
     clearsPlateOnUpload: '檔案自動清空熱床',
     clearsPlateOnUploadHelp: '適用於本次上傳的每個檔案。僅適用於以換板或推出模型結束的已切片檔案：列印成功後，佇列不會等待熱床確認。',
+    externalSpoolOnly: '僅外部料卷',
+    externalSpoolOnlyHelp: '該檔案絕不從 AMS 列印，例如軟質 TPU。工作會等待，直到所需線材裝到外部料卷上。所需線材數多於印表機外部料卷數的檔案無法以此方式加入佇列。',
     newFolder: '新增資料夾',
     folderName: '資料夾名稱',
     folderNamePlaceholder: '例如：功能零件',
@@ -5878,6 +5886,7 @@ export default {
       plateFor: '{{filename}} 的列印板',
       clearsPlateFor: '自動清板：{{filename}}',
       clearsPlateLegend: '已勾選：此列印機的檔案會自行清空熱床',
+      externalSpoolFor: '僅外部料卷：{{filename}}',
       clearsPlate: '自動清空熱床',
       clearsPlateTitle: '此印表機對應的檔案會自行清空熱床。在該印表機上列印成功後，除非該印表機已開啟熱床確認，否則佇列會直接開始下一個任務，無需熱床確認。',
       moveUp: '上移',
@@ -5995,6 +6004,8 @@ export default {
     askForOutcomeTitle: '列印完成後詢問列印效果如何',
     clearsPlate: '自動清空熱床',
     clearsPlateTitle: '檔案會自行清空熱床（換板器或推出模型）。列印成功後，除非該印表機已開啟熱床確認，否則佇列會直接開始下一個任務,無需等待熱床清空確認。',
+    externalSpoolOnly: '僅外部料卷',
+    externalSpoolOnlyTitle: '僅從外部料卷列印，絕不使用 AMS。工作會等待，直到所需線材裝到外部料卷上。',
   },
 
   // Backup
@@ -8910,6 +8921,7 @@ export default {
     plateIsClear: "列印板已清空",
     or: "或",
     noStock: "庫存已用完",
+    externalSpool: '外部料卷',
     openPrinter: "開啟印表機",
     openQueue: "開啟佇列",
     actionFailed: "操作失敗",

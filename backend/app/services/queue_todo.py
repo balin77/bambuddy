@@ -67,6 +67,9 @@ class TodoFilament:
     ``nozzle`` is the extruder a dual-nozzle file wants it on, as the waiting
     text names it: 0 the right nozzle, 1 the left, None when the file names none.
 
+    ``external`` marks a filament only an external spool can provide (#4128):
+    one in an AMS does not help the job.
+
     ``short`` marks a filament that is loaded but in too little amount: it is
     not missing, a spool holds less than the job needs. ``short_trays`` are the
     trays counted for it (the mapped one, and with AMS Filament Backup every
@@ -81,6 +84,7 @@ class TodoFilament:
     color_name: str = ""
     no_stock: bool = False
     nozzle: int | None = None
+    external: bool = False
     short: bool = field(default=False, compare=False)
     short_trays: tuple[ShortTray, ...] = field(default=(), compare=False)
     required_grams: float | None = field(default=None, compare=False)
@@ -246,6 +250,7 @@ def todo_filament_from_requirement(req: Mapping) -> TodoFilament:
         nozzle=nozzle if type(nozzle) is int and nozzle in (0, 1) else None,
         tray_info_idx=str(req.get("tray_info_idx") or ""),
         forced=bool(req.get("force_color_match")),
+        external=req.get("external_only") is True,
     )
 
 
@@ -663,6 +668,7 @@ def _fil_key(filaments: Iterable[TodoFilament], trays: bool = True) -> tuple:
             f.type,
             f.color,
             f.nozzle,
+            f.external,
             f.short,
             f.no_stock,
             tuple((t.ams_id, t.tray_id) for t in f.short_trays) if trays else (),
@@ -674,7 +680,7 @@ def _fil_key(filaments: Iterable[TodoFilament], trays: bool = True) -> tuple:
 def _identity(f: TodoFilament) -> tuple:
     # Equality ignores the short fields; two short rows of one filament on
     # different trays are still two rows.
-    return (f.type, f.color, f.nozzle, f.short, tuple(sorted((t.ams_id, t.tray_id) for t in f.short_trays)))
+    return (f.type, f.color, f.nozzle, f.external, f.short, tuple(sorted((t.ams_id, t.tray_id) for t in f.short_trays)))
 
 
 def unique_filaments(*groups: Iterable[TodoFilament]) -> list[TodoFilament]:
@@ -795,6 +801,9 @@ def _hint_dict(hint: SlotHint, filaments: Iterable[TodoFilament], visible_ids: C
             "unknown_jobs": unknown_jobs,
             "by_nozzle": [],
         }
+    if any(f.external for f in filaments):
+        # Goes on the external spool, so no AMS slot is named (#4128).
+        return None
 
     hint = settled_hint(hint, filaments)
     state, slots, parts = hint.state, hint.slots, hint.by_nozzle
@@ -1026,6 +1035,9 @@ def picture_dict(
     if hint is None or not hint.picture:
         return None
     filaments = tuple(filaments)
+    if any(f.external for f in filaments):
+        # The picture places filaments in AMS slots; these go on the external spool (#4128).
+        return None
     extras = extras or {}
     incoming: dict[tuple[int, int], int]
     out: set[tuple[int, int]]
@@ -1235,6 +1247,7 @@ def _filament_dicts(filaments: Iterable[TodoFilament], trays: bool) -> list[dict
             "color_name": f.color_name,
             "no_stock": f.no_stock,
             "nozzle": f.nozzle,
+            "external": f.external,
             "short": f.short,
             "short_trays": [
                 {"ams_id": t.ams_id, "tray_id": t.tray_id, "remaining_grams": t.remaining_grams} for t in f.short_trays
@@ -1813,6 +1826,7 @@ def build_todo(
                             "color_name": f.color_name,
                             "no_stock": f.no_stock,
                             "nozzle": f.nozzle,
+                            "external": f.external,
                             # A Prepare line lists what is missing, never a short spool.
                             "short": False,
                             "short_trays": [],

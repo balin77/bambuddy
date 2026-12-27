@@ -57,6 +57,7 @@ from backend.app.services.bambu_ftp import (
     with_ftp_retry,
 )
 from backend.app.services.bambu_mqtt import _RACK_NOZZLE_IDS, HMS_MQTT_VERIFY_FAILED, resolve_rack_plan_mapping
+from backend.app.services.external_spool import ON_EXTERNAL_SPOOL, matchable_trays
 from backend.app.services.filament_deficit import FilamentDeficit, compute_deficit_for_queue_item, describe_deficit
 from backend.app.services.filament_idle_watch import FilamentIdleWatch, FilamentKey
 from backend.app.services.finance_budget import (
@@ -670,6 +671,18 @@ class _ModelCandidate:
     required_filament_types: str | None
     filament_overrides: str | None
     variant: "PrintQueueVariant | None" = None
+    # This file prints from an external spool only (#4128).
+    external_spool_only: bool = False
+
+
+def _external_only(source) -> bool:
+    """Whether a queue item or one of its versions prints from an external spool only (#4128)."""
+    return getattr(source, "external_spool_only", None) is True
+
+
+def _names_ams_tray(mapping: list | None) -> bool:
+    """Whether ``mapping`` sends a slot anywhere but to an external spool; an unresolved slot is not a tray."""
+    return any(_is_tray_id(t) and t >= 0 and not _is_external_tray(t) for t in mapping or ())
 
 
 def _sliced_for_model(archive, library_file) -> str | None:
@@ -709,6 +722,10 @@ def _filament_constraints(candidate: _ModelCandidate) -> tuple[list[str] | None,
             filament_overrides = json.loads(candidate.filament_overrides)
         except json.JSONDecodeError:
             pass
+
+    if candidate.external_spool_only and isinstance(filament_overrides, list):
+        # So the texts and the "To do" list say where to load it (#4128).
+        filament_overrides = [{**o, "external_only": True} for o in filament_overrides]
 
     effective_types = required_types
     if filament_overrides:
@@ -780,6 +797,7 @@ def _candidates_for(item: PrintQueueItem) -> list[_ModelCandidate]:
                 sliced_for=_sliced_for_model(item.archive, item.library_file),
                 required_filament_types=item.required_filament_types,
                 filament_overrides=item.filament_overrides,
+                external_spool_only=_external_only(item),
             )
         ]
 
@@ -798,6 +816,7 @@ def _candidates_for(item: PrintQueueItem) -> list[_ModelCandidate]:
             required_filament_types=v.required_filament_types,
             filament_overrides=v.filament_overrides,
             variant=v,
+            external_spool_only=_external_only(v),
         )
         for v in ordered
     ]
@@ -1213,10 +1232,24 @@ def _forced_override_requirements(item: PrintQueueItem) -> list[dict]:
             "force_color_match": True,
             # For the structured "To do" entry only (#3615).
             **({"color_name": o["color_name"]} if o.get("color_name") else {}),
+            **({"external_only": True} if _external_only(item) else {}),
         }
         for o in overrides
         if isinstance(o, dict) and o.get("force_color_match") and isinstance(o.get("slot_id"), int)
     ]
+
+
+@dataclass(frozen=True)
+class FilamentScopeHold:
+    """``_ensure_ams_mapping``'s answer when the job is held, not failed (named as upstream's, #3522).
+
+    On farm only for a job that must print from an external spool and would
+    not (#4128): it stays pending with ``reason`` on its queue row and starts by
+    itself once it can. ``held_by`` says what holds it, for the log.
+    """
+
+    reason: str
+    held_by: str = '"External spool only"'
 
 
 def _unresolved_required(required: list[dict], mapping: list) -> list[dict]:
@@ -1337,6 +1370,8 @@ _DISPATCH_INPUTS = (
     "plate_id",
     "filament_overrides",
     "skip_filament_check",
+    # Decides which spools count (#4128).
+    "external_spool_only",
     "target_model",
     "target_location",
 )
@@ -1611,14 +1646,17 @@ def _nozzle_mismatch_message(
     )
 
 
-def _todo_for_types(types: list[str], force_overrides: list[dict] | None) -> list[TodoFilament]:
+def _todo_for_types(
+    types: list[str], force_overrides: list[dict] | None, external_only: bool = False
+) -> list[TodoFilament]:
     """Structured form of a missing-type list (#3615).
 
     The colour is the one the waiting text shows: only a force-colour override
     names it, matched by the upper-case type, the last one winning.
     """
     by_type = {(o.get("type") or "").upper(): o for o in force_overrides or []}
-    return [todo_filament_from_requirement({**by_type.get(t.upper(), {}), "type": t}) for t in types]
+    where = {"external_only": True} if external_only else {}
+    return [todo_filament_from_requirement({**by_type.get(t.upper(), {}), "type": t, **where}) for t in types]
 
 
 def _describe_filament(entry: dict, nozzle_key: str) -> str:
@@ -1642,7 +1680,9 @@ def _describe_filament(entry: dict, nozzle_key: str) -> str:
         parts.append("(right nozzle)")
     elif nozzle == 1:
         parts.append("(left nozzle)")
-    return " ".join(parts)
+    # Loading it into the AMS would not help this job (#4128).
+    where = ON_EXTERNAL_SPOOL if entry.get("external_only") is True else ""
+    return " ".join(parts) + where
 
 
 def _unmatched_filament_message(required: list[dict], loaded: list[dict]) -> str:
@@ -3092,6 +3132,7 @@ class PrintScheduler:
                 item.library_file_id,
                 item.plate_id,
                 item.filament_overrides,
+                _external_only(item),
                 item.ams_mapping,
                 item.created_by_id,
             )
@@ -3520,6 +3561,7 @@ class PrintScheduler:
                 item.library_file_id,
                 item.plate_id,
                 item.filament_overrides,
+                _external_only(item),
                 item.ams_mapping,
                 item.created_by_id,
             )
@@ -3643,6 +3685,7 @@ class PrintScheduler:
             item.waiting_reason,
             item.filament_short,
             item.filament_overrides,
+            _external_only(item),
             item.printer_id,
             trays,
         )
@@ -3679,7 +3722,7 @@ class PrintScheduler:
         if not filaments and _is_unmatched_hold_reason(item.waiting_reason, printer_name):
             if item.printer_id:
                 status = printer_manager.get_status(item.printer_id)
-                if status is None or not self._build_loaded_filaments(status):
+                if status is None or not self._trays_judgeable(status, item):
                     return None
                 # The writer's mapping (``_unmatched_filament``): the job's own when it has one.
                 mapping: list | None = None
@@ -3772,6 +3815,7 @@ class PrintScheduler:
                     item.waiting_reason,
                     item.filament_short,
                     item.filament_overrides,
+                    _external_only(item),
                     inputs[1],
                     await self._assignment_signature(db, item),
                 ],
@@ -4863,6 +4907,20 @@ class PrintScheduler:
                         continue
 
                     unmappable = await self._ensure_ams_mapping(db, item.printer_id, item)
+                    if isinstance(unmappable, FilamentScopeHold):
+                        # "External spool only" (#4128): held, not failed, and
+                        # started once its external spool can print it.
+                        if item.waiting_reason != unmappable.reason:
+                            logger.info(
+                                "Queue item %s held on printer %s by %s — %s",
+                                item.id,
+                                item.printer_id,
+                                unmappable.held_by,
+                                unmappable.reason,
+                            )
+                        await hold_item(item, unmappable.reason, notify=False)
+                        skip_reasons["external_spool"] = skip_reasons.get("external_spool", 0) + 1
+                        continue
                     if unmappable:
                         await self._fail_unmappable_item(db, item, item.printer_id, unmappable)
                         continue
@@ -5141,6 +5199,7 @@ class PrintScheduler:
                                 out_of_stock_filaments=out_of_stock_filaments,
                                 missing_filaments=call_notice,
                                 short_filaments=short_filaments,
+                                external_only=candidate.external_spool_only,
                                 holds_out=call_holds,
                                 unmatched_todo=lambda pid, item=item: self._unmatched_todo_memo.get(
                                     self._unmatched_key(item, pid), []
@@ -5519,6 +5578,22 @@ class PrintScheduler:
                         # always missing here, so this computes it, and it also
                         # self-heals a bogus stored [-1] (#2589).
                         unmappable = await self._ensure_ams_mapping(db, printer_id, item)
+                        if isinstance(unmappable, FilamentScopeHold):
+                            # As above, and given back to the pool with its
+                            # mapping: "any X1C" means any (#4128).
+                            logger.info(
+                                "Queue item %s held, released from printer %s by %s — %s",
+                                item.id,
+                                printer_id,
+                                unmappable.held_by,
+                                unmappable.reason,
+                            )
+                            item.printer_id = None
+                            drop_printer_resolved(item)
+                            item.waiting_reason = unmappable.reason
+                            await db.commit()
+                            skip_reasons["external_spool"] = skip_reasons.get("external_spool", 0) + 1
+                            continue
                         if unmappable:
                             await self._fail_unmappable_item(db, item, printer_id, unmappable)
                             continue
@@ -6016,6 +6091,16 @@ class PrintScheduler:
                     logger.info("Queue item %s vanished after claim — skipping", item_id)
                     return
                 item_printer_id = item.printer_id
+                # The job may have been edited between the pass and the claim
+                # above. Judged again as claimed, so an "External spool only"
+                # job can't go out to the AMS (#4128); the next pass holds it.
+                if scope_reason := await self._claimed_scope_violation(item_db, item):
+                    logger.info(
+                        "Queue item %s changed before dispatch and may not print as it now stands — %s",
+                        item_id,
+                        scope_reason,
+                    )
+                    return
                 await self._start_print(item_db, item)
             finally:
                 # Undo an expected-print registration whose print command never
@@ -6557,7 +6642,9 @@ class PrintScheduler:
                     )
                     continue
 
-                shortfall = self._cached_filament_shortfall(printer.id, required_types, filament_overrides)
+                shortfall = self._cached_filament_shortfall(
+                    printer.id, required_types, filament_overrides, external_only=candidate.external_spool_only
+                )
                 if shortfall:
                     logger.info(
                         "Not powering on printer %s for a %s job: last known filament cannot satisfy it (needs %s)",
@@ -6625,6 +6712,7 @@ class PrintScheduler:
         short_is_missing: bool = False,
         out_of_stock: list[str] | None = None,
         out_of_stock_filaments: list[NotificationFilament] | None = None,
+        external_only: bool = False,
         holds_out: dict[int, list[TodoFilament]] | None = None,
         unmatched_todo: Callable[[int], list[TodoFilament]] | None = None,
         unmatched_requirements: Callable[[int], list[dict]] | None = None,
@@ -6671,6 +6759,9 @@ class PrintScheduler:
             failed_last: Excluded printers whose last print failed, for a job that
                          prints only after a successful one. Named as such, not as
                          "Busy", and never held for filament: they wait for the user.
+            external_only: Only the printer's external spools count (#4128): one that has
+                           the filament in its AMS alone is passed over like one
+                           without it.
             short_is_missing: "Loaded filament first" (#3587). A printer ``is_short`` flags
                               is treated like one missing the filament: named in the
                               reason and never returned as the fallback, so the job
@@ -6714,6 +6805,8 @@ class PrintScheduler:
         # Separate force-matched overrides from preference-only overrides
         force_overrides = [o for o in (filament_overrides or []) if o.get("force_color_match")]
         pref_overrides = [o for o in (filament_overrides or []) if not o.get("force_color_match")]
+
+        where = ON_EXTERNAL_SPOOL if external_only else ""
 
         # Track reasons for skipping printers
         printers_busy = []
@@ -6767,7 +6860,7 @@ class PrintScheduler:
             missing_notice[printer_id] = filaments
 
         def force_misses(printer_id: int) -> tuple[list[str], list[TodoFilament]]:
-            pairs = self._missing_force_color_pairs(printer_id, force_overrides)
+            pairs = self._missing_force_color_pairs(printer_id, force_overrides, external_only=external_only)
             for text, override in pairs:
                 note_entry(text, override)
             if pairs:
@@ -6790,9 +6883,13 @@ class PrintScheduler:
             # print will still use is not taken off it.
             if not short_is_missing or is_short is None:
                 return
-            if required_filament_types and self._get_missing_filament_types(printer_id, required_filament_types):
+            if required_filament_types and self._get_missing_filament_types(
+                printer_id, required_filament_types, external_only=external_only
+            ):
                 return
-            if force_overrides and self._missing_force_color_pairs(printer_id, force_overrides):
+            if force_overrides and self._missing_force_color_pairs(
+                printer_id, force_overrides, external_only=external_only
+            ):
                 return
             # Nor one the matcher would leave a filament unmapped on: it lacks
             # that filament, so the job does not wait for a spool only.
@@ -6855,7 +6952,12 @@ class PrintScheduler:
                 # that decision looking like nothing happening at all.
                 shortfall_overrides: list[dict] = []
                 shortfall_entries = self._cached_filament_shortfall_entries(
-                    printer.id, required_filament_types, filament_overrides, note_entry, shortfall_overrides
+                    printer.id,
+                    required_filament_types,
+                    filament_overrides,
+                    note_entry,
+                    shortfall_overrides,
+                    external_only=external_only,
                 )
                 shortfall = [text for text, _ in shortfall_entries]
                 if shortfall:
@@ -6895,7 +6997,9 @@ class PrintScheduler:
 
             # Validate filament compatibility if required types are specified
             if required_filament_types:
-                missing = self._get_missing_filament_types(printer.id, required_filament_types)
+                missing = self._get_missing_filament_types(
+                    printer.id, required_filament_types, external_only=external_only
+                )
                 if missing:
                     by_type = {(o.get("type") or "").upper(): o for o in force_overrides}
                     note_missing(
@@ -6909,15 +7013,15 @@ class PrintScheduler:
                         for t in missing:
                             forced = force_color_map.get(t.upper())
                             if forced is None:
-                                missing_enriched.append(t)
+                                missing_enriched.append(f"{t}{where}")
                                 continue
-                            text = f"{t} ({forced.get('color_name') or forced.get('color', '?')})"
+                            text = f"{t} ({forced.get('color_name') or forced.get('color', '?')}){where}"
                             note_entry(text, forced)
                             missing_enriched.append(text)
                         add_missing_filament(printer.id, printer.name, missing_enriched)
                     else:
-                        add_missing_filament(printer.id, printer.name, missing)
-                    missing_todo[printer.id] = _todo_for_types(missing, force_overrides)
+                        add_missing_filament(printer.id, printer.name, [f"{t}{where}" for t in missing])
+                    missing_todo[printer.id] = _todo_for_types(missing, force_overrides, external_only)
                     logger.debug("Skipping printer %s (%s) - missing filaments: %s", printer.id, printer.name, missing)
                     continue
 
@@ -6954,11 +7058,13 @@ class PrintScheduler:
 
             # If preference-only overrides exist, rank by color matches (existing behaviour)
             if pref_overrides:
-                color_matches = self._count_override_color_matches(printer.id, pref_overrides)
+                color_matches = self._count_override_color_matches(
+                    printer.id, pref_overrides, external_only=external_only
+                )
                 if color_matches > 0:
                     candidates.append((printer.id, color_matches))
                 else:
-                    override_colors = [f"{o.get('type', '?')} ({o.get('color', '?')})" for o in pref_overrides]
+                    override_colors = [f"{o.get('type', '?')} ({o.get('color', '?')}){where}" for o in pref_overrides]
                     add_missing_filament(printer.id, printer.name, override_colors)
                     missing_todo[printer.id] = [todo_filament_from_requirement(o) for o in pref_overrides]
                     note_missing(printer.id, _override_filaments(pref_overrides))
@@ -7256,7 +7362,11 @@ class PrintScheduler:
         return [text for text, _ in self._missing_force_color_pairs(printer_id, force_overrides, raw_data)]
 
     def _missing_force_color_pairs(
-        self, printer_id: int, force_overrides: list[dict], raw_data: dict | None = None
+        self,
+        printer_id: int,
+        force_overrides: list[dict],
+        raw_data: dict | None = None,
+        external_only: bool = False,
     ) -> list[tuple[str, dict]]:
         """Return (text, override) for force_color_match slots not satisfied by the printer.
 
@@ -7273,17 +7383,22 @@ class PrintScheduler:
         older 3MFs carry none) we fall back to the historical type+colour behaviour so those
         setups are unaffected.
 
+        With ``external_only`` a spool in the AMS does not count (#4128).
+
         Returns:
             List of ``("TYPE (color)", override)`` pairs for unmatched slots (empty list means all match);
             the override is the exact one that wrote the text (#3590, #3615).
         """
+        where = ON_EXTERNAL_SPOOL if external_only else ""
         if raw_data is None:
             status = printer_manager.get_status(printer_id)
             if not status:
                 return [
-                    (f"{o.get('type', '?')} ({o.get('color_name') or o.get('color', '?')})", o) for o in force_overrides
+                    (f"{o.get('type', '?')} ({o.get('color_name') or o.get('color', '?')}){where}", o)
+                    for o in force_overrides
                 ]
             raw_data = status.raw_data
+        raw_data = matchable_trays(raw_data, external_only)
 
         # Build loaded (type, colour, tray_info_idx) triples from AMS and external spool.
         loaded: list[tuple[str, str, str]] = []
@@ -7322,17 +7437,22 @@ class PrintScheduler:
                 taken.add(pick)
             else:
                 color_label = o.get("color_name") or o.get("color", "?")
-                missing.append((f"{o_type} ({color_label})", o))
+                missing.append((f"{o_type} ({color_label}){where}", o))
         return missing
 
     def _get_missing_filament_types(
-        self, printer_id: int, required_types: list[str], raw_data: dict | None = None
+        self,
+        printer_id: int,
+        required_types: list[str],
+        raw_data: dict | None = None,
+        external_only: bool = False,
     ) -> list[str]:
         """Get the list of required filament types that are not loaded on the printer.
 
         Args:
             printer_id: The printer ID
             required_types: List of filament types needed (e.g., ["PLA", "PETG"])
+            external_only: Count only the external spools (#4128)
 
         Returns:
             List of missing filament types (empty if all are loaded)
@@ -7342,6 +7462,7 @@ class PrintScheduler:
             if not status:
                 return required_types  # Can't determine, assume all missing
             raw_data = status.raw_data
+        raw_data = matchable_trays(raw_data, external_only)
 
         # Collect all filament types loaded on this printer (AMS units + external spool)
         # Use canonical types so equivalence groups (e.g. PA-CF/PA12-CF/PAHT-CF) match.
@@ -7371,7 +7492,11 @@ class PrintScheduler:
         return missing
 
     def _count_override_color_matches(
-        self, printer_id: int, overrides: list[dict], raw_data: dict | None = None
+        self,
+        printer_id: int,
+        overrides: list[dict],
+        raw_data: dict | None = None,
+        external_only: bool = False,
     ) -> int:
         """Count how many filament overrides have an exact color match on the printer.
 
@@ -7382,6 +7507,7 @@ class PrintScheduler:
             if not status:
                 return 0
             raw_data = status.raw_data
+        raw_data = matchable_trays(raw_data, external_only)
 
         # Collect loaded filaments' type+color pairs
         loaded: set[tuple[str, str]] = set()
@@ -7440,12 +7566,13 @@ class PrintScheduler:
         required_types: list[str] | None,
         filament_overrides: list[dict] | None,
         note_entry: Callable[[str, dict], None] | None = None,
+        external_only: bool = False,
     ) -> list[str]:
         """The texts of ``_cached_filament_shortfall_entries``."""
         return [
             text
             for text, _ in self._cached_filament_shortfall_entries(
-                printer_id, required_types, filament_overrides, note_entry
+                printer_id, required_types, filament_overrides, note_entry, external_only=external_only
             )
         ]
 
@@ -7456,6 +7583,7 @@ class PrintScheduler:
         filament_overrides: list[dict] | None,
         note_entry: Callable[[str, dict], None] | None = None,
         overrides_out: list[dict] | None = None,
+        external_only: bool = False,
     ) -> list[tuple[str, TodoFilament]]:
         """What a switched-off printer's last known filament cannot provide (#2876).
 
@@ -7487,11 +7615,12 @@ class PrintScheduler:
         if not raw_data:
             return []
 
+        where = ON_EXTERNAL_SPOOL if external_only else ""
         force_overrides = [o for o in (filament_overrides or []) if o.get("force_color_match")]
         pref_overrides = [o for o in (filament_overrides or []) if not o.get("force_color_match")]
 
         if required_types:
-            missing = self._get_missing_filament_types(printer_id, required_types, raw_data)
+            missing = self._get_missing_filament_types(printer_id, required_types, raw_data, external_only)
             if missing:
                 # Same enrichment the live path applies: a bare "PLA" is not
                 # much help when what is missing is a particular PLA.
@@ -7500,18 +7629,18 @@ class PrintScheduler:
                 for t in missing:
                     forced = force_map.get(t.upper())
                     if forced is None:
-                        texts.append(t)
+                        texts.append(f"{t}{where}")
                         continue
-                    text = f"{t} ({forced.get('color_name') or forced.get('color', '?')})"
+                    text = f"{t} ({forced.get('color_name') or forced.get('color', '?')}){where}"
                     if note_entry:
                         note_entry(text, forced)
                     texts.append(text)
                 if overrides_out is not None:
                     overrides_out.extend(force_map.get(t.upper()) or {"type": t} for t in missing)
-                return list(zip(texts, _todo_for_types(missing, force_overrides), strict=True))
+                return list(zip(texts, _todo_for_types(missing, force_overrides, external_only), strict=True))
 
         if force_overrides:
-            pairs = self._missing_force_color_pairs(printer_id, force_overrides, raw_data)
+            pairs = self._missing_force_color_pairs(printer_id, force_overrides, raw_data, external_only)
             if pairs:
                 if note_entry:
                     for text, override in pairs:
@@ -7523,12 +7652,15 @@ class PrintScheduler:
         # Preference overrides read as a preference but the matcher treats zero
         # matches as a skip, so a printer with none of the wanted colours is
         # rejected there too. Waking it would only produce that same rejection.
-        if pref_overrides and self._count_override_color_matches(printer_id, pref_overrides, raw_data) == 0:
+        if (
+            pref_overrides
+            and self._count_override_color_matches(printer_id, pref_overrides, raw_data, external_only) == 0
+        ):
             if overrides_out is not None:
                 overrides_out.extend(pref_overrides)
             return [
                 (
-                    f"{o.get('type', '?')} ({o.get('color_name') or o.get('color', '?')})",
+                    f"{o.get('type', '?')} ({o.get('color_name') or o.get('color', '?')}){where}",
                     todo_filament_from_requirement(o),
                 )
                 for o in pref_overrides
@@ -7573,13 +7705,64 @@ class PrintScheduler:
         item.required_filament_types = variant.required_filament_types
         # The chosen printer's slice decides whether its plate clears itself (#3576).
         item.clears_plate = variant.clears_plate
+        item.external_spool_only = variant.external_spool_only  # likewise (#4128)
         if variant.print_time_seconds is not None:
             # The row carried the shortest candidate's estimate so SJF could order
             # it before a printer was known; now that one is chosen, record what is
             # actually going to run so history and the ETA agree with reality.
             item.print_time_seconds = variant.print_time_seconds
 
-    async def _ensure_ams_mapping(self, db: AsyncSession, printer_id: int, item: PrintQueueItem) -> str | None:
+    async def _claimed_scope_violation(self, db: AsyncSession, item: PrintQueueItem) -> str | None:
+        """Why the job, read again once claimed, may not go out as it stands (#4128), or None."""
+        if item.printer_id is None:
+            return None
+        return await self._external_spool_violation(db, item.printer_id, item, claimed=True)
+
+    async def _external_spool_violation(
+        self, db: AsyncSession, printer_id: int, item: PrintQueueItem, *, claimed: bool = False
+    ) -> str | None:
+        """Why an "External spool only" job would not print from an external spool as it stands (#4128), or None.
+
+        The last check before it is sent, whatever settled its mapping: a slot
+        without a tray leaves the choice to the printer, which takes the AMS.
+        A filament that is only missing is left to the unmatched-filament hold,
+        which names it and asks; once ``claimed`` that hold is behind us.
+        """
+        if not _external_only(item):
+            return None
+        required = await self._get_filament_requirements(db, item) or _forced_override_requirements(item)
+        if not any(r.get("slot_id") for r in required):
+            source = await self._source_file_path(db, item)
+            if source is None or not source.exists():
+                return None  # The dispatch fails a job whose file is gone.
+            return "External spool only: the file does not say which filaments it needs"
+        try:
+            mapping = json.loads(item.ams_mapping) if item.ams_mapping else None
+        except (json.JSONDecodeError, TypeError):
+            mapping = None
+        if not isinstance(mapping, list):
+            mapping = None
+        if _names_ams_tray(mapping):
+            return "External spool only: the job is mapped to an AMS slot"
+        if not _unresolved_required(required, mapping or []):
+            return None
+        if not claimed and not item.skip_filament_check:
+            if await self._unmatched_requirements(db, item, printer_id, mapping):
+                return None
+        return "External spool only: waiting for the printer to report its external spool"
+
+    async def _ensure_ams_mapping(
+        self, db: AsyncSession, printer_id: int, item: PrintQueueItem
+    ) -> str | FilamentScopeHold | None:
+        """``_settle_ams_mapping``, then hold an "External spool only" job that would not print from one (#4128)."""
+        unmappable = await self._settle_ams_mapping(db, printer_id, item)
+        if unmappable:
+            return unmappable
+        if violation := await self._external_spool_violation(db, printer_id, item):
+            return FilamentScopeHold(violation)
+        return None
+
+    async def _settle_ams_mapping(self, db: AsyncSession, printer_id: int, item: PrintQueueItem) -> str | None:
         """Ensure the queue item carries a usable AMS mapping before dispatch.
 
         Recomputes from live printer status when the stored mapping is missing OR
@@ -7616,6 +7799,19 @@ class PrintScheduler:
                 stored_mapping = json.loads(item.ams_mapping)
             except (json.JSONDecodeError, TypeError):
                 stored_mapping = None
+
+        # A mapping onto an AMS slot for a job that must print from an
+        # external spool (#4128): made before the flag was set, or by a slicer.
+        if _external_only(item) and isinstance(stored_mapping, list) and _names_ams_tray(stored_mapping):
+            logger.info(
+                "Queue item %s: stored ams_mapping %s uses an AMS slot but the job is for the external spool only; "
+                "recomputing",
+                item.id,
+                stored_mapping,
+            )
+            item.ams_mapping = None
+            stored_mapping = None
+            await db.commit()
 
         # Present and resolved. Global tray IDs only mean something relative to
         # the printer they were resolved against, so "resolved" is not the same
@@ -7796,6 +7992,24 @@ class PrintScheduler:
                 filled = True
         return merged if filled else None
 
+    def _trays_judgeable(self, status, item: PrintQueueItem) -> bool:
+        """Whether the printer reported enough to say what ``item`` lacks.
+
+        Loaded trays, whichever they are. An "External spool only" job (#4128)
+        is also judged on external spools reported without a filament, except
+        the single one of a printer without an AMS: that has nothing else to
+        print from, and is taken as it is (``_external_spool_only_mapping``)
+        unless a colour is forced.
+        """
+        if self._build_loaded_filaments(status):
+            return True
+        if not _external_only(item) or not isinstance(status.raw_data, dict):
+            return False
+        vt_trays = status.raw_data.get("vt_tray")
+        if not isinstance(vt_trays, list) or not vt_trays:
+            return False
+        return bool(status.raw_data.get("ams")) or len(vt_trays) > 1 or bool(_forced_override_requirements(item))
+
     async def _planned_mapping(
         self,
         db: AsyncSession,
@@ -7859,7 +8073,7 @@ class PrintScheduler:
         if item.skip_filament_check or not item.printer_id:
             return None
         status = printer_manager.get_status(item.printer_id)
-        if status is None or not self._build_loaded_filaments(status):
+        if status is None or not self._trays_judgeable(status, item):
             return None
 
         # Called from a request, not from a pass: drop whatever the last pass
@@ -7925,7 +8139,9 @@ class PrintScheduler:
         for printer in await self._printers_for_model(db, item.target_model, item.target_location, scope):
             if printer_id is not None and printer.id != printer_id:
                 continue
-            if required_types and self._get_missing_filament_types(printer.id, required_types):
+            if required_types and self._get_missing_filament_types(
+                printer.id, required_types, external_only=_external_only(item)
+            ):
                 continue
             try:
                 mapping = await self._compute_ams_mapping_for_printer(db, printer.id, item)
@@ -7978,12 +8194,16 @@ class PrintScheduler:
         if not isinstance(stored_mapping, list) or not stored_mapping:
             return None
 
+        external_only = _external_only(item)
+        if external_only and _names_ams_tray(stored_mapping):
+            return "it uses an AMS slot, and the job is for the external spool only"
+
         status = printer_manager.get_status(printer_id)
         if status is None:
             return None
 
         loaded = self._build_loaded_filaments(status)
-        if not loaded:
+        if not loaded and not external_only:
             # Nothing reported yet (reconnect, first push pending). Saying
             # "tray not loaded" here would recompute against an AMS we cannot
             # see, which is how #2589 produced a bogus all-[-1] in the first
@@ -8049,6 +8269,12 @@ class PrintScheduler:
                 # with nothing else to offer that job printed before. The colour
                 # has to match too: with only another colour in the AMS, the
                 # printer asking for the spool beats printing in that colour.
+                if external_only:
+                    # Never moved to the AMS (#4128): matched again, it waits
+                    # for the external spool to be loaded.
+                    if tray in empty_external:
+                        return f"slot {slot_id} points at the external spool, which is empty"
+                    continue
                 want = canonical_filament_type(req.get("type"))
                 if (tray >= 254 or layout.is_external(tray)) and tray in empty_external and want:
                     ams_tray = next(
@@ -8111,6 +8337,10 @@ class PrintScheduler:
         Fail-safe by construction, mirroring the nozzle-diameter guard (#1899):
         every branch that lacks the evidence to be sure returns None.
         """
+        # Such a job waits for its external spool, it does not fail (#4128).
+        if _external_only(item):
+            return None
+
         # None means the matcher never ran (no requirements parsed from the 3MF,
         # or nothing loaded at all) rather than "ran and matched nothing". Those
         # dispatch as they always have.
@@ -8237,7 +8467,9 @@ class PrintScheduler:
         # an AMS on the *other* nozzle, and the matcher falls through to a
         # same-type wrong-colour spool on the target nozzle — the H2C + FTS
         # wrong-filament bug (#2186). Mirrors the frontend skip added for #1162.
-        fts_installed = bool(getattr(getattr(status, "fila_switch", None), "installed", False))
+        # It routes AMS slots only: an external spool feeds its own nozzle (#4128).
+        external_only = _external_only(item)
+        fts_installed = not external_only and bool(getattr(getattr(status, "fila_switch", None), "installed", False))
 
         # Get filament requirements from source file
         filament_reqs = await self._get_filament_requirements(db, item)
@@ -8255,7 +8487,7 @@ class PrintScheduler:
                             item.id,
                             len(force_overrides),
                         )
-                        return self._build_override_direct_mapping(force_overrides, status)
+                        return self._build_override_direct_mapping(force_overrides, status, external_only=external_only)
                 except (json.JSONDecodeError, KeyError, TypeError) as e:
                     logger.warning("Queue item %s: Force-color fallback mapping failed: %s", item.id, e)
             logger.debug("No filament requirements found for queue item %s", item.id)
@@ -8268,10 +8500,15 @@ class PrintScheduler:
                 return None
 
         # Build loaded filaments from printer status
-        loaded_filaments = self._build_loaded_filaments(status)
+        loaded_filaments = self._build_loaded_filaments(status, external_only=external_only)
+        # Not for "Print anyway" either, on an external spool (#4128).
+        unusable = set(reserved_trays or ())
         if reserved_trays:
             loaded_filaments = [f for f in loaded_filaments if f["global_tray_id"] not in reserved_trays]
+        print_anyway_external = external_only and item.skip_filament_check
         if not loaded_filaments:
+            if print_anyway_external:
+                return self._print_anyway_external(filament_reqs, None, status, unusable)
             logger.debug("No filaments loaded on printer %s", printer_id)
             return None
 
@@ -8298,9 +8535,45 @@ class PrintScheduler:
             inventory_remain_overrides = await self._build_inventory_remain_overrides(db, printer_id, loaded_filaments)
 
         # Compute mapping: match required filaments to available slots
-        return self._match_filaments_to_slots(
+        mapping = self._match_filaments_to_slots(
             filament_reqs, loaded_filaments, prefer_lowest, inventory_remain_overrides, fts_installed, quiet=quiet
         )
+        if print_anyway_external:
+            mapping = self._print_anyway_external(filament_reqs, mapping, status, unusable)
+        return mapping
+
+    @staticmethod
+    def _print_anyway_external(
+        filament_reqs: list[dict], mapping: list[int] | None, status, unusable: set[int]
+    ) -> list[int] | None:
+        """Give the slots nothing matched the external spool they feed from, whatever is on it (#4128).
+
+        For an "External spool only" job started with "Print anyway": that
+        accepts another filament, not the AMS, which the printer would take for
+        a slot sent without a tray. On a two-nozzle printer a slot goes to the
+        spool of its own nozzle. One filament per spool; a slot with none left
+        stays unresolved, and the job is held (``_external_spool_violation``).
+        """
+        raw = status.raw_data if isinstance(status.raw_data, dict) else {}
+        trays = matchable_trays(raw, True).get("vt_tray") or []
+        feeds = [_int_or(vt.get("id"), _EXTERNAL_TRAY_ID_MIN) for vt in trays if isinstance(vt, dict)]
+        dual = reports_two_nozzles(status) or len(feeds) > 1
+        filled = list(mapping or [])
+        for req in _unresolved_required(filament_reqs, filled):
+            nozzle = req.get("nozzle_id")
+            free = [
+                feed
+                for feed in feeds
+                if feed not in filled
+                and feed not in unusable
+                # 254 feeds the left nozzle (1), 255 the right (0), as in _build_loaded_filaments.
+                and (not dual or nozzle is None or 255 - feed == nozzle)
+            ]
+            if not free:
+                continue
+            filled += [-1] * (req["slot_id"] - len(filled))
+            filled[req["slot_id"] - 1] = free[0]
+        return filled or None
 
     def _apply_filament_overrides(self, item: PrintQueueItem, filament_reqs: list[dict]) -> None:
         """Rewrite ``filament_reqs`` in place with the item's per-slot overrides.
@@ -8349,7 +8622,9 @@ class PrintScheduler:
         except (json.JSONDecodeError, KeyError, TypeError) as e:
             logger.warning("Failed to apply filament overrides for queue item %s: %s", item.id, e)
 
-    def _build_override_direct_mapping(self, force_overrides: list[dict], status) -> list[int] | None:
+    def _build_override_direct_mapping(
+        self, force_overrides: list[dict], status, *, external_only: bool = False
+    ) -> list[int] | None:
         """Build an AMS mapping directly from force-color overrides without a 3MF.
 
         Used when ``_get_filament_requirements`` returns nothing (e.g. the 3MF's
@@ -8361,7 +8636,7 @@ class PrintScheduler:
         Returns the same format as ``_match_filaments_to_slots``, or None when
         the AMS has no loaded filaments.
         """
-        loaded = self._build_loaded_filaments(status)
+        loaded = self._build_loaded_filaments(status, external_only=external_only)
         if not loaded:
             return None
 
@@ -8394,37 +8669,43 @@ class PrintScheduler:
         # so every caller gets its own copy — a shared list would leak one
         # item's overrides into the next item that happens to print the same
         # plate.
+        # Marked for the texts and the "To do" list: only an external spool will do (#4128).
+        where = {"external_only": True} if _external_only(item) else {}
         memo_key = (item.archive_id, item.library_file_id, item.plate_id)
         if memo_key in self._filament_req_memo:
             cached = self._filament_req_memo[memo_key]
-            return [dict(r) for r in cached] if cached else None
+            return [{**r, **where} for r in cached] if cached else None
 
-        file_path: Path | None = None
-        if item.archive_id:
-            result = await db.execute(select(PrintArchive).where(PrintArchive.id == item.archive_id))
-            archive = result.scalar_one_or_none()
-            if archive:
-                file_path = settings.base_dir / archive.file_path
-        elif item.library_file_id:
-            result = await db.execute(LibraryFile.active().where(LibraryFile.id == item.library_file_id))
-            library_file = result.scalar_one_or_none()
-            if library_file:
-                lib_path = Path(library_file.file_path)
-                file_path = lib_path if lib_path.is_absolute() else settings.base_dir / library_file.file_path
-
+        file_path = await self._source_file_path(db, item)
         if not file_path or not file_path.exists():
             self._filament_req_memo[memo_key] = None
             return None
 
         filaments = extract_filament_requirements(file_path, plate_id=item.plate_id)
         self._filament_req_memo[memo_key] = filaments or None
-        return [dict(r) for r in filaments] if filaments else None
+        return [{**r, **where} for r in filaments] if filaments else None
 
-    def _build_loaded_filaments(self, status) -> list[dict]:
+    async def _source_file_path(self, db: AsyncSession, item: PrintQueueItem) -> Path | None:
+        """Where the queue item's source file should be on disk, or None when its archive or library row is gone."""
+        if item.archive_id:
+            result = await db.execute(select(PrintArchive).where(PrintArchive.id == item.archive_id))
+            archive = result.scalar_one_or_none()
+            if archive:
+                return settings.base_dir / archive.file_path
+        elif item.library_file_id:
+            result = await db.execute(LibraryFile.active().where(LibraryFile.id == item.library_file_id))
+            library_file = result.scalar_one_or_none()
+            if library_file:
+                lib_path = Path(library_file.file_path)
+                return lib_path if lib_path.is_absolute() else settings.base_dir / library_file.file_path
+        return None
+
+    def _build_loaded_filaments(self, status, external_only: bool = False) -> list[dict]:
         """Build list of loaded filaments from printer status.
 
         Args:
             status: PrinterState from printer_manager
+            external_only: Only the external spools, and none on a rack printer (#4128)
 
         Returns:
             List of loaded filament dicts with type, color, ams_id, tray_id, global_tray_id
@@ -8442,6 +8723,9 @@ class PrintScheduler:
         # Parse AMS units from raw_data
         ams_data = status.raw_data.get("ams", [])
         layout = TrayLayout.from_state(status)
+        if external_only:
+            ams_data = []
+            vt_trays = [] if layout.rack else vt_trays
         for ams_unit in ams_data:
             ams_id = int(ams_unit.get("id", 0))
             trays = ams_unit.get("tray", [])
@@ -12568,6 +12852,7 @@ class PrintScheduler:
                     printer_scope=printer_scope,
                     is_short=is_short,
                     unmatched_on=unmatched_on,
+                    external_only=_external_only(item),
                 )
                 if (
                     match_id
@@ -12793,6 +13078,7 @@ class PrintScheduler:
         if not candidates:
             return None
         required_types, overrides = _filament_constraints(candidates[0])
+        external_only = candidates[0].external_spool_only
         entry_overrides: dict[str, list[dict]] = {}
 
         def note_entry(text: str, override: dict) -> None:
@@ -12800,12 +13086,14 @@ class PrintScheduler:
             if not any(o is override for o in known):
                 known.append(override)
 
-        shortfall = self._cached_filament_shortfall(item.printer_id, required_types, overrides, note_entry)
+        shortfall = self._cached_filament_shortfall(
+            item.printer_id, required_types, overrides, note_entry, external_only=external_only
+        )
         if not shortfall:
             return None
         behind: list[dict] = []
         entries = self._cached_filament_shortfall_entries(
-            item.printer_id, required_types, overrides, overrides_out=behind
+            item.printer_id, required_types, overrides, overrides_out=behind, external_only=external_only
         )
         out_of_stock: list[str] = []
         marked_out: set[TodoFilament] = set()
@@ -13171,7 +13459,7 @@ class PrintScheduler:
         """
         if mapping is None:
             status = printer_manager.get_status(printer_id)
-            if status is None or not self._build_loaded_filaments(status):
+            if status is None or not self._trays_judgeable(status, item):
                 return []
             # Every required slot reads unresolved against an empty mapping.
             mapping = []
@@ -13268,7 +13556,15 @@ class PrintScheduler:
     @staticmethod
     def _unmatched_key(item: PrintQueueItem, printer_id: int) -> tuple:
         """The memo key of ``_unmatched_on`` (shared with the structured memo, #3615)."""
-        return (item.id, item.archive_id, item.library_file_id, item.plate_id, item.filament_overrides, printer_id)
+        return (
+            item.id,
+            item.archive_id,
+            item.library_file_id,
+            item.plate_id,
+            item.filament_overrides,
+            _external_only(item),
+            printer_id,
+        )
 
     async def _block_on_unmatched_filament(
         self,
@@ -13660,6 +13956,7 @@ class PrintScheduler:
             if item.confirm_outcome:
                 archive.confirm_requested = True
             archive.clears_plate = item.clears_plate  # the job's own plate clearing rides along (#3576)
+            archive.external_spool_only = item.external_spool_only  # likewise (#4128)
 
             file_path = settings.base_dir / archive.file_path
             filename = archive.filename
@@ -13747,6 +14044,7 @@ class PrintScheduler:
                     if item.confirm_outcome:
                         archive.confirm_requested = True  # ask-for-outcome opt-in (#1898)
                     archive.clears_plate = item.clears_plate  # the job's own plate clearing rides along (#3576)
+                    archive.external_spool_only = item.external_spool_only  # likewise (#4128)
                     if budget_reservation is not None:
                         budget_reservation.print_archive_id = archive.id
                     if item.cleanup_library_after_dispatch and not library_file.is_external:

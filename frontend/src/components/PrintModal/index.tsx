@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, AlertTriangle, Eraser, Layers, Loader2, Pencil, Printer, ThumbsUp, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Eraser, Layers, Loader2, Pencil, Printer, Spool, ThumbsUp, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CostCenterSummary, PrintQueueItemCreate, PrintQueueItemUpdate, SlotMaterial, UiSettings } from '../../api/client';
@@ -13,6 +13,7 @@ import {
   buildAmsMapping,
   buildFilamentComparison,
   buildLoadedFilaments,
+  externalSpoolStatus,
   useFilamentMapping,
 } from '../../hooks/useFilamentMapping';
 import { useMultiPrinterFilamentMapping, type PerPrinterConfig } from '../../hooks/useMultiPrinterFilamentMapping';
@@ -182,12 +183,15 @@ export function PrintModal({
           filename: v.filename,
           sliced_for_model: v.target_model,
           clears_plate: v.clears_plate,
+          external_spool_only: v.external_spool_only,
         }))
       : [];
   const hasEditingVariants = editingVariants.length > 0;
   const [candidates, setCandidates] = useState<VariantCandidate[]>(variantFiles ?? []);
   // file id -> clears_plate the user toggled on that alternative (#3576).
   const [candidateClearsPlate, setCandidateClearsPlate] = useState<Record<number, boolean>>({});
+  // Likewise for "External spool only" (#4128).
+  const [candidateExternalSpool, setCandidateExternalSpool] = useState<Record<number, boolean>>({});
   const [candidatePlates, setCandidatePlates] = useState<Record<number, number | null>>(
     () => resumedSettings?.plateByFile ?? {},
   );
@@ -254,6 +258,7 @@ export function PrintModal({
         nozzle_offset_cali: queueItem.nozzle_offset_cali ?? DEFAULT_PRINT_OPTIONS.nozzle_offset_cali,
         confirm_outcome: queueItem.confirm_outcome ?? DEFAULT_PRINT_OPTIONS.confirm_outcome,
         clears_plate: queueItem.clears_plate ?? DEFAULT_PRINT_OPTIONS.clears_plate,
+        external_spool_only: queueItem.external_spool_only ?? DEFAULT_PRINT_OPTIONS.external_spool_only,
         preheat_override: queueItem.preheat_override ?? DEFAULT_PRINT_OPTIONS.preheat_override,
         preheat_chamber_target_override: queueItem.preheat_chamber_target_override ?? DEFAULT_PRINT_OPTIONS.preheat_chamber_target_override,
       };
@@ -474,6 +479,7 @@ export function PrintModal({
       confirm_outcome: settings.default_confirm_outcome ?? DEFAULT_PRINT_OPTIONS.confirm_outcome,
       // Not a settings default: seeded from the file or archive below (#3576).
       clears_plate: prev.clears_plate,
+      external_spool_only: prev.external_spool_only, // likewise (#4128)
       preheat_override: DEFAULT_PRINT_OPTIONS.preheat_override,
       preheat_chamber_target_override: DEFAULT_PRINT_OPTIONS.preheat_chamber_target_override,
     }));
@@ -623,6 +629,24 @@ export function PrintModal({
       ? !!queueItem?.clears_plate
       : !!(isLibraryFile ? libraryFileDetails : archiveDetails)?.clears_plate;
   const clearsPlateLocked = !canSetClearsPlate && !clearsPlateInherited && !clearsPlateShown;
+
+  // "External spool only" (#4128) is seeded, shown and sent by the same rules.
+  // It takes no permission, and the filament panels below match by it.
+  const [externalSpoolDecided, setExternalSpoolDecided] = useState(mode === 'edit-queue-item');
+  useEffect(() => {
+    if (externalSpoolDecided || isMultiFile || mode === 'edit-queue-item' || resumedSettings) return;
+    const details = isLibraryFile ? libraryFileDetails : archiveDetails;
+    if (!details || !(isLibraryFile ? libraryDetailsFresh : archiveDetailsFresh)) return;
+    setExternalSpoolDecided(true);
+    if (details.external_spool_only) {
+      setPrintOptions((prev) => ({ ...prev, external_spool_only: true }));
+    }
+  }, [externalSpoolDecided, isMultiFile, mode, resumedSettings, isLibraryFile, libraryFileDetails, archiveDetails, libraryDetailsFresh, archiveDetailsFresh]);
+  const externalSpoolShown =
+    externalSpoolDecided || isMultiFile
+      ? printOptions.external_spool_only
+      : ((isLibraryFile ? libraryFileDetails : archiveDetails)?.external_spool_only ?? printOptions.external_spool_only);
+  const externalSpoolPayload = externalSpoolDecided && !isMultiFile ? printOptions.external_spool_only : undefined;
 
   // Get sliced_for_model from archive or library file
   const slicedForModel = archiveDetails?.sliced_for_model || libraryFileDetails?.sliced_for_model || null;
@@ -812,8 +836,8 @@ export function PrintModal({
   // Preset id -> name, to store a colour name within its product line (SN-C9)
   const filamentNameByIdx = useFilamentNameByIdx();
   const { data: availableFilaments } = useQuery({
-    queryKey: ['available-filaments', targetModel, targetLocation],
-    queryFn: () => api.getAvailableFilaments(targetModel!, targetLocation ?? undefined),
+    queryKey: ['available-filaments', targetModel, targetLocation, externalSpoolShown],
+    queryFn: () => api.getAvailableFilaments(targetModel!, targetLocation ?? undefined, externalSpoolShown),
     enabled: assignmentMode === 'model' && !!targetModel,
   });
 
@@ -827,12 +851,17 @@ export function PrintModal({
     () => Array.from(new Set(candidates.map((c) => c.sliced_for_model).filter((m): m is string => !!m))),
     [candidates],
   );
+  const candidateIsExternal = (c: VariantCandidate) => candidateExternalSpool[c.id] ?? !!c.external_spool_only;
   const candidateFilamentQueries = useQueries({
     queries: isCrossModel
-      ? candidateModels.map((model) => ({
-          queryKey: ['available-filaments', model, targetLocation],
-          queryFn: () => api.getAvailableFilaments(model, targetLocation ?? undefined),
-        }))
+      ? candidateModels.map((model) => {
+          // What is in the AMS is no choice where every file for the model is for the external spool only (#4128).
+          const externalOnly = candidates.filter((c) => c.sliced_for_model === model).every(candidateIsExternal);
+          return {
+            queryKey: ['available-filaments', model, targetLocation, externalOnly],
+            queryFn: () => api.getAvailableFilaments(model, targetLocation ?? undefined, externalOnly),
+          };
+        })
       : [],
   });
   const crossModelFilaments = useMemo(() => {
@@ -912,6 +941,12 @@ export function PrintModal({
     enabled: !!effectivePrinterId,
   });
 
+  // What the mapping may use of it: the external spools alone for such a job (#4128).
+  const matchedStatus = useMemo(
+    () => externalSpoolStatus(printerStatus, externalSpoolShown),
+    [printerStatus, externalSpoolShown],
+  );
+
   // Single-printer flow: gate prefer_lowest on this printer's backup state.
   // Multi-printer flow gates per-printer inside the hook (different printers
   // may have different backup states), so we pass the raw setting down.
@@ -955,7 +990,7 @@ export function PrintModal({
   // Get AMS mapping from hook (only when single printer selected)
   const { amsMapping } = useFilamentMapping(
     mappingFilamentReqs,
-    printerStatus,
+    matchedStatus,
     manualMappings,
     singlePrinterPreferLowest,
     effectivePrinterId ? inventoryByTrayIdPerPrinter.get(effectivePrinterId) : undefined,
@@ -1000,8 +1035,8 @@ export function PrintModal({
     const byPlate = new Map<number, number[] | undefined>();
     if (!isMultiPlateSelection || !effectivePrinterId || selectedPrinters.length !== 1) return byPlate;
 
-    const loaded = buildLoadedFilaments(printerStatus);
-    const ftsActive = printerStatus?.fila_switch?.installed === true;
+    const loaded = buildLoadedFilaments(matchedStatus);
+    const ftsActive = matchedStatus?.fila_switch?.installed === true;
     const inventoryByTrayId = inventoryByTrayIdPerPrinter.get(effectivePrinterId);
 
     for (const plateId of selectedPlateIds) {
@@ -1022,7 +1057,7 @@ export function PrintModal({
   }, [
     isMultiPlateSelection,
     effectivePrinterId,
-    printerStatus,
+    matchedStatus,
     inventoryByTrayIdPerPrinter,
     selectedPlateIds,
     mappingPerPlateReqs,
@@ -1043,6 +1078,7 @@ export function PrintModal({
     settings?.prefer_lowest_filament,
     inventoryByTrayIdPerPrinter,
     sharedMappingPrinterId,
+    externalSpoolShown,
   );
 
   // Auto-select first plate when plates load (single or multi-plate). A plate
@@ -1477,7 +1513,8 @@ export function PrintModal({
           // Dual-extruder printers pool per side: the firmware cannot cross
           // nozzles even with the backup bit set, which is why `extruder` is part
           // of the key the backend hands us.
-          const backupOn = printerStatusForWarning?.ams_filament_backup === true;
+          // A job for the external spool only has nothing in the AMS to switch to (#4128).
+          const backupOn = printerStatusForWarning?.ams_filament_backup === true && !externalSpoolShown;
           const poolKey = (slot: SlotMaterial) => `${slot.material_key}#${slot.extruder}`;
 
           const pooledGrams = new Map<string, number>();
@@ -1737,6 +1774,7 @@ export function PrintModal({
             filament_overrides: filamentOverridesArray,
             // The displayed value, always explicit: what the checkbox shows is what the backend applies (#3576).
             clears_plate: candidateClearsPlate[c.id] ?? !!c.clears_plate,
+            external_spool_only: candidateIsExternal(c),
           })),
           target_location: targetLocation,
           require_previous_success: scheduleOptions.requirePreviousSuccess,
@@ -1749,6 +1787,7 @@ export function PrintModal({
           quantity,
           ...printOptions,
           clears_plate: clearsPlatePayload,
+          external_spool_only: externalSpoolPayload,
           project_id: projectId ?? undefined,
         });
         showToast(t('printModal.variants.queued', { count: candidates.length }), 'success');
@@ -1835,6 +1874,7 @@ export function PrintModal({
                 : undefined,
               ...printOptions,
               clears_plate: clearsPlatePayload,
+              external_spool_only: externalSpoolPayload,
               project_id: projectId ?? undefined,
               cost_center_id: billingEnabled ? selectedCostCenterId : undefined,
               cleanup_library_after_dispatch: cleanupLibraryAfterDispatch,
@@ -2030,6 +2070,7 @@ export function PrintModal({
         : undefined,
       ...printOptions,
       clears_plate: clearsPlatePayload,
+      external_spool_only: externalSpoolPayload,
       project_id: projectId ?? undefined,
       cost_center_id: billingEnabled ? selectedCostCenterId : undefined,
       // Partial for a job with a slot waiting for an inventory colour (#3649): that slot has no
@@ -2069,7 +2110,10 @@ export function PrintModal({
               cost_center_id: billingEnabled ? selectedCostCenterId : undefined,
               estimated_cost: billingEnabled && selectedCostCenterId != null ? estimatedCost : undefined,
             };
-            if (hasEditingVariants) delete updateData.clears_plate;
+            if (hasEditingVariants) {
+              delete updateData.clears_plate;
+              delete updateData.external_spool_only;
+            }
             await updateQueueMutation.mutateAsync(updateData);
           } else {
             // Add-to-queue mode with model-based assignment
@@ -2144,7 +2188,10 @@ export function PrintModal({
                     : estimatedCost)
                   : undefined,
               };
-              if (hasEditingVariants) delete updateData.clears_plate;
+              if (hasEditingVariants) {
+                delete updateData.clears_plate;
+                delete updateData.external_spool_only;
+              }
               // A model job bound to this printer by "Print anyway" stays a job
               // for any printer of its model: saved on the same printer, the
               // binding is left as it is (the backend keeps both fields).
@@ -2581,6 +2628,12 @@ export function PrintModal({
                     ? undefined
                     : (fileId, value) => setCandidateClearsPlate((prev) => ({ ...prev, [fileId]: value }))
                 }
+                externalSpoolByFile={candidateExternalSpool}
+                onExternalSpoolChange={
+                  isSeparateJobs
+                    ? undefined
+                    : (fileId, value) => setCandidateExternalSpool((prev) => ({ ...prev, [fileId]: value }))
+                }
                 title={isSeparateJobs ? t('printModal.multiFile.orderTitle') : undefined}
                 help={showModeToggle ? '' : isSeparateJobs ? t('printModal.multiFile.separateHint') : undefined}
               />
@@ -2772,6 +2825,7 @@ export function PrintModal({
             {/* Filament mapping - only show when single printer selected */}
             {showFilamentMapping && !archiveDataMissing && selectedPrinters.length === 1 && (
               <FilamentMapping
+                externalSpoolOnly={externalSpoolShown}
                 printerId={effectivePrinterId!}
                 filamentReqs={mappingFilamentReqs}
                 manualMappings={manualMappings}
@@ -2810,6 +2864,7 @@ export function PrintModal({
               return (
                 <FilamentMapping
                   key={plateId}
+                  externalSpoolOnly={externalSpoolShown}
                   printerId={effectivePrinterId!}
                   plateLabel={plate?.name || t('printModal.plateN', 'Plate {{n}}', { n: plateId })}
                   filamentReqs={plateReqs}
@@ -2959,6 +3014,33 @@ export function PrintModal({
               >
                 <Eraser className="w-4 h-4" />
                 {t('printModal.clearsPlate')}
+              </button>
+              )}
+
+              {/* Never from an AMS (#4128). Hidden for the same reason. */}
+              {!isMultiFile && !hasEditingVariants && (
+              <button
+                type="button"
+                aria-pressed={externalSpoolShown}
+                title={t('printModal.externalSpoolOnlyTitle')}
+                onClick={() => {
+                  setExternalSpoolDecided(true);
+                  setPrintOptions((prev) => ({ ...prev, external_spool_only: !externalSpoolShown }));
+                  if (!externalSpoolShown) {
+                    // Slots picked by hand may be in the AMS.
+                    setManualMappings({});
+                    setManualMappingsByPlate({});
+                    setPerPrinterConfigs({});
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm transition-colors ${
+                  externalSpoolShown
+                    ? 'bg-bambu-green/20 border-bambu-green text-bambu-green'
+                    : 'bg-bambu-dark border-bambu-dark-tertiary text-bambu-gray hover:text-white'
+                }`}
+              >
+                <Spool className="w-4 h-4" />
+                {t('printModal.externalSpoolOnly')}
               </button>
               )}
             </div>

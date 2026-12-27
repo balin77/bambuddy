@@ -252,6 +252,7 @@ class TestRunoutPicture:
                 "color_name": "Pink",
                 "no_stock": False,
                 "nozzle": None,
+                "external": False,
                 "short": False,
                 "short_trays": [],
                 "required_grams": None,

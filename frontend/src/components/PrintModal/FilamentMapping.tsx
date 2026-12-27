@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Circle, Check, AlertTriangle, RefreshCw, ChevronDown, ChevronUp, Palette, Clock } from 'lucide-react';
 import { api } from '../../api/client';
 import type { InventoryFilament, SlotSpoolIdentity } from '../../api/client';
-import { useFilamentMapping } from '../../hooks/useFilamentMapping';
+import { externalSpoolStatus, useFilamentMapping } from '../../hooks/useFilamentMapping';
 import { effectivePreferLowest, FTS_INLET_SIDE, normalizeColorForCompare } from '../../utils/amsHelpers';
 import { disambiguateColorNames, getColorName } from '../../utils/colors';
 import { SlotPicker } from './SlotPicker';
@@ -41,6 +41,7 @@ export function FilamentMapping({
   defaultExpanded = false,
   forceColorMatch,
   onForceColorMatchChange,
+  externalSpoolOnly = false,
   plateLabel,
   archiveAmsMapping,
   nozzleRackChoice,
@@ -160,6 +161,11 @@ export function FilamentMapping({
     printerStatus?.ams_filament_backup,
   );
 
+  // Only the external spools for an "External spool only" job, in the slot picker too (#4128)
+  const matchedStatus = useMemo(
+    () => externalSpoolStatus(printerStatus, externalSpoolOnly),
+    [printerStatus, externalSpoolOnly],
+  );
   // Slots that wait for a colour from the inventory instead of a tray (#3649).
   const inventorySlots = useMemo(() => {
     const slots = new Set<number>();
@@ -179,7 +185,7 @@ export function FilamentMapping({
   const { loadedFilaments, filamentComparison, hasTypeMismatch, hasColorMismatch } =
     useFilamentMapping(
       filamentReqs,
-      printerStatus,
+      matchedStatus,
       manualMappings,
       gatedPreferLowest,
       inventoryByTrayId,

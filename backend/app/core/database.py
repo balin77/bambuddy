@@ -6163,6 +6163,11 @@ async def _run_migrations(conn):
                 )
             )
 
+    # Migration: the file / job / alternative / archive prints from the external
+    # spool only (#4128). False keeps every existing row matching the AMS too.
+    for _table in ("library_files", "print_queue", "print_queue_variants", "print_archives"):
+        await _safe_execute(conn, f"ALTER TABLE {_table} ADD COLUMN external_spool_only BOOLEAN DEFAULT FALSE NOT NULL")
+
     # farm only: carry the per-printer values of the #3540 draft over to
     # printers.require_plate_clear (#2860), once. Must stay after the ADD COLUMN
     # of require_plate_clear above.

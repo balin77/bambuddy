@@ -28,7 +28,7 @@ WAITING = "backend.app.services.notification_service.notification_service.on_que
 def _pairs_except(has_colour: set[int]):
     """The forced colour is loaded on ``has_colour`` printers, missing elsewhere."""
 
-    def pairs(printer_id, overrides, raw=None):
+    def pairs(printer_id, overrides, raw=None, **_kwargs):
         return [] if printer_id in has_colour else [(MISSING[0], FORCED[0])]
 
     return MagicMock(side_effect=pairs)

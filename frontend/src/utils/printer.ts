@@ -59,6 +59,7 @@ export function getWifiStrength(rssi: number): { labelKey: string; color: string
 }
 
 import type { PrinterStatus, PrintQueueItem } from '../api/client';
+import { externalSpoolStatus } from '../hooks/useFilamentMapping';
 import { forcedColorsMatch } from './amsHelpers';
 
 /** Gcode states with no print loaded. */
@@ -88,21 +89,48 @@ export function isPrinterCurrentlyDispatchable(status: PrinterStatus | undefined
  * Filters queue items based on printer compatibility (filament types and colors).
  * Mirrors backend _find_idle_printer_for_model() logic.
  * @param items - Array of queue items to filter
- * @param loadedFilamentTypes - Set of loaded filament types (e.g., "PLA", "PETG")
- * @param loadedFilaments - Set of loaded filament type+color pairs (e.g., "PLA:ffffff", "PETG:ff0000")
- * @param loadedVariants - Set of loaded type+color+tray_info_idx triples
+ * @param allTypes - Set of loaded filament types (e.g., "PLA", "PETG")
+ * @param allFilaments - Set of loaded filament type+color pairs (e.g., "PLA:ffffff", "PETG:ff0000")
+ * @param allVariants - Set of loaded type+color+tray_info_idx triples
  *   (e.g., "PLA:ffffff:GFA01"; the idx is "" for custom/third-party spools). Used to
  *   distinguish Bambu PLA sub-variants (Basic GFA00 / Matte GFA01 / Silk GFA06) that
  *   share a base type+colour, mirroring the backend _get_missing_force_color_slots (#2650).
  *   When omitted, force matching falls back to type+colour so the hint is never stricter
  *   than the data available.
+ * @param externalSpools - The same for the external spools alone, which is all an
+ *   "External spool only" job is checked against (#4128)
  * @returns Array of compatible queue items
  */
+/** What a printer has loaded, as `filterCompatibleQueueItems` compares it. */
+export interface LoadedFilamentSets {
+  types: Set<string>;
+  /** "TYPE:rrggbb" */
+  filaments: Set<string>;
+  /** "TYPE:rrggbb:idx" */
+  variants: Set<string>;
+}
+
+/** The sets for the external spools alone, for a job that prints from nothing else (#4128). */
+export function externalSpoolSets(status: PrinterStatus | undefined): LoadedFilamentSets {
+  const sets: LoadedFilamentSets = { types: new Set(), filaments: new Set(), variants: new Set() };
+  for (const tray of externalSpoolStatus(status, true)?.vt_tray ?? []) {
+    if (!tray.tray_type) continue;
+    const type = tray.tray_type.toUpperCase();
+    sets.types.add(type);
+    if (!tray.tray_color) continue;
+    const color = tray.tray_color.replace('#', '').toLowerCase().slice(0, 6);
+    sets.filaments.add(`${type}:${color}`);
+    sets.variants.add(`${type}:${color}:${tray.tray_info_idx || ''}`);
+  }
+  return sets;
+}
+
 export function filterCompatibleQueueItems(
   items: PrintQueueItem[],
-  loadedFilamentTypes?: Set<string>,
-  loadedFilaments?: Set<string>,
-  loadedVariants?: Set<string>
+  allTypes?: Set<string>,
+  allFilaments?: Set<string>,
+  allVariants?: Set<string>,
+  externalSpools?: LoadedFilamentSets,
 ): PrintQueueItem[] {
   return items.filter(item => {
     // A job bound to one printer has no printer left to choose, and the backend
@@ -111,6 +139,12 @@ export function filterCompatibleQueueItems(
     // keeps its colour (#3133) — and filtering on them would hide a job that is
     // going to run from the card of the printer it is going to run on.
     if (item.printer_id != null) return true;
+
+    // A job for the external spool only is not helped by what is in the AMS (#4128).
+    const only = item.external_spool_only ? externalSpools : undefined;
+    const loadedFilamentTypes = only?.types ?? allTypes;
+    const loadedFilaments = only?.filaments ?? allFilaments;
+    const loadedVariants = only?.variants ?? allVariants;
 
     // Type check: all required filament types must be loaded
     if (item.required_filament_types && item.required_filament_types.length > 0 && loadedFilamentTypes !== undefined) {

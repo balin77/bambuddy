@@ -286,7 +286,7 @@ class TestMatcherShortRecords:
     async def test_a_forced_colour_wait_keeps_the_short_ones_too(self, ctx):
         scheduler = PrintScheduler()
 
-        def pairs(pid, overrides, raw=None):
+        def pairs(pid, overrides, raw=None, **_kwargs):
             return [] if pid == 1 else [("PLA (Red)", FORCED[0])]
 
         with patch.object(scheduler, "_missing_force_color_pairs", MagicMock(side_effect=pairs)):
@@ -334,7 +334,7 @@ class TestNoStockFlags:
     @pytest.mark.asyncio
     async def test_marked_entries_are_flagged(self, ctx):
         (printer_id, reason), holds = await self._find(
-            ctx, PrintScheduler(), lambda pid, overrides, raw=None: [("PLA (Earth Brown)", FORCED[0])]
+            ctx, PrintScheduler(), lambda pid, overrides, raw=None, **_kwargs: [("PLA (Earth Brown)", FORCED[0])]
         )
         assert printer_id is None
         assert "none left in inventory" in reason
@@ -344,7 +344,10 @@ class TestNoStockFlags:
     @pytest.mark.asyncio
     async def test_stock_left_is_not_flagged(self, ctx):
         (_, reason), holds = await self._find(
-            ctx, PrintScheduler(), lambda pid, overrides, raw=None: [("PLA (Earth Brown)", FORCED[0])], stock=2
+            ctx,
+            PrintScheduler(),
+            lambda pid, overrides, raw=None, **_kwargs: [("PLA (Earth Brown)", FORCED[0])],
+            stock=2,
         )
         assert "none left" not in reason
         assert holds
@@ -352,7 +355,7 @@ class TestNoStockFlags:
 
     @pytest.mark.asyncio
     async def test_a_short_only_printer_is_not_flagged_next_to_a_marked_one(self, ctx):
-        def pairs(pid, overrides, raw=None):
+        def pairs(pid, overrides, raw=None, **_kwargs):
             return [] if pid == 1 else [("PLA (Earth Brown)", FORCED[0])]
 
         (_, reason), holds = await self._find(ctx, PrintScheduler(), pairs, short={1})

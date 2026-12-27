@@ -70,6 +70,7 @@ from backend.app.services.bambu_ftp import (
     get_storage_info_async,
     list_files_result_async,
 )
+from backend.app.services.external_spool import matchable_trays
 from backend.app.services.hms_actions import HMSAction
 from backend.app.services.inventory_stock import inventory_stock
 from backend.app.services.pause_eta import next_pause
@@ -364,6 +365,7 @@ async def get_inventory_filaments(
 async def get_available_filaments(
     model: str = Query(..., description="Target printer model"),
     location: str | None = Query(None, description="Optional location filter"),
+    external_only: bool = Query(False, description="Only filaments on external spools"),
     _=RequirePermissionIfAuthEnabled(Permission.QUEUE_CREATE),
     printer_scope: PrinterScope = RequestPrinterScope,
     db: AsyncSession = Depends(get_db, scope="function"),
@@ -422,8 +424,9 @@ async def get_available_filaments(
         # is empty on a dual-nozzle printer too.
         is_dual_nozzle = reports_two_nozzles(status)
 
-        # AMS trays
-        for ams_unit in status.raw_data.get("ams", []):
+        # AMS trays; "External spool only" (#4128) takes none of them
+        raw_data = matchable_trays(status.raw_data, external_only)
+        for ams_unit in raw_data.get("ams", []):
             ams_id = str(ams_unit.get("id", 0))
             extruder_id = ams_extruder_map.get(ams_id)
             for tray in ams_unit.get("tray", []):
@@ -456,7 +459,7 @@ async def get_available_filaments(
                 )
 
         # External spools (vt_tray)
-        for vt in status.raw_data.get("vt_tray") or []:
+        for vt in raw_data.get("vt_tray") or []:
             vt_type = vt.get("tray_type")
             if not vt_type:
                 continue

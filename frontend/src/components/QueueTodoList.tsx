@@ -721,6 +721,9 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
                     ({t(f.nozzle === 1 ? 'printModal.leftNozzleTooltip' : 'printModal.rightNozzleTooltip')})
                   </span>
                 )}
+                {f.external && (
+                  <span data-testid="todo-external">({t('queueTodo.externalSpool')})</span>
+                )}
                 {f.no_stock && (
                   <span className="text-red-400">({t('queueTodo.noStock')})</span>
                 )}

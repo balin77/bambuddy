@@ -19,7 +19,7 @@ from backend.tests.unit.test_scheduler_out_of_stock_3590 import FORCED, MISSING
 
 
 def _pairs_except(has_colour: set[int]):
-    def pairs(printer_id, overrides, raw=None):
+    def pairs(printer_id, overrides, raw=None, **_kwargs):
         return [] if printer_id in has_colour else [(MISSING[0], FORCED[0])]
 
     return MagicMock(side_effect=pairs)

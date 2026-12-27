@@ -66,6 +66,7 @@ import {
   Workflow,
   ThumbsUp,
   Eraser,
+  Spool,
   ListChecks,
 } from 'lucide-react';
 import { api } from '../api/client';
@@ -371,6 +372,7 @@ function BulkEditModal({
   const [useAms, setUseAms] = useState<boolean | 'unchanged'>('unchanged');
   const [confirmOutcome, setConfirmOutcome] = useState<boolean | 'unchanged'>('unchanged');
   const [clearsPlate, setClearsPlate] = useState<boolean | 'unchanged'>('unchanged');
+  const [externalSpoolOnly, setExternalSpoolOnly] = useState<boolean | 'unchanged'>('unchanged');
   const [nozzleOffsetCali, setNozzleOffsetCali] = useState<CalibrationMode | 'unchanged'>('unchanged');
 
   // Show the dual-nozzle-only toggle when the user has at least one
@@ -393,6 +395,7 @@ function BulkEditModal({
     if (useAms !== 'unchanged') data.use_ams = useAms;
     if (confirmOutcome !== 'unchanged') data.confirm_outcome = confirmOutcome;
     if (clearsPlate !== 'unchanged') data.clears_plate = clearsPlate;
+    if (externalSpoolOnly !== 'unchanged') data.external_spool_only = externalSpoolOnly;
     if (nozzleOffsetCali !== 'unchanged') data.nozzle_offset_cali = nozzleOffsetCali;
     onSave(data);
   };
@@ -400,7 +403,7 @@ function BulkEditModal({
   const hasChanges = printerId !== 'unchanged' || manualStart !== 'unchanged' || autoOffAfter !== 'unchanged' ||
     requirePreviousSuccess !== 'unchanged' || bedLevelling !== 'unchanged' || flowCali !== 'unchanged' ||
     vibrationCali !== 'unchanged' || layerInspect !== 'unchanged' || timelapse !== 'unchanged' || useAms !== 'unchanged' ||
-    confirmOutcome !== 'unchanged' || clearsPlate !== 'unchanged' || nozzleOffsetCali !== 'unchanged' || gcodeInjection !== 'unchanged';
+    confirmOutcome !== 'unchanged' || clearsPlate !== 'unchanged' || externalSpoolOnly !== 'unchanged' || nozzleOffsetCali !== 'unchanged' || gcodeInjection !== 'unchanged';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -476,6 +479,15 @@ function BulkEditModal({
                   t={t}
                 />
                 <p className="text-[11px] text-bambu-gray mt-0.5">{t('queue.bulkEdit.clearsPlateHint')}</p>
+              </div>
+              <div title={t('queue.bulkEdit.externalSpoolHint')}>
+                <TriStateToggle
+                  label={t('queue.bulkEdit.externalSpool')}
+                  value={externalSpoolOnly}
+                  onChange={setExternalSpoolOnly}
+                  t={t}
+                />
+                <p className="text-[11px] text-bambu-gray mt-0.5">{t('queue.bulkEdit.externalSpoolHint')}</p>
               </div>
               {hasDualNozzlePrinter && (
                 <CalibrationModeToggle label={t('queue.bulkEdit.nozzleOffsetCali')} value={nozzleOffsetCali} onChange={setNozzleOffsetCali} t={t} />
@@ -1062,6 +1074,26 @@ function SortableQueueItem({
                 >
                   <Eraser className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                   {partial ? t('queue.badges.clearsPlatePartial') : t('queue.badges.clearsPlate')}
+                </span>
+              );
+            })()}
+            {(() => {
+              // "External spool only" (#4128), per alternative as above.
+              const variants = item.status === 'pending' ? (item.variants ?? []) : [];
+              const flagged = variants.filter((v) => v.external_spool_only);
+              const partial = variants.length > 1 && flagged.length > 0 && flagged.length < variants.length;
+              if (!partial && !item.external_spool_only) return null;
+              return (
+                <span
+                  title={
+                    partial
+                      ? t('queue.badges.externalSpoolPartialTitle', { models: flagged.map((v) => v.target_model).join(' / ') })
+                      : t('queue.badges.externalSpoolTitle')
+                  }
+                  className="text-[10px] sm:text-xs px-1.5 sm:px-2 py-0.5 bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 rounded-full border border-cyan-200 dark:border-cyan-500/20 flex items-center gap-1"
+                >
+                  <Spool className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                  {partial ? t('queue.badges.externalSpoolPartial') : t('queue.badges.externalSpool')}
                 </span>
               );
             })()}

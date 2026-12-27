@@ -7,6 +7,7 @@ import {
   computeAmsMapping,
   type LoadedFilament,
   type FilamentRequirement,
+  externalSpoolStatus,
 } from './useFilamentMapping';
 import {
   normalizeColorForCompare,
@@ -310,6 +311,8 @@ export function useMultiPrinterFilamentMapping(
    * then empty anyway.
    */
   defaultMappingsPrinterId?: number | null,
+  /** Match the printers' external spools only (#4128) */
+  externalOnly = false,
 ): UseMultiPrinterFilamentMappingResult {
   // Fetch printer status for all selected printers in parallel
   const statusQueries = useQueries({
@@ -325,7 +328,7 @@ export function useMultiPrinterFilamentMapping(
   const printerResults = useMemo((): PrinterMappingResult[] => {
     return selectedPrinterIds.map((printerId, index) => {
       const query = statusQueries[index];
-      const printerStatus = query?.data;
+      const printerStatus = externalSpoolStatus(query?.data, externalOnly);
       const printer = printers?.find((p) => p.id === printerId);
       const printerName = printer?.name || `Printer ${printerId}`;
 
@@ -396,7 +399,7 @@ export function useMultiPrinterFilamentMapping(
         inventoryByTrayId,
       };
     });
-  }, [selectedPrinterIds, statusQueries, printers, filamentReqs, perPrinterConfigs, defaultMappings, preferLowest, inventoryByTrayIdPerPrinter, defaultMappingsPrinterId]);
+  }, [selectedPrinterIds, statusQueries, printers, filamentReqs, perPrinterConfigs, defaultMappings, preferLowest, inventoryByTrayIdPerPrinter, defaultMappingsPrinterId, externalOnly]);
 
   const isLoading = statusQueries.some((q) => q.isLoading);
 

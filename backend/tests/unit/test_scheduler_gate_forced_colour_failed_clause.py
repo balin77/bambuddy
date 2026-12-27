@@ -17,7 +17,7 @@ from backend.tests.unit.test_scheduler_loaded_filament_first_3587 import ctx  # 
 async def test_forced_colour_reason_keeps_the_failed_printer(ctx):  # noqa: F811
     scheduler = PrintScheduler()
 
-    def missing_slots(pid, overrides, raw=None):
+    def missing_slots(pid, overrides, raw=None, **_kwargs):
         return [("PLA (Red)", overrides[0])] if pid in (2, 3) else []
 
     with (
