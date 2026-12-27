@@ -153,6 +153,50 @@ class TestEdit:
             assert response.status_code == 200, response.text
             assert (await stored(item["id"])).external_spool_only is value
 
+    @pytest.mark.parametrize("bulk", [False, True])
+    @pytest.mark.parametrize("with_variants", [False, True])
+    async def test_changing_it_drops_an_earlier_print_anyway(
+        self, async_client, db_session, printer_factory, file_factory, stored, bulk, with_variants
+    ):
+        """It accepted other spools than the job may print from now."""
+        printer = await printer_factory(model="P1S")
+        await printer_factory(model="A1")
+        lib = await file_factory()
+        source = {"printer_id": printer.id, "library_file_id": lib.id}
+        if with_variants:
+            other = await file_factory("A1")
+            source = {"variants": [{"library_file_id": lib.id}, {"library_file_id": other.id}]}
+        job = await _post(async_client, skip_filament_check=True, **source)
+
+        async def _edit(**fields):
+            if bulk:
+                response = await async_client.patch("/api/v1/queue/bulk", json={"item_ids": [job["id"]], **fields})
+            else:
+                response = await async_client.patch(f"/api/v1/queue/{job['id']}", json=fields)
+            assert response.status_code == 200, response.text
+            return (await stored(job["id"])).skip_filament_check
+
+        assert await _edit(external_spool_only=False) is True  # as it was: nothing changed
+        assert await _edit(external_spool_only=True) is False
+        if not bulk:
+            # Decided with the flag already in view, so it stands.
+            assert await _edit(external_spool_only=False, skip_filament_check=True) is True
+
+    async def test_another_edit_is_not_refused_for_how_the_job_already_is(
+        self, async_client, db_session, printer_factory, file_factory
+    ):
+        printer = await printer_factory(model="P1S")
+        lib = await file_factory(filaments=2)
+        row = PrintQueueItem(
+            printer_id=printer.id, library_file_id=lib.id, status="pending", position=1, external_spool_only=True
+        )
+        db_session.add(row)
+        await db_session.commit()
+        response = await async_client.patch(f"/api/v1/queue/{row.id}", json={"auto_off_after": True})
+        assert response.status_code == 200, response.text
+        response = await async_client.patch(f"/api/v1/queue/{row.id}", json={"plate_id": 1})
+        assert response.status_code == 400
+
     async def test_null_leaves_it(self, async_client, printer_factory, file_factory, stored):
         printer = await printer_factory(model="P1S")
         lib = await file_factory(external_spool_only=True)
