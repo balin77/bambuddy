@@ -67,6 +67,33 @@ interface FilamentOverrideProps {
   pickHint?: string;
 }
 
+/** The name a loaded row shows: its spool's, else the one of its hex. */
+const loadedName = (f: AvailableFilament): string =>
+  f.color_name?.trim() || getColorName(f.color, f.tray_sub_brands, f.tray_info_idx);
+
+/** The picker values of the loaded rows, unique per row (#4093). The first row of a
+ *  type and colour is `TYPE|COLOR`; one that differs only by sub-brand or extruder
+ *  gets its number behind an empty idx part, which the parser leaves out. */
+function loadedValues(rows: AvailableFilament[]): string[] {
+  const count = new Map<string, number>();
+  return rows.map((f) => {
+    const value = `${f.type}|${f.color}`;
+    const n = count.get(value) ?? 0;
+    count.set(value, n + 1);
+    return n === 0 ? value : `${value}||${n}`;
+  });
+}
+
+/** The loaded row an override without a variant stands for: among the rows of its type
+ *  and colour the one with its colour name (#4093); `findStoredMatch` takes the rest. A fresh pick of a
+ *  row without a spool name has none. */
+function findLoadedRow(rows: AvailableFilament[], override: FilamentOverrideEntry): AvailableFilament | undefined {
+  const same = rows.filter((f) => `${f.type}|${f.color}` === `${override.type}|${override.color}`);
+  return same.find((f) =>
+    override.colorName ? loadedName(f) === override.colorName.trim() : !f.color_name?.trim(),
+  );
+}
+
 /**
  * Filament override UI for model-based queue assignment.
  * Allows users to override the 3MF's original filament choices with
@@ -130,7 +157,7 @@ export function FilamentOverride({
   }
 
   // `loadedName`: the colour name of the spool bound to a loaded row's tray, kept with the pick.
-  const handleChange = (slotId: number, value: string, inventoryEntry?: InventoryFilament, loadedName?: string) => {
+  const handleChange = (slotId: number, value: string, inventoryEntry?: InventoryFilament, spoolName?: string) => {
     if (value === '') {
       // Reset to original
       const next = { ...overrides };
@@ -139,7 +166,7 @@ export function FilamentOverride({
       onAutoForceColorRelease?.(slotId);
     } else {
       const picked = overrideFromPickerValue(value, inventoryEntry);
-      onChange({ ...overrides, [slotId]: loadedName && !inventoryEntry ? { ...picked, colorName: loadedName } : picked });
+      onChange({ ...overrides, [slotId]: spoolName && !inventoryEntry ? { ...picked, colorName: spoolName } : picked });
       // Stock is about a colour, so an inventory pick forces it by default; the box can be unticked (#3590).
       // Only when the box is not ticked already: a manual tick must survive a later reset.
       if (inventoryEntry && inventoryEnabled) {
@@ -213,6 +240,7 @@ export function FilamentOverride({
           // spelling still lands on it); otherwise an inventory entry; an entry
           // that no longer exists keeps its stored value as a synthetic row
           // instead of falling back to the placeholder.
+          const loadedRowValues = loadedValues(compatible);
           let pickerValue = '';
           let selectedInventory: InventoryFilament | undefined;
           let syntheticRow: { value: string; label: string; rgba: string } | undefined;
@@ -220,10 +248,9 @@ export function FilamentOverride({
             // A stored variant (idx) is matched exactly; without one the match stays loose (#3590).
             const loadedMatch = override.tray_info_idx
               ? findStoredMatch(compatible, override)
-              : compatible.find((f) => `${f.type}|${f.color}` === `${override.type}|${override.color}`) ??
-                findStoredMatch(compatible, override);
+              : findLoadedRow(compatible, override) ?? findStoredMatch(compatible, override);
             if (loadedMatch) {
-              pickerValue = `${loadedMatch.type}|${loadedMatch.color}`;
+              pickerValue = loadedRowValues[compatible.indexOf(loadedMatch)];
             } else {
               selectedInventory = findStoredMatch(inventoryRows, override);
               pickerValue = selectedInventory ? inventoryValue(selectedInventory) : inventoryValue(override);
@@ -284,7 +311,7 @@ export function FilamentOverride({
                       req.slot_id,
                       next,
                       inventoryRows.find((f) => inventoryValue(f) === next),
-                      compatible.find((f) => `${f.type}|${f.color}` === next && f.color_name)?.color_name ?? undefined,
+                      compatible[loadedRowValues.indexOf(next)]?.color_name?.trim() || undefined,
                     )
                   }
                   placeholder={`${t('printModal.originalFilament')}: ${resolvedName} (${colorLabel})`}
@@ -299,16 +326,14 @@ export function FilamentOverride({
                   }
                   options={[
                     ...compatible.map((f, idx) => ({
-                      // The value stays `TYPE|COLOR` for loaded rows -- `handleChange`
-                      // parses it -- but two spools of the same type and colour
-                      // on different printers collapse to one value, so the key
-                      // keeps the sub-brand and the index as it did before.
-                      value: `${f.type}|${f.color}`,
+                      // `TYPE|COLOR`, which `handleChange` parses, and unique: rows of
+                      // the same type and colour each have their own name (#4093).
+                      value: loadedRowValues[idx],
                       key: `${f.type}-${f.color}-${f.tray_sub_brands}-${idx}`,
                       // Named after the spool bound to the tray when there is one: a third-party
                       // spool's hex reads as Bambu's nearest catalogue colour ("Dark Gray" for a
                       // Charcoal Black), and the colour the user looked for was not in the list.
-                      label: `${f.tray_sub_brands || f.type} (${f.color_name?.trim() || getColorName(f.color, f.tray_sub_brands, f.tray_info_idx)})`,
+                      label: `${f.tray_sub_brands || f.type} (${loadedName(f)})`,
                       rgba: f.color,
                       hex: displayHex(f.color),
                       group: loadedGroup,

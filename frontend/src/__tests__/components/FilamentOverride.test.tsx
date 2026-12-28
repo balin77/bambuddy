@@ -612,6 +612,41 @@ describe('FilamentOverride', () => {
   });
 });
 
+describe('FilamentOverride: two loaded filaments of the same type and colour (#4093)', () => {
+  const SAME_HEX = [
+    { type: 'PLA', color: '#FFFFFFFF', tray_info_idx: 'GFL99', tray_sub_brands: '', extruder_id: null, color_name: 'Snow White' },
+    { type: 'PLA', color: '#FFFFFFFF', tray_info_idx: 'GFA00', tray_sub_brands: 'PLA Basic', extruder_id: null, color_name: ' Jade White ' },
+    { type: 'PLA', color: '#FFFFFFFF', tray_info_idx: 'GFA01', tray_sub_brands: 'PLA Matte', extruder_id: null, color_name: null },
+  ];
+  const renderSame = (override?: { colorName?: string }) =>
+    render(
+      <FilamentOverride
+        filamentReqs={defaultFilamentReqs}
+        availableFilaments={SAME_HEX}
+        overrides={override ? { 1: { type: 'PLA', color: '#FFFFFFFF', ...override } } : {}}
+        onChange={mockOnChange}
+      />,
+    );
+
+  it.each([
+    ['PLA (Snow White)', { colorName: 'Snow White' }],
+    ['PLA Basic (Jade White)', { colorName: 'Jade White' }],
+    ['PLA Matte (White)', {}],
+  ])('picking %s saves its name and shows that row', (label, name) => {
+    renderSame();
+    fireEvent.click(openPicker().find((r) => r.textContent?.includes(label))!);
+    expect(mockOnChange).toHaveBeenCalledWith({ 1: { type: 'PLA', color: '#FFFFFFFF', ...name } });
+    cleanup();
+    renderSame(name);
+    expect(triggerText()).toBe(label);
+  });
+
+  it('opens a name no tray has on the first row', () => {
+    renderSame({ colorName: 'Another' });
+    expect(triggerText()).toBe('PLA (Snow White)');
+  });
+});
+
 describe('FilamentOverride inventory group (#3590)', () => {
   const inv = (over: Record<string, unknown> = {}) => ({
     type: 'PLA',
