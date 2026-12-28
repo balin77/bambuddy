@@ -547,18 +547,24 @@ def _what_wait_asks(waiting_reason: str) -> str:
     What the user has to do is the same whichever of two printers lacking the
     same colour stands idle in a pass, so it is told once (#3641): the busy
     printers, the printer names in front of a filament they need and the
-    priority suffix are left out, and so are the grams of a short spool.
+    priority suffix are left out, and so are the grams of a short spool. A
+    two-model reason is read model by model, each ask with its model.
     """
     body = _short_clauses_as_placeholder(_PRIORITY_IN_RE.sub("", waiting_reason).removesuffix(_HAS_PRIORITY))
     asks: list[str] = []
-    for part in (p.strip() for p in body.split(" | ")):
+    for part in (p.strip() for model_part in _NEXT_MODEL_PART.split(body) for p in model_part.split(" | ")):
+        label, _, rest = part.partition(": ")
+        if rest.startswith(("Busy:", _FILAMENT_WAIT_PREFIX)):
+            part, model = rest, f"{label}: "
+        else:
+            model = ""
         if part.startswith("Busy:"):
             continue
         if part.startswith(_FILAMENT_WAIT_PREFIX):
             entries = part[len(_FILAMENT_WAIT_PREFIX) :].split("; ")
             needs = sorted({m.group(1) if (m := _NEEDS.search(e)) else e for e in entries})
             part = _FILAMENT_WAIT_PREFIX + "; ".join(needs)
-        if part not in asks:
+        if (part := model + part) not in asks:
             asks.append(part)
     return " | ".join(asks)
 
@@ -6982,6 +6988,12 @@ class PrintScheduler:
                     if missing_colors:
                         add_missing_filament(printer.id, printer.name, missing_colors)
                         missing_todo[printer.id] = missing_colors_todo
+                        # Held only by a plate nobody has confirmed, it stands idle:
+                        # the colour can be loaded there while it waits (#3888).
+                        if printer.id not in (about_to_print or ()) and self._is_printer_idle(
+                            printer.id, require_plate_clear, ignore_plate_clear=True
+                        ):
+                            idle_ids.add(printer.id)
                         logger.debug(
                             "Printer %s (%s) is busy but also has wrong force-color: %s",
                             printer.id,

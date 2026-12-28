@@ -16,7 +16,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy import update
 
+from backend.app.models.print_queue import PrintQueueVariant
 from backend.app.services.inventory_stock import StockEntry
 from backend.app.services.print_scheduler import _NO_STOCK_SUFFIX, PrintScheduler, _what_wait_asks
 from backend.app.services.queue_todo import TodoFilament
@@ -69,9 +71,10 @@ class TestMatcher:
                     MagicMock(side_effect=connected),
                 )
             )
-            stack.enter_context(
-                patch.object(scheduler, "_is_printer_idle", MagicMock(side_effect=lambda pid, *a, **k: idle(pid)))
-            )
+            if idle is not None:  # None: the scheduler's own check, with its plate gate
+                stack.enter_context(
+                    patch.object(scheduler, "_is_printer_idle", MagicMock(side_effect=lambda pid, *a, **k: idle(pid)))
+                )
             for p in (_trays(), *extra):
                 stack.enter_context(p)
             async with ctx.session_maker() as db:
@@ -96,6 +99,33 @@ class TestMatcher:
         assert printer_id is None
         assert reason == f"{WAITING} | Offline: X1C-1"
         assert holds == {2: [RED_TODO], 3: [RED_TODO]}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("exclude", [{1}, {1, 2}], ids=["free", "excluded"])
+    @pytest.mark.parametrize("state", ["FINISH", "RUNNING"])
+    async def test_a_printer_waiting_for_plate_confirmation_is_named(self, ctx, exclude, state):
+        # The scheduler's own idle check: the plate gate holds the job on X1C-2,
+        # not the spool change. One that prints is busy, whatever its plate flag says.
+        def status(pid):
+            return SimpleNamespace(**{**vars(_status(pid)), "state": state if pid == 2 else "IDLE"})
+
+        manager = "backend.app.services.print_scheduler.printer_manager"
+        (_, reason), holds, _ = await self._find(
+            ctx,
+            idle=None,
+            exclude=exclude,
+            extra=(
+                patch(f"{manager}.get_status", MagicMock(side_effect=status)),
+                patch(f"{manager}.is_awaiting_plate_clear", MagicMock(side_effect={2}.__contains__)),
+            ),
+        )
+
+        if state == "FINISH":
+            assert reason == f"{WAITING} | Busy: X1C-1"
+            assert set(holds) == {2, 3}
+        else:
+            assert reason == "Waiting for filament: X1C-3 (needs PLA (Red)) | Busy: X1C-1"
+            assert set(holds) == {3}
 
 
 class TestAboutToPrint:
@@ -221,6 +251,25 @@ class TestTakingTurns:
 
         told = [c.kwargs["waiting_reason"] for c in waiting.await_args_list]
         assert len(told) == 2, told
+
+    @pytest.mark.asyncio
+    async def test_a_cross_model_wait_is_told_once(self, ctx):
+        # The job has a version for the P1S too, and both of those print with the red.
+        await _set(ctx, "queue_loaded_filament_first", "false")
+        await _add_item(ctx, variants=["X1C", "P1S"], filament_overrides=json.dumps([RED]))
+        async with ctx.session_maker() as db:
+            await db.execute(update(PrintQueueVariant).values(filament_overrides=json.dumps([RED])))
+            await db.commit()
+        scheduler = PrintScheduler()
+        waiting = AsyncMock()
+
+        with patch.dict(LOADED, {4: "FF0000FF", 5: "FF0000FF"}):
+            for idle_one in self.TURNS:
+                await _run(
+                    ctx, scheduler, waiting=waiting, idle=lambda pid, i=idle_one: pid == i, extra_patches=[_trays()]
+                )
+
+        assert waiting.await_count == 1, waiting.await_args_list
 
     def test_the_ask_leaves_out_printer_names_and_busy_parts(self):
         two = "Waiting for filament: X1C-2 (needs PLA (Red)) | Busy: X1C-1"
