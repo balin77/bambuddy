@@ -210,8 +210,9 @@ class TestQueuePass:
         assert (await _get(ctx, item_id)).waiting_reason == reason
 
     @pytest.mark.asyncio
-    async def test_loaded_filament_first_tells_the_wait_once(self, ctx):
-        # Past the wait limit: the one moment it is told is the job gaining priority.
+    async def test_loaded_filament_first_names_the_wait_without_priority(self, ctx):
+        # Past the wait limit, but X1C-1 has the red: the job starts there by itself,
+        # so it gains no priority, the one moment a filament wait is told.
         await _mode(ctx)
         item_id = await _add_item(ctx, filament_overrides=json.dumps([RED]), waiting_reason="Busy: X1C-1", age_hours=49)
         scheduler = PrintScheduler()
@@ -221,10 +222,8 @@ class TestQueuePass:
             await _run(ctx, scheduler, waiting=waiting, idle=lambda pid: pid != 1, extra_patches=[_trays()])
 
         reason = (await _get(ctx, item_id)).waiting_reason
-        assert reason == (
-            "Waiting for filament: X1C-2 (needs PLA (Red)); X1C-3 (needs PLA (Red)) | Busy: X1C-1 · has priority"
-        )
-        assert waiting.await_count == 1
+        assert reason == "Waiting for filament: X1C-2 (needs PLA (Red)); X1C-3 (needs PLA (Red)) | Busy: X1C-1"
+        waiting.assert_not_awaited()
         assert _load_entries(_todo(scheduler, item_id))
 
     @pytest.mark.asyncio
