@@ -4282,11 +4282,16 @@ class PrintScheduler:
                     # notification provider is down would be a worse one.
                     logger.debug("Waiting notification failed for item %s: %s", item.id, e)
 
+            # Printers a job pinned to them is next on, held for a plate, a door
+            # or the like: no colour for another job is loaded there (#3888).
+            pinned_next: set[int] = set()
+
             async def hold_for_printer(
                 item: PrintQueueItem, printer_id: int, log_reason: str, item_reason: str
             ) -> None:
                 """Take *printer_id* out of this pass and tell the item's owner why."""
                 mark_busy(printer_id, log_reason)
+                pinned_next.add(printer_id)
                 item_hold_reasons.setdefault(printer_id, item_reason)
                 await hold_item(item, item_reason)
 
@@ -4712,6 +4717,7 @@ class PrintScheduler:
                     # interlock is an ordinary hold like the rest (#3074).
                     interlock_reason = interlocked.get(item.printer_id)
                     if interlock_reason:
+                        pinned_next.add(item.printer_id)
                         # Silent, exactly as it has always been. #1148 built this
                         # as a hold that shows on the row, never as an alert, and
                         # routing it through the shared writer must not quietly
@@ -4857,6 +4863,7 @@ class PrintScheduler:
                         if printer_connected and await hold_busy_short(item, busy_text):
                             # Later items of this printer read its plain "Busy".
                             mark_busy(item.printer_id, "not idle")
+                            pinned_next.add(item.printer_id)
                             item_hold_reasons.setdefault(item.printer_id, busy_text)
                             continue
                         await hold_for_printer(item, item.printer_id, "not idle", busy_text)
@@ -5077,6 +5084,8 @@ class PrintScheduler:
                     printer_id = None
                     chosen: _ModelCandidate | None = None
                     per_model_reasons: list[tuple[str | None, str]] = []
+                    # Which of them end by themselves: a taken printer has the colour (#3888).
+                    passing_waits: set[int] = set()
                     # Forced filaments the inventory has none left of (#3590).
                     out_of_stock: list[str] = []
                     out_of_stock_filaments: list[NotificationFilament] = []
@@ -5181,6 +5190,7 @@ class PrintScheduler:
 
                         while True:
                             call_holds: dict[int, list[TodoFilament]] = {}
+                            colour_on_taken: list[str] = []
                             call_notice: dict[int, list[NotificationFilament]] = {}
                             match_id, match_reason = await self._find_idle_printer_for_model(
                                 db,
@@ -5214,7 +5224,11 @@ class PrintScheduler:
                                     self._unmatched_key(item, pid), []
                                 ),
                                 wake_fits_out=wake_fits_for_job,
-                                about_to_print=dispatching_printers | claimed_printers | reserved_printers,
+                                about_to_print=dispatching_printers
+                                | claimed_printers
+                                | reserved_printers
+                                | pinned_next,
+                                colour_on_taken=colour_on_taken,
                             )
                             # "Only if the previous print succeeded" is about the
                             # printer the job lands on: one whose last print failed
@@ -5231,6 +5245,8 @@ class PrintScheduler:
                             printer_id = match_id
                             chosen = candidate
                             break
+                        if colour_on_taken:
+                            passing_waits.add(len(per_model_reasons))
                         per_model_reasons.append((candidate.target_model, match_reason or ""))
                         for held_pid, held_fils in call_holds.items():
                             known = model_holds.setdefault(held_pid, (candidate.target_model, []))[1]
@@ -5309,12 +5325,19 @@ class PrintScheduler:
                     # when it gets priority, and past that keeps one printer free.
                     # Also what the item said before this pass touched it (#3590).
                     reason_before = item.waiting_reason
-                    filament_wait = (
+                    # Not one that starts by itself: with the colour on a busy
+                    # printer, the idle one without it is named, but the job needs
+                    # neither priority nor a printer kept free (#3888).
+                    starts_by_itself = any(_is_filament_wait(r) for _, r in per_model_reasons) and all(
+                        i in passing_waits for i, (_, r) in enumerate(per_model_reasons) if _is_filament_wait(r)
+                    )
+                    names_filament = (
                         filament_first
                         and printer_id is None
                         and waiting_reason is not None
                         and _is_filament_wait(waiting_reason)
                     )
+                    filament_wait = names_filament and not starts_by_itself
                     has_priority = False
                     if filament_wait and waiting_reason is not None:
                         suffix, has_priority = filament_wait_suffix(item)
@@ -5360,18 +5383,21 @@ class PrintScheduler:
                         self._told_restored.add(item.id)
                         asked = waiting_reason
                         tell = False
-                        if filament_wait and waiting_reason is not None:
+                        if names_filament and waiting_reason is not None:
                             # Once, and at the moment that matters, not on every
-                            # change of the countdown.
-                            await self._notify_filament_wait_once(
-                                db,
-                                item,
-                                previous_reason,
-                                waiting_reason,
-                                None,
-                                _candidate_model_label(candidates) or item.target_model or "",
-                                filaments=_notice_filaments(missing_for_notice),
-                            )
+                            # change of the countdown. With a maximum wait that is
+                            # gaining priority, which one that starts by itself
+                            # never does (#3888).
+                            if filament_wait or max_wait_hours is None:
+                                await self._notify_filament_wait_once(
+                                    db,
+                                    item,
+                                    previous_reason,
+                                    waiting_reason,
+                                    None,
+                                    _candidate_model_label(candidates) or item.target_model or "",
+                                    filaments=_notice_filaments(missing_for_notice),
+                                )
                             # What it asks beside the filament (a printer off, a
                             # plate changer empty) is told as in the other mode.
                             asked = _without_filament_wait(
@@ -6726,6 +6752,7 @@ class PrintScheduler:
         missing_filaments: dict[int, list[NotificationFilament]] | None = None,
         wake_fits_out: set[int] | None = None,
         about_to_print: set[int] | None = None,
+        colour_on_taken: list[str] | None = None,
     ) -> tuple[int | None, str | None]:
         """Find an idle, connected printer matching the model with compatible filaments.
 
@@ -6735,8 +6762,12 @@ class PrintScheduler:
             exclude_ids: Printer IDs to exclude (already busy)
             about_to_print: Excluded printers that are printing or about to (claimed
                             in this pass, in their post-dispatch hold window, upload in
-                            flight, kept free for a job waiting for filament). Their state
-                            may still read idle, but a colour is never named for them to load.
+                            flight, kept free for a job waiting for filament, or held for
+                            the next job pinned to them). Their state may still read idle,
+                            but a colour is never named for them to load.
+            colour_on_taken: Out parameter (#3888). The printers that have the forced
+                             colours and free themselves, when the reason names an
+                             idle printer without them: the job starts by itself.
             required_filament_types: Optional list of filament types needed (e.g., ["PLA", "PETG"])
                                      If provided, only printers with all required types loaded will match.
             target_location: Optional location filter. If provided, only printers in this location are considered.
@@ -7214,6 +7245,8 @@ class PrintScheduler:
                                 if f not in out_of_stock_filaments
                             )
                     named = marked_list
+                    if colour_on_taken is not None and not short_ids:
+                        colour_on_taken.extend([*printers_busy, *printers_offline, *printers_refused])
                 if named:
                     reasons.append(_waiting_clause(named))
                 reasons.extend(_short_clauses(named_short))
@@ -7831,14 +7864,18 @@ class PrintScheduler:
         # is about to run this item before trusting it (#2799). "Print anyway"
         # is the user overriding exactly this judgement, so it short-circuits.
         if item.ams_mapping and not _mapping_is_all_unresolved(stored_mapping):
-            if item.skip_filament_check:
+            conflict = None
+            if not item.skip_filament_check:
+                conflict = await self._stored_mapping_conflict(db, printer_id, item, stored_mapping)
+            elif not _external_only(item):
                 return None
-            conflict = await self._stored_mapping_conflict(db, printer_id, item, stored_mapping)
             if conflict is None:
                 # It fits, but a slot the plate prints may still be empty: the
                 # spool was missing when it was mapped, and has perhaps been
                 # loaded since. Nothing else would ever look at that slot again,
-                # so a job held for it would be held again on every Start.
+                # so a job held for it would be held again on every Start. Also
+                # for "Print anyway" on an external spool (#4128), which leaves
+                # no slot to the printer and waits until each has a spool.
                 filled = await self._fill_unresolved_slots(db, printer_id, item, stored_mapping)
                 if filled is not None:
                     item.ams_mapping = json.dumps(filled)

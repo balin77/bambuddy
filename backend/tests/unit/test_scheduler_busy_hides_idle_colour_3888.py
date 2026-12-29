@@ -20,10 +20,11 @@ from sqlalchemy import update
 
 from backend.app.models.print_queue import PrintQueueVariant
 from backend.app.services.inventory_stock import StockEntry
-from backend.app.services.print_scheduler import _NO_STOCK_SUFFIX, PrintScheduler, _what_wait_asks
+from backend.app.services.print_scheduler import _HAS_PRIORITY, _NO_STOCK_SUFFIX, PrintScheduler, _what_wait_asks
 from backend.app.services.queue_todo import TodoFilament
 from backend.tests.unit.test_scheduler_loaded_filament_first_3587 import (
     _add_item,
+    _dispatched,
     _get,
     _mode,
     _run,
@@ -165,6 +166,26 @@ class TestAboutToPrint:
         assert sorted(h.printer_id for h in scheduler.filament_holds_snapshot()[item_id]) == [3]
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("held_by", ["plate", "door"])
+    async def test_held_for_a_job_pinned_to_it(self, ctx, held_by):
+        # The job pinned to X1C-2 is next there once the hold ends.
+        pinned_id = await _add_item(ctx, printer_id=2, position=1)
+        scheduler = PrintScheduler()
+        module = "backend.app.services.print_scheduler"
+
+        def idle(pid, *args, ignore_plate_clear=False, **kwargs):
+            return pid == 3 or (pid == 2 and (held_by != "plate" or ignore_plate_clear))
+
+        extra = [patch.object(scheduler, "_is_printer_idle", MagicMock(side_effect=idle))]
+        if held_by == "door":
+            extra.append(patch(f"{module}.ha_sensor_manager.blocked_printers", AsyncMock(return_value={2: "Door"})))
+        item_id = await self._pass(ctx, scheduler, extra)
+
+        assert (await _get(ctx, pinned_id)).waiting_reason
+        assert (await _get(ctx, item_id)).waiting_reason == self.REASON
+        assert sorted(h.printer_id for h in scheduler.filament_holds_snapshot()[item_id]) == [3]
+
+    @pytest.mark.asyncio
     async def test_in_its_post_dispatch_hold_window(self, ctx):
         scheduler = PrintScheduler()
         scheduler._dispatch_holds[2] = (time.monotonic(), "IDLE", None)
@@ -185,6 +206,67 @@ class TestAboutToPrint:
         item_id = await self._pass(ctx, scheduler)
 
         assert (await _get(ctx, item_id)).waiting_reason == self.REASON
+
+
+class TestStartsByItself:
+    """Loaded filament first, with the colour on the busy X1C-1: the idle printers without it are
+    named, but the job needs neither priority nor a printer kept free."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("hours", "told"), [("48", 0), ("None", 1)])
+    async def test_it_is_named_without_a_countdown(self, ctx, hours, told):
+        await _mode(ctx, hours=hours)
+        item_id = await _add_item(ctx, filament_overrides=json.dumps([RED]), waiting_reason="Busy: X1C-1", age_hours=49)
+        scheduler = PrintScheduler()
+        waiting = AsyncMock()
+
+        for _ in range(2):
+            await _run(ctx, scheduler, waiting=waiting, idle=lambda pid: pid != 1, extra_patches=[_trays()])
+
+        assert (await _get(ctx, item_id)).waiting_reason == f"{WAITING} | Busy: X1C-1"
+        assert waiting.await_count == told
+        assert sorted(h.printer_id for h in scheduler.filament_holds_snapshot()[item_id]) == [2, 3]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("colour_on_busy", [True, False])
+    async def test_only_a_job_no_printer_has_the_colour_for_keeps_one_free(self, ctx, colour_on_busy):
+        # Both jobs are past the wait limit. The blue one behind it fits X1C-2, the
+        # only idle printer: it waits only while the red job needs that one.
+        await _mode(ctx)
+        red = await _add_item(ctx, filament_overrides=json.dumps([RED]), position=1, age_hours=49)
+        blue = {**RED, "color": "#0000FF", "color_name": "Blue"}
+        behind = await _add_item(ctx, filament_overrides=json.dumps([blue]), position=2, age_hours=49)
+
+        with patch.dict(LOADED, {} if colour_on_busy else {1: "0000FFFF"}):
+            result = await _run(ctx, PrintScheduler(), idle=lambda pid: pid == 2, extra_patches=[_trays()])
+
+        assert (await _get(ctx, red)).waiting_reason.endswith(_HAS_PRIORITY) is not colour_on_busy
+        assert _dispatched(result) == ([behind] if colour_on_busy else [])
+
+    @pytest.mark.asyncio
+    async def test_a_busy_printer_too_short_for_the_job_keeps_the_countdown(self, ctx):
+        # X1C-1 has the red but too little of it: the job does not start there by itself.
+        await _mode(ctx)
+        item_id = await _add_item(ctx, filament_overrides=json.dumps([RED]))
+        await _run(ctx, PrintScheduler(), idle=lambda pid: pid != 1, short={1}, extra_patches=[_trays()])
+
+        reason = (await _get(ctx, item_id)).waiting_reason
+        assert "X1C-2 (needs PLA (Red))" in reason
+        assert "priority in" in reason
+
+    @pytest.mark.asyncio
+    async def test_a_model_no_printer_has_the_colour_for_keeps_the_countdown(self, ctx):
+        # X1C-1 has the red and prints, but the P1S version needs it loaded.
+        await _mode(ctx)
+        item_id = await _add_item(ctx, variants=["X1C", "P1S"], filament_overrides=json.dumps([RED]))
+        async with ctx.session_maker() as db:
+            await db.execute(update(PrintQueueVariant).values(filament_overrides=json.dumps([RED])))
+            await db.commit()
+
+        with patch.dict(LOADED, {4: "0000FFFF", 5: "0000FFFF"}):
+            await _run(ctx, PrintScheduler(), idle=lambda pid: pid != 1, extra_patches=[_trays()])
+
+        assert "priority in" in (await _get(ctx, item_id)).waiting_reason
 
 
 class TestTakingTurns:

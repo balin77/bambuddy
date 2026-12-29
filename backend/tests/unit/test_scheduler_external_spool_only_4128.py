@@ -216,6 +216,30 @@ class TestPrintAnyway:
         case = _Case(status, required=({**PETG_RED, "nozzle_id": 0},), skip_filament_check=True)
         assert (await case.ensure())[:2] == ([255], None)
 
+    async def test_a_spool_loaded_later_fills_the_gap(self):
+        """Queued with one external spool loaded, then the second one joins it."""
+        required = ({**PETG_RED, "nozzle_id": 0}, {**PETG_RED, "slot_id": 2, "type": "PLA", "nozzle_id": 1})
+        case = _Case(
+            _status(AMS_PETG, [_vt("ABS", 255)], dual=True),
+            required=required,
+            skip_filament_check=True,
+            ams_mapping="[255, -1]",
+        )
+        mapping, answer, _ = await case.ensure()
+        assert mapping == [255, -1]
+        assert isinstance(answer, FilamentScopeHold)
+
+        case.status = _status(AMS_PETG, [_vt("ABS", 254), _vt("ABS", 255)], dual=True)
+        assert (await case.ensure())[:2] == ([255, 254], None)
+
+    async def test_a_gap_is_left_alone_without_the_flag(self):
+        required = (PETG_RED, {**PETG_RED, "slot_id": 2})
+        status = _status(AMS_PETG, [_vt("PETG")])
+        case = _Case(
+            status, required=required, skip_filament_check=True, ams_mapping="[254, -1]", external_spool_only=False
+        )
+        assert (await case.ensure())[:2] == ([254, -1], None)
+
     async def test_more_filaments_than_spools_are_held(self):
         required = (PETG_RED, {**PETG_RED, "slot_id": 2, "type": "PLA"})
         case = _Case(_status(AMS_PETG, [_vt("PETG")]), required=required, skip_filament_check=True)
