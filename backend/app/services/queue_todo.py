@@ -52,12 +52,15 @@ _KIND_ORDER = (
 class ShortTray:
     """A tray whose spool has too little filament for the job (#3634).
 
-    ``remaining_grams`` is None when the amount is not known.
+    ``remaining_grams`` is None when the amount is not known. ``printing_grams``
+    is what the print running on the printer takes of it, already taken off
+    ``remaining_grams``; None when nothing was.
     """
 
     ams_id: int
     tray_id: int
     remaining_grams: float | None = None
+    printing_grams: float | None = None
 
 
 @dataclass(frozen=True)
@@ -1250,7 +1253,13 @@ def _filament_dicts(filaments: Iterable[TodoFilament], trays: bool) -> list[dict
             "external": f.external,
             "short": f.short,
             "short_trays": [
-                {"ams_id": t.ams_id, "tray_id": t.tray_id, "remaining_grams": t.remaining_grams} for t in f.short_trays
+                {
+                    "ams_id": t.ams_id,
+                    "tray_id": t.tray_id,
+                    "remaining_grams": t.remaining_grams,
+                    **({"printing_grams": t.printing_grams} if t.printing_grams else {}),
+                }
+                for t in f.short_trays
             ]
             if trays
             else [],
@@ -1601,12 +1610,15 @@ def build_todo(
             # short, whatever its other printers lack.
             short_on: list[int] = []
             shown: list[int] = []
+            shown_short: set[int] = set()
+            busy: set[int] = set()
             if kind == KIND_LOAD_FILAMENT:
                 shown = [group.printer_id] if group.printer_id is not None else [p["id"] for p in entry["printers"]]
                 short_ids = _short_only_printers(job, holds.get(job.id, []))
                 short_on = sorted(pid for pid in shown if pid in short_ids or (short_only and pid == job.pinned_id))
                 # A printer that is printing is no place to print anyway, and the
                 # job is not started without one in its stead: it would go there.
+                shown_short = set(short_on)
                 busy = set(printing) - {pid for pid, kept in (kept_for or {}).items() if kept == job.id}
                 held_here = {h.printer_id for h in holds.get(job.id, [])} & set(shown)
                 if short_only and held_here and held_here <= busy:
@@ -1649,6 +1661,9 @@ def build_todo(
                 "short_only": short_only,
                 "short_only_printer_ids": short_on,
             }
+            # Why there is no "Print anyway" now, for who could use it: only its printers are busy.
+            if shown_short and shown_short <= busy and job.can_start and not short_only and not short_on:
+                listed["anyway_when_free"] = True
             # Those of them the entry does not show, by name.
             elsewhere = [{"id": pid, "name": printers[pid]} for pid in short_on if pid not in shown and pid in printers]
             if elsewhere:
@@ -1769,6 +1784,7 @@ def build_todo(
             listed_job = next(j for j in entry["jobs"] if j["id"] == job.id)
             listed_job["short_only_printer_ids"] = sorted({*listed_job["short_only_printer_ids"], *more_short})
             listed_job["can_start"] = job.can_start
+            listed_job.pop("anyway_when_free", None)
             # Named too: a printer whose picture is missing still gets its button.
             named = {p["id"] for p in listed_job.get("short_only_elsewhere", [])}
             listed_job["short_only_elsewhere"] = [

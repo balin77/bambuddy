@@ -114,6 +114,7 @@ class TestTodoEntries:
                         "short_only": False,
                         "short_only_printer_ids": [],
                         "short_only_elsewhere": [],
+                        "anyway_when_free": False,
                         "filaments": None,
                     }
                 ],
@@ -223,6 +224,7 @@ class TestTodoEntries:
                 "short_only": False,
                 "short_only_printer_ids": [],
                 "short_only_elsewhere": [],
+                "anyway_when_free": False,
                 "filaments": None,
             }
         ]

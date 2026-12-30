@@ -9057,7 +9057,9 @@ errors: {
       haveGrams: "För lite {{filament}}: {{slots}} har tillsammans {{remaining}} g",
       hasGramsNeeds: "För lite {{filament}}: {{slots}} har {{remaining}} g, jobbet behöver {{required}} g",
       haveGramsNeeds: "För lite {{filament}}: {{slots}} har tillsammans {{remaining}} g, jobbet behöver {{required}} g",
+      afterPrint: "({{grams}} g för den pågående utskriften är redan avdragna)",
     },
+    anywayWhenFree: "”{{button}}” går att välja när skrivaren är ledig.",
     prepare: {
       title: "Förbered",
       next: "Nästa: {{job}} behöver {{filaments}}",

@@ -9032,7 +9032,9 @@ export default {
       haveGrams: "Za mało filamentu {{filament}}: {{slots}} mają razem {{remaining}} g",
       hasGramsNeeds: "Za mało filamentu {{filament}}: {{slots}} ma {{remaining}} g, zadanie potrzebuje {{required}} g",
       haveGramsNeeds: "Za mało filamentu {{filament}}: {{slots}} mają razem {{remaining}} g, zadanie potrzebuje {{required}} g",
+      afterPrint: "({{grams}} g bieżącego wydruku już odliczono)",
     },
+    anywayWhenFree: "„{{button}}” będzie możliwe, gdy drukarka będzie wolna.",
     prepare: {
       title: "Przygotuj",
       next: "Następne: {{job}} potrzebuje {{filaments}}",

@@ -8902,7 +8902,9 @@ export default {
       haveGrams: "Yeterli {{filament}} yok: {{slots}} içinde toplam {{remaining}} g var",
       hasGramsNeeds: "Yeterli {{filament}} yok: {{slots}} içinde {{remaining}} g var, iş {{required}} g gerektiriyor",
       haveGramsNeeds: "Yeterli {{filament}} yok: {{slots}} içinde toplam {{remaining}} g var, iş {{required}} g gerektiriyor",
+      afterPrint: "(süren baskının {{grams}} g'ı zaten düşüldü)",
     },
+    anywayWhenFree: "Yazıcı boşaldığında “{{button}}” kullanılabilir.",
     prepare: {
       title: "Hazırla",
       next: "Sıradaki: {{job}} için {{filaments}} gerekli",

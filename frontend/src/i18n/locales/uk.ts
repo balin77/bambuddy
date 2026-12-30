@@ -9020,7 +9020,9 @@ export default {
       haveGrams: "Недостатньо філаменту {{filament}}: у {{slots}} разом залишилось {{remaining}} г",
       hasGramsNeeds: "Недостатньо філаменту {{filament}}: у {{slots}} залишилось {{remaining}} г, завданню потрібно {{required}} г",
       haveGramsNeeds: "Недостатньо філаменту {{filament}}: у {{slots}} разом залишилось {{remaining}} г, завданню потрібно {{required}} г",
+      afterPrint: "({{grams}} г поточного друку вже віднято)",
     },
+    anywayWhenFree: "«{{button}}» стане доступним, коли принтер звільниться.",
     prepare: {
       title: "Підготувати",
       next: "Далі: для {{job}} потрібно {{filaments}}",

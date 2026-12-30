@@ -9028,7 +9028,9 @@ export default {
       haveGrams: "Not enough {{filament}}: {{slots}} have {{remaining}} g",
       hasGramsNeeds: "Not enough {{filament}}: {{slots}} has {{remaining}} g, the job needs {{required}} g",
       haveGramsNeeds: "Not enough {{filament}}: {{slots}} have {{remaining}} g, the job needs {{required}} g",
+      afterPrint: "(the {{grams}} g of the current print are already taken off)",
     },
+    anywayWhenFree: "“{{button}}” is possible once the printer is free.",
     prepare: {
       title: "Prepare",
       next: "Next: {{job}} needs {{filaments}}",

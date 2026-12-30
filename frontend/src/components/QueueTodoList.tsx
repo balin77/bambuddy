@@ -110,7 +110,11 @@ function shortText(t: TFn, f: QueueTodoFilament, slots: QueueTodoHintSlot[], pri
   const pooled = trays.length > 1;
   const needs = typeof f.required_grams === 'number';
   const key = `queueTodo.short.${pooled ? 'have' : 'has'}Grams${needs ? 'Needs' : ''}`;
-  return t(key, { filament, slots: where, remaining, required: needs ? formatGrams(f.required_grams as number) : '' });
+  const text = t(key, { filament, slots: where, remaining, required: needs ? formatGrams(f.required_grams as number) : '' });
+  // The running print is booked on the spool once it ends: without a word the
+  // amount would not match the one the spool shows elsewhere.
+  const printing = trays.reduce((sum, tray) => sum + (tray.printing_grams ?? 0), 0);
+  return printing > 0 ? `${text} ${t('queueTodo.short.afterPrint', { grams: formatGrams(printing) })}` : text;
 }
 
 function stateText(t: TFn, state: QueueTodoSlotHint['state'], slots: QueueTodoHintSlot[], printerModel?: string | null): string {
@@ -813,6 +817,11 @@ function EntryRow({ group, entry, onNavigate, onOpenQueue, onStart, startPending
         {/* A job listed beside a job its printer is kept for, offered on a
             free printer this entry does not show, named. */}
         {elsewhere.map((p) => printAnyway(p.id, p.name))}
+        {entry.kind === 'load_filament' && jobs.some((j) => j.anyway_when_free && !j.can_start) && (
+          <p data-testid="todo-anyway-when-free" className="text-xs text-bambu-gray break-words">
+            {t('queueTodo.anywayWhenFree', { button: t('queue.filamentShort.printAnyway') })}
+          </p>
+        )}
       </div>
       {showResumeConfirm && (
         <ConfirmModal

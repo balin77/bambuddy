@@ -8598,7 +8598,9 @@ export default {
       haveGrams: "{{filament}}이(가) 부족합니다: {{slots}} 합계 {{remaining}} g 남음",
       hasGramsNeeds: "{{filament}}이(가) 부족합니다: {{slots}}에 {{remaining}} g 남음, 작업에 {{required}} g 필요",
       haveGramsNeeds: "{{filament}}이(가) 부족합니다: {{slots}} 합계 {{remaining}} g 남음, 작업에 {{required}} g 필요",
+      afterPrint: "(현재 출력에 쓰이는 {{grams}} g은 이미 제외됨)",
     },
+    anywayWhenFree: "프린터가 비면 '{{button}}'을 사용할 수 있습니다.",
     prepare: {
       title: "준비",
       next: "다음: {{job}}에 필요한 필라멘트: {{filaments}}",

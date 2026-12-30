@@ -2902,7 +2902,8 @@ export interface QueueTodoFilament {
   // Loaded, but a spool holds less than the job needs (#3634).
   short?: boolean;
   // The trays counted for a short filament (the mapped one, with AMS Filament Backup every pooled one); empty in an "Any <model>" entry, whose printers' hints name them.
-  short_trays?: { ams_id: number; tray_id: number; remaining_grams: number | null }[];
+  // `printing_grams`: what the running print takes of it, already taken off `remaining_grams`.
+  short_trays?: { ams_id: number; tray_id: number; remaining_grams: number | null; printing_grams?: number | null }[];
   // What the job prints of it, when known.
   required_grams?: number | null;
 }
@@ -3038,6 +3039,8 @@ export interface QueueTodoEntry {
     short_only_printer_ids?: number[];
     // Those printers the entry does not show, by name.
     short_only_elsewhere?: { id: number; name: string }[];
+    // Print anyway is missing only because the printer is busy: it comes once the printer is free.
+    anyway_when_free?: boolean;
     filaments?: QueueTodoFilament[] | null;
   }[];
   filaments: QueueTodoFilament[];

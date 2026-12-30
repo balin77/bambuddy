@@ -373,6 +373,7 @@ class TestTodo:
         assert job["short_only_printer_ids"] == []
         assert job["short_only"] is False
         assert job["can_start"] is False
+        assert job["anyway_when_free"] is True
 
     def test_print_anyway_comes_back_when_the_printer_is_idle(self):
         todo = _todo([FilamentHold(7, 2, "A1", self.SHORT)], printing={1}, idle={2})
@@ -380,6 +381,21 @@ class TestTodo:
         ((_entry, job),) = _jobs(todo)
         assert job["short_only_printer_ids"] == [2]
         assert job["can_start"] is True
+        assert "anyway_when_free" not in job
+
+    def test_a_missing_filament_promises_no_print_anyway(self):
+        todo = _todo([FilamentHold(7, 2, "A1", self.MISSING)], printing={1, 2})
+
+        assert all("anyway_when_free" not in job for _entry, job in _jobs(todo))
+
+    def test_who_may_not_start_the_job_is_promised_nothing(self):
+        job = TodoJob(7, "BabyMushroom", frozenset({2}), 2, "a1", "A1", False, False)
+        todo = build_todo(
+            [job], {2: "A1 rechts"}, {7: [FilamentHold(7, 2, None, self.SHORT)]}, [], {}, [], printing={2}
+        )
+
+        ((_entry, listed),) = _jobs(todo)
+        assert "anyway_when_free" not in listed
 
     def test_print_anyway_stays_on_the_idle_printer_of_two_short_ones(self):
         holds = [FilamentHold(7, 1, "A1", (_pink_short(1),)), FilamentHold(7, 2, "A1", self.SHORT)]
@@ -397,6 +413,7 @@ class TestTodo:
         assert job["short_only"] is False
         assert job["short_only_printer_ids"] == []
         assert job["can_start"] is False
+        assert job["anyway_when_free"] is True
 
     def test_a_pinned_job_on_an_idle_printer_keeps_print_anyway(self):
         todo = _todo([FilamentHold(7, 2, None, self.SHORT)], printing=(), pinned=2, idle={2})

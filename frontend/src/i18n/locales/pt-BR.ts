@@ -8960,7 +8960,9 @@ export default {
       haveGrams: "{{filament}} insuficiente: {{slots}} têm {{remaining}} g no total",
       hasGramsNeeds: "{{filament}} insuficiente: {{slots}} tem {{remaining}} g, o trabalho precisa de {{required}} g",
       haveGramsNeeds: "{{filament}} insuficiente: {{slots}} têm {{remaining}} g no total, o trabalho precisa de {{required}} g",
+      afterPrint: "(já descontados os {{grams}} g da impressão atual)",
     },
+    anywayWhenFree: "“{{button}}” será possível quando a impressora estiver livre.",
     prepare: {
       title: "Preparar",
       next: "Próximo: {{job}} precisa de {{filaments}}",

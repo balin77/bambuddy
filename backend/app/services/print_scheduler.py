@@ -15,7 +15,7 @@ from collections.abc import Awaitable, Callable, Collection, Iterable, Mapping, 
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, TypedDict, cast
 
 from fastapi import HTTPException
 from sqlalchemy import delete, false, func, or_, select, true, update
@@ -58,7 +58,12 @@ from backend.app.services.bambu_ftp import (
 )
 from backend.app.services.bambu_mqtt import _RACK_NOZZLE_IDS, HMS_MQTT_VERIFY_FAILED, resolve_rack_plan_mapping
 from backend.app.services.external_spool import ON_EXTERNAL_SPOOL, matchable_trays
-from backend.app.services.filament_deficit import FilamentDeficit, compute_deficit_for_queue_item, describe_deficit
+from backend.app.services.filament_deficit import (
+    FilamentDeficit,
+    compute_deficit_for_queue_item,
+    describe_deficit,
+    running_print_use,
+)
 from backend.app.services.filament_idle_watch import FilamentIdleWatch, FilamentKey
 from backend.app.services.finance_budget import (
     create_budget_reservation,
@@ -2052,6 +2057,12 @@ def _mapping_trays(mapping: object) -> set[int]:
     return {tray for tray in mapping if _is_tray_id(tray) and tray >= 0}
 
 
+class _PrintingUse(TypedDict, total=False):
+    """The optional ``printing`` argument of ``compute_deficit_for_queue_item``."""
+
+    printing: dict[tuple[int, int], float]
+
+
 class PrintScheduler:
     """Background scheduler that processes the print queue."""
 
@@ -2156,6 +2167,8 @@ class PrintScheduler:
         self._unmatched_req_memo: dict[tuple, list[dict]] = {}
         # What ``_filament_short_on`` and ``_short_filaments_on`` found short, by (item, printer), per pass (#3615).
         self._deficit_memo: dict[tuple, list | None] = {}
+        # What each printer's running print still takes off its spools (``running_print_use``), per pass.
+        self._running_use_memo: dict[int, dict[tuple[int, int], float]] = {}
         # Rebuilds of a staged job's hold already tried, so one that found
         # nothing is not repeated every pass (#3615). Keyed by what the answer
         # depends on; keys of jobs the pass did not ask about are dropped.
@@ -3927,6 +3940,7 @@ class PrintScheduler:
         self._unmatched_todo_memo.clear()
         self._unmatched_req_memo.clear()
         self._deficit_memo.clear()
+        self._running_use_memo.clear()
         self._pass_filament_blocks = {}
         self._pass_wake_fits = set()
         self._pass_wake_fit_jobs = set()
@@ -6916,8 +6930,7 @@ class PrintScheduler:
             # A busy printer that has every filament of the job but too little
             # of it: the job does not start there by itself once it is free, so
             # it is named as a short-spool wait next to its "Busy". The amount
-            # is the spool's remaining weight as recorded now; what the running
-            # print will still use is not taken off it.
+            # is what the running print leaves (``_running_use``).
             if not short_is_missing or is_short is None:
                 return
             if required_filament_types and self._get_missing_filament_types(
@@ -12640,11 +12653,28 @@ class PrintScheduler:
         if key not in self._deficit_memo:
             mapping = await self._compute_ams_mapping_for_printer(db, printer_id, item)
             self._deficit_memo[key] = (
-                await compute_deficit_for_queue_item(db, item, printer_id=printer_id, ams_mapping=mapping)
+                await compute_deficit_for_queue_item(
+                    db, item, printer_id=printer_id, ams_mapping=mapping, **await self._running_use(db, printer_id)
+                )
                 if mapping
                 else None
             )
         return self._deficit_memo[key]
+
+    async def _running_use(self, db: AsyncSession, printer_id: int) -> _PrintingUse:
+        """The ``printing`` argument for a deficit check on ``printer_id``, read once per pass.
+
+        Empty when no print there is still to be booked, or when that cannot be
+        read: the spools then count as recorded.
+        """
+        if printer_id not in self._running_use_memo:
+            try:
+                self._running_use_memo[printer_id] = await running_print_use(db, printer_id)
+            except Exception as e:
+                logger.debug("Filament use of the print running on printer %s not read: %s", printer_id, e)
+                self._running_use_memo[printer_id] = {}
+        use = self._running_use_memo[printer_id]
+        return {"printing": use} if use else {}
 
     async def _short_filaments_on(self, db: AsyncSession, item: PrintQueueItem, printer_id: int) -> list[TodoFilament]:
         """The filaments whose spools on ``printer_id`` cannot finish ``item``, structured (#3587, #3615).
@@ -13062,9 +13092,8 @@ class PrintScheduler:
         A resolved stored mapping is asked as the dispatch would take it (matched
         again when it no longer fits, its gaps filled); without one the mapping
         the job would get there is worked out and not stored, as the model
-        matcher does (``_deficit_on``). The spools' remaining weight is
-        taken as recorded: what the running print will still use is not taken
-        off it, so a spool counts as short only once it already is.
+        matcher does (``_deficit_on``). What the running print still takes
+        is taken off the spools (``_running_use``): the job finds only the rest.
         """
         if item.skip_filament_check or item.printer_id is None:
             return []
@@ -13077,7 +13106,13 @@ class PrintScheduler:
                 # As dispatch takes it: matched again if it no longer fits, gaps filled.
                 mapping = await self._planned_mapping(db, item, item.printer_id, quiet=True) or stored
                 return (
-                    await compute_deficit_for_queue_item(db, item, printer_id=item.printer_id, ams_mapping=mapping)
+                    await compute_deficit_for_queue_item(
+                        db,
+                        item,
+                        printer_id=item.printer_id,
+                        ams_mapping=mapping,
+                        **await self._running_use(db, item.printer_id),
+                    )
                     or []
                 )
             return await self._deficit_on(db, item, item.printer_id) or []

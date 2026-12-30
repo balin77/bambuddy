@@ -8974,7 +8974,9 @@ export default {
       haveGrams: "{{filament}}が足りません: {{slots}}の合計 {{remaining}} g",
       hasGramsNeeds: "{{filament}}が足りません: {{slots}}に {{remaining}} g、ジョブには {{required}} g 必要です",
       haveGramsNeeds: "{{filament}}が足りません: {{slots}}の合計 {{remaining}} g、ジョブには {{required}} g 必要です",
+      afterPrint: "（印刷中のジョブが使う {{grams}} g は差し引き済み）",
     },
+    anywayWhenFree: "プリンターが空くと「{{button}}」を選べます。",
     prepare: {
       title: "準備",
       next: "次: {{job}} には {{filaments}} が必要",

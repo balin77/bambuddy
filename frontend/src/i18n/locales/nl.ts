@@ -9026,7 +9026,9 @@ export default {
       haveGrams: "Te weinig {{filament}}: {{slots}} hebben samen {{remaining}} g",
       hasGramsNeeds: "Te weinig {{filament}}: {{slots}} heeft {{remaining}} g, de opdracht heeft {{required}} g nodig",
       haveGramsNeeds: "Te weinig {{filament}}: {{slots}} hebben samen {{remaining}} g, de opdracht heeft {{required}} g nodig",
+      afterPrint: "(de {{grams}} g van de lopende print is er al afgetrokken)",
     },
+    anywayWhenFree: "‘{{button}}’ kan zodra de printer vrij is.",
     prepare: {
       title: "Voorbereiden",
       next: "Volgende: {{job}} heeft {{filaments}} nodig",

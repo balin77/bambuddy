@@ -598,6 +598,8 @@ class QueueTodoShortTray(BaseModel):
     ams_id: int
     tray_id: int
     remaining_grams: float | None = None
+    # What the running print takes of it, already taken off ``remaining_grams``.
+    printing_grams: float | None = None
 
 
 class QueueTodoFilament(BaseModel):
@@ -637,6 +639,8 @@ class QueueTodoJob(BaseModel):
     # Those printers the entry does not show (a model job listed beside a job a
     # printer is kept for), with their names for the button.
     short_only_elsewhere: list[QueueTodoPrinter] = []
+    # "Print anyway" is not offered only because the printer is busy: it is once the printer is free.
+    anyway_when_free: bool = False
     # load_filament: what this job misses on the entry's printer; the entry's
     # ``filaments`` are those of all its jobs together, each once. None elsewhere.
     filaments: list[QueueTodoFilament] | None = None

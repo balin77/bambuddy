@@ -67,6 +67,9 @@ class FilamentDeficit:
     # of this slot's material counted, its own tray included. Empty without
     # backup. Not part of ``to_dict`` or of equality (#3634).
     pooled: tuple[tuple[int, int, float], ...] = field(default=(), compare=False)
+    # What the print running there still takes off its spools, per (ams_id,
+    # tray_id): already taken off the amounts above. Empty when nothing was.
+    printing: tuple[tuple[int, int, float], ...] = field(default=(), compare=False)
 
     def to_dict(self) -> dict:
         return {
@@ -669,6 +672,59 @@ async def build_slot_materials(
     return materials
 
 
+async def running_print_use(db: AsyncSession, printer_id: int) -> dict[tuple[int, int], float]:
+    """What the queue job printing on ``printer_id`` takes off its spools, by (ams_id, tray_id).
+
+    The inventory books a print once it ends, so until then a spool's recorded
+    amount still includes it. Empty when nothing is to be booked: no print
+    session, usage kept by Spoolman, or a print that did not come from the
+    queue. A tray whose spool was changed since the print started is left out:
+    how much of the print the new spool gives is not known.
+    """
+    from backend.app.services.usage_tracker import _active_sessions
+
+    session = _active_sessions.get(printer_id)
+    if session is None:
+        return {}
+    running = (
+        (
+            await db.execute(
+                select(PrintQueueItem)
+                .options(selectinload(PrintQueueItem.archive), selectinload(PrintQueueItem.library_file))
+                .where(PrintQueueItem.printer_id == printer_id, PrintQueueItem.status == "printing")
+                .order_by(PrintQueueItem.id.desc())
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if running is None:
+        return {}
+    mapping = _parse_ams_mapping(running.ams_mapping)
+    source_path = _resolve_source_3mf(running)
+    if not mapping or source_path is None or not source_path.exists():
+        return {}
+    assigned = {
+        (row.ams_id, row.tray_id): row.spool_id
+        for row in (await db.execute(select(SpoolAssignment).where(SpoolAssignment.printer_id == printer_id))).scalars()
+    }
+    layout = printer_tray_layout(printer_id)
+    use: dict[tuple[int, int], float] = defaultdict(float)
+    for req in extract_filament_requirements(source_path, running.plate_id) or []:
+        slot_id, grams = req.get("slot_id"), req.get("used_grams")
+        if not isinstance(slot_id, int) or not 0 < slot_id <= len(mapping):
+            continue
+        if not isinstance(grams, (int, float)) or grams <= 0:
+            continue
+        tray = mapping[slot_id - 1]
+        if tray is None or tray < 0:
+            continue
+        key = layout.slot_key(tray)
+        if key in assigned and session.spool_assignments.get(key) == assigned[key]:
+            use[key] += float(grams)
+    return dict(use)
+
+
 async def compute_deficit_for_queue_item(
     db: AsyncSession,
     item: PrintQueueItem,
@@ -676,6 +732,7 @@ async def compute_deficit_for_queue_item(
     printer_id: int | None = None,
     ams_mapping: list[int] | None = None,
     require_known: bool = False,
+    printing: dict[tuple[int, int], float] | None = None,
 ) -> list[FilamentDeficit]:
     """Return per-slot filament shortfalls for ``item``, or [] when it's safe to dispatch.
 
@@ -691,6 +748,10 @@ async def compute_deficit_for_queue_item(
     answering), with ``remaining_grams=None``. Everywhere else an
     unknown amount lets the print through; a caller about to *start* a held
     job on its own uses this so it only does so on a positive finding.
+
+    ``printing`` (``running_print_use``) is what the print running on the
+    printer still takes off its spools: the job starts after it, so it finds
+    only the rest.
 
     Returns an empty list whenever any of the following hold:
 
@@ -910,6 +971,19 @@ async def compute_deficit_for_queue_item(
     # behaviour-wise vs. the pre-#1762 code.
     unknown = undetermined if require_known else []
 
+    taken = printing or {}
+
+    def _after_print(ams_id: int, tray_id: int, grams: float) -> float:
+        return max(0.0, grams - taken.get((ams_id, tray_id), 0.0))
+
+    if taken:
+        for row in resolved:
+            if row.remaining is not None:
+                row.remaining = _after_print(row.ams_id, row.tray_id, row.remaining)
+
+    def _taken(keys: Iterable[tuple[int, int]]) -> tuple[tuple[int, int, float], ...]:
+        return tuple((*key, taken[key]) for key in sorted(set(keys)) if key in taken)
+
     # Likewise for a job that prints from the external spool only (#4128): the
     # spools in the AMS are not there for it, so nothing else backs this one up.
     if not backup_on or item.external_spool_only is True:
@@ -921,6 +995,7 @@ async def compute_deficit_for_queue_item(
                 filament_type=row.filament_type,
                 required_grams=row.required,
                 remaining_grams=row.remaining,
+                printing=_taken([(row.ams_id, row.tray_id)]),
             )
             for row in resolved
             if row.remaining is not None and row.remaining < row.required
@@ -936,8 +1011,9 @@ async def compute_deficit_for_queue_item(
 
     members_by_key: dict[tuple[str, int], list[tuple[int, int, float]]] = defaultdict(list)
     for slot in await build_slot_materials(db, printer_id, live_keys=live_keys, live_trays=live_trays):
-        pool_by_key[(slot.material_key, slot.extruder)] += slot.remaining_grams
-        members_by_key[(slot.material_key, slot.extruder)].append((slot.ams_id, slot.tray_id, slot.remaining_grams))
+        left = _after_print(slot.ams_id, slot.tray_id, slot.remaining_grams)
+        pool_by_key[(slot.material_key, slot.extruder)] += left
+        members_by_key[(slot.material_key, slot.extruder)].append((slot.ams_id, slot.tray_id, left))
 
     for row in resolved:
         required_by_key[(row.identity, row.extruder)] += row.required
@@ -958,6 +1034,7 @@ async def compute_deficit_for_queue_item(
                     required_grams=row.required,
                     remaining_grams=row.remaining,
                     pooled=tuple(sorted(members_by_key[key])),
+                    printing=_taken(member[:2] for member in members_by_key[key]),
                 )
             )
 
@@ -1004,8 +1081,9 @@ def describe_deficit(rows: Iterable[FilamentDeficit], *, color: str = "", color_
             if row.ams_id is not None and row.tray_id is not None
             else ()
         )
+        printing = {(ams_id, tray_id): grams for ams_id, tray_id, grams in row.printing}
         for ams_id, tray_id, remaining in members:
-            trays.setdefault((ams_id, tray_id), ShortTray(ams_id, tray_id, remaining))
+            trays.setdefault((ams_id, tray_id), ShortTray(ams_id, tray_id, remaining, printing.get((ams_id, tray_id))))
     required = [row.required_grams for row in rows if row.required_grams is not None]
     return DeficitDescription(
         filament_type=rows[0].filament_type if rows else "",
@@ -1022,4 +1100,5 @@ __all__ = [
     "FilamentDeficit",
     "compute_deficit_for_queue_item",
     "describe_deficit",
+    "running_print_use",
 ]

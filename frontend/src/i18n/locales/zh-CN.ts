@@ -8958,7 +8958,9 @@ export default {
       haveGrams: "{{filament}}不足：{{slots}} 合计剩余 {{remaining}} g",
       hasGramsNeeds: "{{filament}}不足：{{slots}} 剩余 {{remaining}} g，任务需要 {{required}} g",
       haveGramsNeeds: "{{filament}}不足：{{slots}} 合计剩余 {{remaining}} g，任务需要 {{required}} g",
+      afterPrint: "（已扣除当前打印所需的 {{grams}} g）",
     },
+    anywayWhenFree: "打印机空闲后即可选择“{{button}}”。",
     prepare: {
       title: "准备",
       next: "下一个：{{job}} 需要 {{filaments}}",
