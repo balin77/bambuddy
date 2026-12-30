@@ -6866,6 +6866,8 @@ class PrintScheduler:
         # Printers out of dispatch after a refused upload, worded as the
         # printer's own queue rows word it: "Busy" would read as printing (#3409).
         printers_refused: list[str] = []
+        # Those of them that have the forced colours: the job starts there by itself (#3888).
+        refused_with_colour: list[str] = []
         printers_offline = []
         printers_offline_no_plug = []
         printers_missing_filament: list[tuple[str, list[str]]] = []
@@ -6968,6 +6970,10 @@ class PrintScheduler:
                 continue
             if printer.id in exclude_ids and refused_uploads and printer.id in refused_uploads:
                 printers_refused.append(_refused_upload_hold_reason(printer.name, refused_uploads[printer.id]))
+                if force_overrides and not self._missing_force_color_pairs(
+                    printer.id, force_overrides, external_only=external_only
+                ):
+                    refused_with_colour.append(printer.name)
                 continue
             if printer.id in exclude_ids:
                 # Printer is already claimed by another job in this scheduling run.
@@ -7259,7 +7265,7 @@ class PrintScheduler:
                             )
                     named = marked_list
                     if colour_on_taken is not None and not short_ids:
-                        colour_on_taken.extend([*printers_busy, *printers_offline, *printers_refused])
+                        colour_on_taken.extend([*printers_busy, *printers_offline, *refused_with_colour])
                 if named:
                     reasons.append(_waiting_clause(named))
                 reasons.extend(_short_clauses(named_short))

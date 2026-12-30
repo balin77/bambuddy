@@ -20,7 +20,13 @@ from sqlalchemy import update
 
 from backend.app.models.print_queue import PrintQueueVariant
 from backend.app.services.inventory_stock import StockEntry
-from backend.app.services.print_scheduler import _HAS_PRIORITY, _NO_STOCK_SUFFIX, PrintScheduler, _what_wait_asks
+from backend.app.services.print_scheduler import (
+    _HAS_PRIORITY,
+    _NO_STOCK_SUFFIX,
+    PrintScheduler,
+    _refused_upload_hold_reason,
+    _what_wait_asks,
+)
 from backend.app.services.queue_todo import TodoFilament
 from backend.tests.unit.test_scheduler_loaded_filament_first_3587 import (
     _add_item,
@@ -253,6 +259,35 @@ class TestStartsByItself:
         reason = (await _get(ctx, item_id)).waiting_reason
         assert "X1C-2 (needs PLA (Red))" in reason
         assert "priority in" in reason
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("colour_on_refused", [True, False])
+    async def test_a_refused_printer_ends_the_countdown_only_with_the_colour(self, ctx, colour_on_refused):
+        # X1C-1 refused an upload and is tried again by itself; the others stand idle without the red.
+        await _mode(ctx)
+        item_id = await _add_item(ctx, filament_overrides=json.dumps([RED]))
+        scheduler = PrintScheduler()
+        scheduler._upload_backoff[1] = time.monotonic() + 600
+
+        with patch.dict(LOADED, {} if colour_on_refused else {1: "0000FFFF"}):
+            await _run(ctx, scheduler, extra_patches=[_trays()])
+
+        reason = (await _get(ctx, item_id)).waiting_reason
+        assert reason.startswith(f"{WAITING} | {_refused_upload_hold_reason('X1C-1', None)}")
+        assert ("priority in" in reason) is not colour_on_refused
+
+    @pytest.mark.asyncio
+    async def test_a_wait_for_something_else_is_told_with_a_maximum_wait(self, ctx):
+        # No filament wait: every printer has the red but is off, with no plug to switch it on.
+        await _mode(ctx)
+        await _add_item(ctx, filament_overrides=json.dumps([RED]))
+        waiting = AsyncMock()
+
+        with patch.dict(LOADED, {2: "FF0000FF", 3: "FF0000FF"}):
+            await _run(ctx, PrintScheduler(), waiting=waiting, connected=lambda pid: False, extra_patches=[_trays()])
+
+        waiting.assert_awaited_once()
+        assert waiting.await_args.kwargs["waiting_reason"].startswith("Offline, no Auto On smart plug: ")
 
     @pytest.mark.asyncio
     async def test_a_model_no_printer_has_the_colour_for_keeps_the_countdown(self, ctx):
