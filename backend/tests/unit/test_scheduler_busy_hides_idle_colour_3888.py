@@ -398,3 +398,30 @@ class TestTakingTurns:
         assert _what_wait_asks(f"{two} · priority in 3 h") == _what_wait_asks(f"{three} · has priority")
         # Farm reads every reason this way (no None for other ones): the rest is kept as it is.
         assert _what_wait_asks("Offline, no Auto On smart plug: X1C-1") == "Offline, no Auto On smart plug: X1C-1"
+
+
+@pytest.mark.asyncio
+async def test_a_printer_going_off_next_to_a_refused_upload_is_told(ctx):
+    # Every printer has the red. X1C-1 refused an upload and the others print, then X1C-3 goes off.
+    await _mode(ctx)
+    item_id = await _add_item(ctx, filament_overrides=json.dumps([RED]))
+    scheduler = PrintScheduler()
+    scheduler._upload_backoff[1] = time.monotonic() + 600
+    waiting = AsyncMock()
+
+    with patch.dict(LOADED, {2: "FF0000FF", 3: "FF0000FF"}):
+        for connected in (lambda pid: True, lambda pid: pid != 3):
+            await _run(
+                ctx,
+                scheduler,
+                waiting=waiting,
+                idle=lambda pid: False,
+                connected=connected,
+                extra_patches=[_trays()],
+            )
+            if connected(3):
+                waiting.assert_not_awaited()
+                assert _refused_upload_hold_reason("X1C-1", None) in (await _get(ctx, item_id)).waiting_reason
+
+    waiting.assert_awaited_once()
+    assert "Offline, no Auto On smart plug: X1C-3" in waiting.await_args.kwargs["waiting_reason"]

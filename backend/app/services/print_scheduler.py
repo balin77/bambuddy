@@ -5437,6 +5437,12 @@ class PrintScheduler:
                                     and self._asks_new_kind(item.id, waiting_reason, self._told_asks.get(item.id, ()))
                                 )
                                 or self._is_busy_only(previous_reason or "")
+                                # Nor was a reason that asks for nothing (a refused
+                                # upload) told: what joins it is news (#3888).
+                                or (
+                                    _asks_nothing_new(previous_reason or "")
+                                    and self._asks_new_kind(item.id, waiting_reason, self._told_asks.get(item.id, ()))
+                                )
                                 or (
                                     _is_filament_wait(previous_reason)
                                     and not _is_filament_wait(waiting_reason)
